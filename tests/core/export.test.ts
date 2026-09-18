@@ -548,7 +548,7 @@ describe('references', () => {
     ]);
   });
 
-  it('falls back to the printed text in a language the detector does not know', () => {
+  it('formats German external references with "der"', () => {
     const german = dora([unit('1')], { language: 'de' });
     const germanGraph = graphOf({
       'art-1': [
@@ -556,7 +556,23 @@ describe('references', () => {
       ],
     });
     expect(unitReferences({ document: german, graph: germanGraph }, 'art-1')[0]?.label).toBe(
-      'Artikel 4 Absatz 1, Verordnung (EU) Nr. 575/2013',
+      'Article 4 der Verordnung (EU) Nr. 575/2013',
+    );
+  });
+
+  it('falls back to the printed text in a language the detector does not know', () => {
+    const italian = dora([unit('1')], { language: 'it' });
+    const italianGraph = graphOf({
+      'art-1': [
+        ref('Articolo 4 paragrafo 1', {
+          article: '4',
+          scope: 'external',
+          externalAct: 'Regolamento (UE) n. 575/2013',
+        }),
+      ],
+    });
+    expect(unitReferences({ document: italian, graph: italianGraph }, 'art-1')[0]?.label).toBe(
+      'Articolo 4 paragrafo 1, Regolamento (UE) n. 575/2013',
     );
   });
 });

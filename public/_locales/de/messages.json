@@ -1,0 +1,146 @@
+{
+  "extName": {
+    "message": "ZeRegLens: DORA, NIS2 und CSSF-Texte mit lokaler KI lesen",
+    "description": "Name of the extension in the store and in the browser (75 characters max)."
+  },
+  "extDescription": {
+    "message": "Souveräner Leseassistent für EU-Finanz- und Cyberregulierung: Gliederung, Querverweise, Glossar, Export. KI bleibt lokal.",
+    "description": "Store summary (132 characters max)."
+  },
+  "actionTitle": {
+    "message": "ZeRegLens öffnen",
+    "description": "Tooltip of the toolbar button."
+  },
+  "panelLoading": {
+    "message": "Wird geladen…",
+    "description": "Shown while the panel waits for the content script."
+  },
+  "panelUnsupported": {
+    "message": "Diese Seite ist kein unterstützter Regulierungstext.",
+    "description": "Shown when the active tab is not one of the six supported sites."
+  },
+  "panelUnsupportedHint": {
+    "message": "Navigieren Sie zu EUR-Lex, CSSF, EBA, ENISA, ABBL oder BIS.",
+    "description": "Hint under the unsupported message."
+  },
+  "panelPermissionRequired": {
+    "message": "ZeRegLens benötigt die Berechtigung, diese Seite zu lesen.",
+    "description": "Firefox: host permission not granted."
+  },
+  "panelPermissionGrant": {
+    "message": "Berechtigung erteilen",
+    "description": "Button to request host permissions."
+  },
+  "panelPdf": {
+    "message": "PDF-Seiten werden noch nicht unterstützt.",
+    "description": "Shown when the active tab is a PDF."
+  },
+  "panelError": {
+    "message": "Ein Fehler ist aufgetreten.",
+    "description": "Generic error state."
+  },
+  "panelConsentRequired": {
+    "message": "ZeRegLens liest den Text der Seite, um die Gliederung zu erstellen, Querverweise zu erkennen und (optional) KI-Zusammenfassungen zu generieren. Alles bleibt auf Ihrem Gerät.",
+    "description": "First-run disclosure text."
+  },
+  "panelConsentAccept": {
+    "message": "Verstanden, los geht's",
+    "description": "Button to accept the first-run disclosure."
+  },
+  "outlineTitle": {
+    "message": "Gliederung",
+    "description": "Title of the outline section."
+  },
+  "articlesTitle": {
+    "message": "Artikel",
+    "description": "Title of the articles section."
+  },
+  "unitSummarize": {
+    "message": "Zusammenfassen",
+    "description": "Button to summarize a unit with AI."
+  },
+  "unitSummarizing": {
+    "message": "Zusammenfassung läuft…",
+    "description": "Shown while the AI is working."
+  },
+  "summaryDisclaimer": {
+    "message": "Diese Zusammenfassung wird automatisch erstellt und stellt keine Rechtsberatung dar.",
+    "description": "Legal disclaimer under summaries."
+  },
+  "glossaryTitle": {
+    "message": "Glossar",
+    "description": "Title of the glossary section."
+  },
+  "refsTitle": {
+    "message": "Querverweise",
+    "description": "Title of the references section."
+  },
+  "refsCited": {
+    "message": "Verweist auf",
+    "description": "Label for units cited by this one."
+  },
+  "refsCitedBy": {
+    "message": "Zitiert von",
+    "description": "Label for units citing this one."
+  },
+  "exportTitle": {
+    "message": "Export",
+    "description": "Title of the export section."
+  },
+  "exportCsv": {
+    "message": "CSV",
+    "description": "Export as CSV button."
+  },
+  "exportTsv": {
+    "message": "TSV (Zwischenablage)",
+    "description": "Export as TSV to clipboard."
+  },
+  "exportMarkdown": {
+    "message": "Markdown",
+    "description": "Export as Markdown button."
+  },
+  "exportJson": {
+    "message": "JSON",
+    "description": "Export as JSON button."
+  },
+  "exportCopied": {
+    "message": "Kopiert!",
+    "description": "Toast after copying to clipboard."
+  },
+  "aiOff": {
+    "message": "KI deaktiviert",
+    "description": "Shown when the AI mode is off."
+  },
+  "aiLocal": {
+    "message": "KI auf dem Gerät",
+    "description": "Label for local AI mode."
+  },
+  "aiRemote": {
+    "message": "Externe KI",
+    "description": "Label for remote AI mode."
+  },
+  "aiUnavailable": {
+    "message": "KI in diesem Browser nicht verfügbar",
+    "description": "Shown when the local AI is not available."
+  },
+  "aiDownload": {
+    "message": "Modell herunterladen",
+    "description": "Button to download the on-device model."
+  },
+  "aiDownloading": {
+    "message": "Modell wird heruntergeladen ($1 %)…",
+    "description": "Shown while the model is downloading."
+  },
+  "settingsLink": {
+    "message": "Einstellungen",
+    "description": "Link to the options page."
+  },
+  "noArticles": {
+    "message": "Keine Artikel auf dieser Seite gefunden.",
+    "description": "Shown when the parser finds no units."
+  },
+  "pageLinksToggle": {
+    "message": "Seitenlinks",
+    "description": "Toggle label for injecting cross-reference links."
+  }
+}

@@ -9,7 +9,7 @@
  * Providers never touch storage, the DOM or the UI: they receive text and return text.
  */
 
-export type OutputLanguage = 'en' | 'fr';
+export type OutputLanguage = 'en' | 'fr' | 'de';
 
 export type UnavailableReason =
   /** The browser does not expose the built-in AI APIs (Firefox, Edge stable, old Chrome). */

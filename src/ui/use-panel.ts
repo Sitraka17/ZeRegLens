@@ -98,11 +98,7 @@ export function usePanel(): PanelViewModel {
       setSummaries((prev) => ({ ...prev, [unitId]: { loading: true } }));
 
       const outputLanguage: OutputLanguage =
-        settings.summaryLanguage === 'auto'
-          ? document.language.startsWith('fr')
-            ? 'fr'
-            : 'en'
-          : settings.summaryLanguage;
+        settings.summaryLanguage === 'auto' ? langFromDocument(document.language) : settings.summaryLanguage;
 
       void (async () => {
         const cacheKeyInput = {
@@ -210,9 +206,14 @@ function useGlossary(document: RegDocument | null, visibleUnitId: string | null)
       setMatches([]);
       return;
     }
-    const language: OutputLanguage = document.language.startsWith('fr') ? 'fr' : 'en';
-    setMatches(findGlossaryTerms(unit.text, language));
+    setMatches(findGlossaryTerms(unit.text, langFromDocument(document.language)));
   }, [document, visibleUnitId]);
 
   return matches;
+}
+
+function langFromDocument(language: string): OutputLanguage {
+  if (language.startsWith('de')) return 'de';
+  if (language.startsWith('fr')) return 'fr';
+  return 'en';
 }

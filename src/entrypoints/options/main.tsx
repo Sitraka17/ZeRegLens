@@ -225,6 +225,7 @@ function PreferencesSection({ settings, onSave }: { settings: Settings; onSave: 
           <option value="auto">Auto (follows the document)</option>
           <option value="en">English</option>
           <option value="fr">French</option>
+          <option value="de">German</option>
         </select>
       </div>
       <div class="inline-row">

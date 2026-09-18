@@ -18,12 +18,14 @@ import type { DefinitionRequest, OutputLanguage, SummaryRequest } from '@/ai/pro
 export const DISCLAIMER: Record<OutputLanguage, string> = {
   en: 'This summary is generated automatically and does not constitute legal advice.',
   fr: 'Ce r\u00e9sum\u00e9 est g\u00e9n\u00e9r\u00e9 automatiquement et ne constitue pas un avis juridique.',
+  de: 'Diese Zusammenfassung wird automatisch erstellt und stellt keine Rechtsberatung dar.',
 };
 
 /** What the model must answer when the excerpt does not allow a definition. The UI can compare against it. */
 export const DEFINITION_FALLBACK: Record<OutputLanguage, string> = {
   en: 'Not defined in this excerpt.',
   fr: 'Non d\u00e9fini dans cet extrait.',
+  de: 'In diesem Auszug nicht definiert.',
 };
 
 export const TEXT_OPEN = '<text>';
@@ -43,9 +45,10 @@ const TERM_MAX_CHARS = 120;
 const LANGUAGE_RULE: Record<OutputLanguage, string> = {
   en: 'Always write in English, even when the text is in another language.',
   fr: 'Always write in French, even when the text is in another language. Render "shall" as "doit", "may" as "peut", "should" as "devrait".',
+  de: 'Always write in German, even when the text is in another language. Render "shall" as "muss", "may" as "darf/kann", "should" as "sollte".',
 };
 
-const LANGUAGE_NAME: Record<OutputLanguage, string> = { en: 'English', fr: 'French' };
+const LANGUAGE_NAME: Record<OutputLanguage, string> = { en: 'English', fr: 'French', de: 'German' };
 
 const SHARED_RULES =
   'EU financial or cyber regulation, read by a compliance officer. ' +
@@ -57,6 +60,7 @@ const SHARED_RULES =
 export const SUMMARIZER_SHARED_CONTEXT: Record<OutputLanguage, string> = {
   en: `${SHARED_RULES} ${LANGUAGE_RULE.en}`,
   fr: `${SHARED_RULES} ${LANGUAGE_RULE.fr}`,
+  de: `${SHARED_RULES} ${LANGUAGE_RULE.de}`,
 };
 
 function systemPromptSummary(language: OutputLanguage): string {
@@ -75,6 +79,7 @@ function systemPromptSummary(language: OutputLanguage): string {
 export const SYSTEM_PROMPT_SUMMARY: Record<OutputLanguage, string> = {
   en: systemPromptSummary('en'),
   fr: systemPromptSummary('fr'),
+  de: systemPromptSummary('de'),
 };
 
 /** The part of a SummaryRequest that names the unit. */

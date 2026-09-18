@@ -26,7 +26,7 @@ export interface RemoteConsent {
   acceptedAt: string;
 }
 
-export type SummaryLanguage = 'auto' | 'en' | 'fr';
+export type SummaryLanguage = 'auto' | 'en' | 'fr' | 'de';
 export type CsvSeparator = 'auto' | ',' | ';';
 
 export interface Settings {
@@ -69,7 +69,10 @@ export function normalizeSettings(stored: unknown): Settings {
       typeof consent.origin === 'string' && typeof consent.model === 'string' && typeof consent.acceptedAt === 'string'
         ? { origin: consent.origin, model: consent.model, acceptedAt: consent.acceptedAt }
         : null,
-    summaryLanguage: s.summaryLanguage === 'en' || s.summaryLanguage === 'fr' ? s.summaryLanguage : 'auto',
+    summaryLanguage:
+      s.summaryLanguage === 'en' || s.summaryLanguage === 'fr' || s.summaryLanguage === 'de'
+        ? s.summaryLanguage
+        : 'auto',
     pageLinks: s.pageLinks !== false,
     csvSeparator: s.csvSeparator === ',' || s.csvSeparator === ';' ? s.csvSeparator : 'auto',
   };
