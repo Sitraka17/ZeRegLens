@@ -10,5 +10,137 @@
   "actionTitle": {
     "message": "Ouvrir ZeRegLens",
     "description": "Tooltip of the toolbar button."
+  },
+  "panelLoading": {
+    "message": "Chargement…",
+    "description": "Shown while the panel waits for the content script."
+  },
+  "panelUnsupported": {
+    "message": "Cette page n'est pas un texte réglementaire pris en charge.",
+    "description": "Shown when the active tab is not one of the six supported sites."
+  },
+  "panelUnsupportedHint": {
+    "message": "Naviguez vers EUR-Lex, CSSF, EBA, ENISA, ABBL ou BIS.",
+    "description": "Hint under the unsupported message."
+  },
+  "panelPermissionRequired": {
+    "message": "ZeRegLens a besoin de l'autorisation de lire cette page.",
+    "description": "Firefox: host permission not granted."
+  },
+  "panelPermissionGrant": {
+    "message": "Autoriser",
+    "description": "Button to request host permissions."
+  },
+  "panelPdf": {
+    "message": "Les pages PDF ne sont pas encore prises en charge.",
+    "description": "Shown when the active tab is a PDF."
+  },
+  "panelError": {
+    "message": "Une erreur est survenue.",
+    "description": "Generic error state."
+  },
+  "panelConsentRequired": {
+    "message": "ZeRegLens lit le texte de la page pour construire le plan, détecter les renvois et (facultativement) générer des résumés IA. Tout reste sur votre appareil.",
+    "description": "First-run disclosure text."
+  },
+  "panelConsentAccept": {
+    "message": "J'ai compris, allons-y",
+    "description": "Button to accept the first-run disclosure."
+  },
+  "outlineTitle": {
+    "message": "Plan",
+    "description": "Title of the outline section."
+  },
+  "articlesTitle": {
+    "message": "Articles",
+    "description": "Title of the articles section."
+  },
+  "unitSummarize": {
+    "message": "Résumer",
+    "description": "Button to summarize a unit with AI."
+  },
+  "unitSummarizing": {
+    "message": "Résumé en cours…",
+    "description": "Shown while the AI is working."
+  },
+  "summaryDisclaimer": {
+    "message": "Ce résumé est généré automatiquement et ne constitue pas un avis juridique.",
+    "description": "Legal disclaimer under summaries."
+  },
+  "glossaryTitle": {
+    "message": "Glossaire",
+    "description": "Title of the glossary section."
+  },
+  "refsTitle": {
+    "message": "Renvois",
+    "description": "Title of the references section."
+  },
+  "refsCited": {
+    "message": "Cite",
+    "description": "Label for units cited by this one."
+  },
+  "refsCitedBy": {
+    "message": "Cité par",
+    "description": "Label for units citing this one."
+  },
+  "exportTitle": {
+    "message": "Export",
+    "description": "Title of the export section."
+  },
+  "exportCsv": {
+    "message": "CSV",
+    "description": "Export as CSV button."
+  },
+  "exportTsv": {
+    "message": "TSV (presse-papiers)",
+    "description": "Export as TSV to clipboard."
+  },
+  "exportMarkdown": {
+    "message": "Markdown",
+    "description": "Export as Markdown button."
+  },
+  "exportJson": {
+    "message": "JSON",
+    "description": "Export as JSON button."
+  },
+  "exportCopied": {
+    "message": "Copié !",
+    "description": "Toast after copying to clipboard."
+  },
+  "aiOff": {
+    "message": "IA désactivée",
+    "description": "Shown when the AI mode is off."
+  },
+  "aiLocal": {
+    "message": "IA sur l'appareil",
+    "description": "Label for local AI mode."
+  },
+  "aiRemote": {
+    "message": "IA distante",
+    "description": "Label for remote AI mode."
+  },
+  "aiUnavailable": {
+    "message": "IA non disponible sur ce navigateur",
+    "description": "Shown when the local AI is not available."
+  },
+  "aiDownload": {
+    "message": "Télécharger le modèle",
+    "description": "Button to download the on-device model."
+  },
+  "aiDownloading": {
+    "message": "Téléchargement du modèle ($1 %)…",
+    "description": "Shown while the model is downloading."
+  },
+  "settingsLink": {
+    "message": "Paramètres",
+    "description": "Link to the options page."
+  },
+  "noArticles": {
+    "message": "Aucun article trouvé sur cette page.",
+    "description": "Shown when the parser finds no units."
+  },
+  "pageLinksToggle": {
+    "message": "Liens dans la page",
+    "description": "Toggle label for injecting cross-reference links."
   }
 }
