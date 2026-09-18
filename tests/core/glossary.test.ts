@@ -46,7 +46,7 @@ describe('findGlossaryTerms', () => {
   });
 
   it('works in French', () => {
-    const matches = findGlossaryTerms("Le traitement des données à caractère personnel est encadré.", 'fr');
+    const matches = findGlossaryTerms('Le traitement des données à caractère personnel est encadré.', 'fr');
     const ids = matches.map((m) => m.id);
     expect(ids).toContain('personal-data');
     expect(ids).toContain('processing');
