@@ -29,11 +29,23 @@ export interface GlossaryMatch {
   end: number;
 }
 
+interface LocalizedTerm {
+  term: string;
+  aliases?: string[];
+  definition: string;
+}
+
 interface RawEntry {
   id: string;
-  en: { term: string; aliases?: string[]; definition: string };
-  fr: { term: string; aliases?: string[]; definition: string };
+  en: LocalizedTerm;
+  fr: LocalizedTerm;
+  de?: LocalizedTerm;
   source: string;
+}
+
+function localizedEntry(raw: RawEntry, language: OutputLanguage): LocalizedTerm {
+  if (language === 'de') return raw.de ?? raw.en;
+  return raw[language];
 }
 
 interface IndexEntry {
@@ -62,7 +74,7 @@ function buildIndex(language: OutputLanguage): IndexEntry[] {
   const entries: IndexEntry[] = [];
 
   for (const raw of data) {
-    const localized = raw[language];
+    const localized = localizedEntry(raw, language);
     const allForms = [localized.term, ...(localized.aliases ?? [])];
     for (const form of allForms) {
       const trimmed = form.trim();
@@ -134,7 +146,7 @@ function overlaps(ranges: readonly [number, number][], start: number, end: numbe
 export function allGlossaryEntries(language: OutputLanguage): GlossaryEntry[] {
   const data = loadData();
   return data.map((raw) => {
-    const localized = raw[language];
+    const localized = localizedEntry(raw, language);
     return {
       id: raw.id,
       term: localized.term,
@@ -150,7 +162,7 @@ export function getGlossaryEntry(id: string, language: OutputLanguage): Glossary
   const data = loadData();
   const raw = data.find((entry) => entry.id === id);
   if (!raw) return undefined;
-  const localized = raw[language];
+  const localized = localizedEntry(raw, language);
   return {
     id: raw.id,
     term: localized.term,

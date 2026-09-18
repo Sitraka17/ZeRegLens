@@ -17,7 +17,7 @@ describe('settings', () => {
   });
 
   it('drops malformed stored values instead of throwing', () => {
-    const settings = normalizeSettings({ aiMode: 'cloud', remote: 42, summaryLanguage: 'de', pageLinks: 'yes' });
+    const settings = normalizeSettings({ aiMode: 'cloud', remote: 42, summaryLanguage: 'klingon', pageLinks: 'yes' });
     expect(settings.aiMode).toBe('local');
     expect(settings.remote.kind).toBe('openai-compatible');
     expect(settings.summaryLanguage).toBe('auto');

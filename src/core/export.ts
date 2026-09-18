@@ -8,7 +8,7 @@
  */
 import type { Article, OutlineNode, RefGraph, RefKind, Reference, RegDocument } from '@/core/model';
 
-export type ExportLocale = 'en' | 'fr';
+export type ExportLocale = 'en' | 'fr' | 'de';
 
 export interface ExportInput {
   document: RegDocument;
@@ -127,6 +127,15 @@ const HEADERS: Record<ExportLocale, ExportRow> = {
     references: 'renvois',
     anchorUrl: 'url_ancre',
   },
+  de: {
+    document: 'Dokument',
+    article: 'Artikel',
+    title: 'Titel',
+    summary: 'Zusammenfassung',
+    keyTerms: 'Schl\u00fcsselbegriffe',
+    references: 'Querverweise',
+    anchorUrl: 'Anker_URL',
+  },
 };
 
 export function columnHeaders(locale: ExportLocale): string[] {
@@ -206,6 +215,7 @@ interface Target {
 const REF_WORDS: Record<ExportLocale, Partial<Record<RefKind, string>>> = {
   en: { annex: 'Annex', chapter: 'Chapter', section: 'Section', title: 'Title', recital: 'Recital' },
   fr: { annex: 'Annexe', chapter: 'Chapitre', section: 'Section', title: 'Titre', recital: 'Consid\u00e9rant' },
+  de: { annex: 'Anhang', chapter: 'Kapitel', section: 'Abschnitt', title: 'Titel', recital: 'Erw\u00e4gungsgrund' },
 };
 
 /** Contracted "de" in front of the act names met in EU and Luxembourg texts ("du r\u00e8glement", "de la directive"). */
@@ -337,7 +347,8 @@ function tidyLabel(label: string): string {
 /** Reference detection only knows English and French; any other language falls back to the printed text. */
 function documentLanguage(document: RegDocument): ExportLocale | undefined {
   const language = document.language.slice(0, 2).toLowerCase();
-  return language === 'en' || language === 'fr' ? language : undefined;
+  if (language === 'en' || language === 'fr' || language === 'de') return language;
+  return undefined;
 }
 
 /** Description built from the parsed fields, for targets the document cannot label (other acts, mostly). */
@@ -359,8 +370,10 @@ function subdivision(ref: Reference, language: ExportLocale | undefined): string
 function externalLabel(ref: Reference, act: string, language: ExportLocale | undefined): string {
   const base = describeByFields(ref, language);
   // Without its act an external reference would read as an article of the current document.
-  if (!act) return `${base} (${language === 'fr' ? 'autre acte' : 'other act'})`;
+  if (!act)
+    return `${base} (${language === 'fr' ? 'autre acte' : language === 'de' ? 'anderer Rechtsakt' : 'other act'})`;
   if (base.includes(act)) return base;
+  if (language === 'de') return `${base} der ${act}`;
   if (language === 'en') return `${base} of ${act}`;
   if (language === 'fr') {
     if (/^(?:du |de |des |d')/i.test(act)) return `${base} ${act}`;
@@ -553,6 +566,20 @@ const MARKDOWN_WORDS: Record<ExportLocale, MarkdownWords> = {
     untitled: 'Document sans titre',
     empty: 'Aucune unit\u00e9 \u00e0 exporter.',
     legal: 'Les r\u00e9sum\u00e9s sont g\u00e9n\u00e9r\u00e9s automatiquement et ne constituent pas un avis juridique.',
+  },
+  de: {
+    colon: ':',
+    source: 'Quelle',
+    language: 'Sprache',
+    exported: 'Exportiert am',
+    summary: 'Zusammenfassung',
+    keyTerms: 'Schl\u00fcsselbegriffe',
+    references: 'Querverweise',
+    link: 'Link',
+    text: 'Text',
+    untitled: 'Dokument ohne Titel',
+    empty: 'Keine Einheiten zum Exportieren.',
+    legal: 'Zusammenfassungen werden automatisch erstellt und stellen keine Rechtsberatung dar.',
   },
 };
 

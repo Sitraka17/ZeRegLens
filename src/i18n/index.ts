@@ -11,7 +11,10 @@ export function t(key: MessageKey, substitutions?: string | string[]): string {
   return browser.i18n.getMessage(key, substitutions) || key;
 }
 
-/** Two-letter UI language actually in use: "fr" or "en". */
-export function uiLanguage(): 'fr' | 'en' {
-  return browser.i18n.getUILanguage().toLowerCase().startsWith('fr') ? 'fr' : 'en';
+/** Two-letter UI language actually in use: "de", "fr" or "en". */
+export function uiLanguage(): 'de' | 'fr' | 'en' {
+  const lang = browser.i18n.getUILanguage().toLowerCase();
+  if (lang.startsWith('de')) return 'de';
+  if (lang.startsWith('fr')) return 'fr';
+  return 'en';
 }
