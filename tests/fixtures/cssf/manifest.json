@@ -1,0 +1,123 @@
+[
+  {
+    "file": "circular-cssf-20-750-en.html",
+    "url": "https://www.cssf.lu/en/Document/circular-cssf-20-750/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "httpStatus": 200,
+    "bytes": 106890,
+    "language": "en",
+    "pageKind": "document",
+    "description": "CSSF circular landing page (Circular CSSF 20/750, ICT and security risk management, as amended). Title, subtitle, published and updated dates, one free-text Contact paragraph, 2 main PDFs (FR + EN), 3 related documents, 10 keywords, 6 entities. No legal text in HTML."
+  },
+  {
+    "file": "circular-cssf-20-750-fr.html",
+    "url": "https://www.cssf.lu/fr/Document/circulaire-cssf-20-750/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "httpStatus": 200,
+    "bytes": 109622,
+    "language": "fr",
+    "pageKind": "document",
+    "description": "FR counterpart of Circular CSSF 20/750 (different slug, different WordPress post id 41689 vs 41692). Same structure and the same 2 PDF files, all UI labels in French (Publie le, Mis a jour le, Documents connexes, Mots-cles)."
+  },
+  {
+    "file": "circular-cssf-22-806-en.html",
+    "url": "https://www.cssf.lu/en/Document/circular-cssf-22-806/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "httpStatus": 200,
+    "bytes": 173243,
+    "language": "en",
+    "pageKind": "document",
+    "description": "CSSF circular landing page (Circular CSSF 22/806, outsourcing). Variation: free-text paragraph containing an in-site link, 11 related documents, 2 related items are .docx files (doc-details doc), several related items are EN only, old IML circulars in related list."
+  },
+  {
+    "file": "cssf-regulation-12-02-en.html",
+    "url": "https://www.cssf.lu/en/Document/cssf-regulation-n12-02-2/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "httpStatus": 200,
+    "bytes": 102175,
+    "language": "en",
+    "pageKind": "document",
+    "description": "CSSF regulation landing page (CSSF Regulation No 12-02, AML/CFT, consolidated version). 2 main PDFs (FR + EN), 4 related documents of which one is an external Legilux link (related-element link), sidebar has a Main topic block (themes) in addition to Relevant for (entities)."
+  },
+  {
+    "file": "cssf-regulation-12-02-fr.html",
+    "url": "https://www.cssf.lu/fr/Document/reglement-cssf-n12-02-2/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "httpStatus": 200,
+    "bytes": 103559,
+    "language": "fr",
+    "pageKind": "document",
+    "description": "FR counterpart of CSSF Regulation No 12-02. Note the updated date differs from the EN page (24 aout 2020 vs 26 August 2020) because each language is a separate WordPress post."
+  },
+  {
+    "file": "cssf-regulation-26-02-link-only-en.html",
+    "url": "https://www.cssf.lu/en/Document/cssf-regulation-no-26-02-of-30-june-2026/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "httpStatus": 200,
+    "bytes": 64203,
+    "language": "en",
+    "pageKind": "document",
+    "description": "Recent CSSF regulation (No 26-02, only in French). Minimal variation: a single main resource that is an external Legilux ELI link (no PDF at all), no updated date, no Related documents container, no themes block."
+  },
+  {
+    "file": "eu-regulation-2022-2554-dora-en.html",
+    "url": "https://www.cssf.lu/en/Document/regulation-eu-2022-2554-of-the-european-parliament-and-of-the-council-of-14-december-2022/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "httpStatus": 200,
+    "bytes": 110646,
+    "language": "en",
+    "pageKind": "document",
+    "description": "CSSF landing page for an EU regulation (DORA, Regulation (EU) 2022/2554). Category EU regulation, 2 main resources that are EUR-Lex links (FR + EN), 5 related documents that are all EUR-Lex link pairs, zero PDFs on the page."
+  },
+  {
+    "file": "annex-to-circular-cssf-22-822-en.html",
+    "url": "https://www.cssf.lu/en/Document/annex-to-circular-cssf-22-822/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "httpStatus": 200,
+    "bytes": 82619,
+    "language": "en",
+    "pageKind": "document",
+    "description": "Annex published as its own Document page (category Annex to a CSSF circular). 2 PDFs whose EN file name uses _eng_ in the middle (cssf22_822_annexe_eng_240626.pdf), 1 related document (the parent circular), sidebar without entities and without themes."
+  },
+  {
+    "file": "regulatory-framework-listing-en.html",
+    "url": "https://www.cssf.lu/en/regulatory-framework/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "httpStatus": 200,
+    "bytes": 258834,
+    "language": "en",
+    "pageKind": "listing",
+    "description": "Regulatory framework library listing, page 1 of 75 (1496 results, 20 items per page). Different markup family (library-element__*), links carry hreflang. Must NOT be parsed as a document."
+  },
+  {
+    "file": "topic-ict-cyber-risk-dora-en.html",
+    "url": "https://www.cssf.lu/en/ict-and-cyber-risk-for-dora-entities/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "httpStatus": 200,
+    "bytes": 532025,
+    "language": "en",
+    "pageKind": "topic-page",
+    "description": "DORA topic page (ICT and cyber risk for DORA entities). Editorial HTML: 7 h2[data-intoc] sections with ids, 20 text_content blocks, 10 accordions with 29 panels listing documents, 94 document links. The suggested URL /en/digital-operational-resilience-act-dora/ returns 404, this is the real DORA page."
+  },
+  {
+    "file": "document-url-404-not-found-en.html",
+    "url": "https://www.cssf.lu/en/Document/cssf-regulation-no-12-02-of-14-december-2012/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "httpStatus": 404,
+    "bytes": 57352,
+    "language": "en",
+    "pageKind": "not-found",
+    "description": "Negative fixture: a URL that matches the /Document/ pattern but is served as a themed 404 page (body.error404, h1.main-title). The adapter must return null here even though matches(url) is true."
+  }
+]

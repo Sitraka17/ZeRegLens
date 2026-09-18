@@ -1,0 +1,74 @@
+[
+  {
+    "file": "publication-nis2-technical-implementation-guidance.html",
+    "url": "https://www.enisa.europa.eu/publications/nis2-technical-implementation-guidance",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 53970,
+    "description": "Publication landing page (node type publications, 2025 generation). Title, publication date, abstract (field-description), short body field with an .xlsx additional-material link, one primary PDF (cover link + Download button + EN language link = 3 anchors, 1 distinct href), metadata list with 4 items, related-content tabs. No HTML full text: the report itself is only in the PDF."
+  },
+  {
+    "file": "publication-enisa-threat-landscape-2025.html",
+    "url": "https://www.enisa.europa.eu/publications/enisa-threat-landscape-2025",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 53003,
+    "description": "Publication landing page with the structured 'Additional materials' block (div.additional-materials > ul.additional-files > li.pdf), a 2-paragraph abstract containing a revision notice, no body field, 2 distinct PDF hrefs over 4 anchors."
+  },
+  {
+    "file": "publication-cybersecurity-guide-for-smes-multilingual.html",
+    "url": "https://www.enisa.europa.eu/publications/cybersecurity-guide-for-smes",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 59532,
+    "description": "Legacy publication (2021, migrated from the pre-2024 site): 24 language versions in li.lang (BG to SV), legacy file paths (/sites/default/files/all_files/, /sites/default/files/publications/), body field with two empty h3 headings and a relative link, p.key-search keyword block, empty cover alt text."
+  },
+  {
+    "file": "topic-nis-directive-2.html",
+    "url": "https://www.enisa.europa.eu/topics/state-of-cybersecurity-in-the-eu/cybersecurity-policies/nis-directive-2",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 47083,
+    "description": "Topic page of node type topics about the NIS2 Directive: one-sentence summary (.quote-wrapper), prose body (6 p, 3 ul, 1 blockquote, no headings), sidebar with subtopics and sibling content, related-content section placed OUTSIDE <main>."
+  },
+  {
+    "file": "topic-nis2-awareness-campaign.html",
+    "url": "https://www.enisa.europa.eu/topics/awareness-and-cyber-hygiene/raising-awareness-campaigns/network-and-information-systems-directive-2-nis2",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 50781,
+    "description": "Richer topic node (requested via the legacy URL /topics/cybersecurity-education/awareness-campaigns/network-and-information-systems-directive-2-nis2, which 301-redirects to this URL). Body field contains an h3, ul.card-links with 9 embedded article.media images, a blockquote with a .zip link, and the header has a video iframe instead of a cover image."
+  },
+  {
+    "file": "topic-term-certification-and-standards.html",
+    "url": "https://www.enisa.europa.eu/topics/certification-and-standards",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 53898,
+    "description": "Top-level topic rendered as a Drupal taxonomy term page (body.path-taxonomy): no canonical link, h1 without the title span, body in .field--name-field-body (not .field--name-body), wrapper div#taxonomy-term-525, related-content section inside <main>."
+  },
+  {
+    "file": "listing-publications.html",
+    "url": "https://www.enisa.europa.eu/publications",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 78333,
+    "description": "Publications listing (contrast page, body.path-publications): 3 featured cards, 10 list items, 2 facet blocks, pager to ?page=58. No #block-enisaweb-content. Item hrefs carry a trailing space."
+  },
+  {
+    "file": "news-supporting-nis2-implementation.html",
+    "url": "https://www.enisa.europa.eu/news/supporting-nis2-implementation-through-actionable-guidance",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 60802,
+    "description": "News / press release node (contrast page, node type news): article.node-news-content, type + date line, lead paragraph with invalid nested <p>, body with blockquote and ul.further-info, right column with contact, related topics and audience."
+  }
+]

@@ -1,0 +1,107 @@
+[
+  {
+    "file": "bcbs239-publication-page.html",
+    "url": "https://www.bis.org/publications/201301-guidelines-principles-effective-risk-data-aggregation-and-risk-reporting",
+    "requestedUrl": "https://www.bis.org/publ/bcbs239.htm",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 134365,
+    "description": "BCBS 239 (Principles for effective risk data aggregation and risk reporting) publication landing page. Legacy /publ/bcbs239.htm 301-redirects to this new Drupal URL. Landing page only: title, sidebar metadata, 3-paragraph abstract, one main PDF (28 pages) linked twice. No principle text in HTML."
+  },
+  {
+    "file": "bcbs-d516-operational-resilience-publication-page.html",
+    "url": "https://www.bis.org/publications/202103-guidelines-principles-operational-resilience",
+    "requestedUrl": "https://www.bis.org/bcbs/publ/d516.htm",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 131164,
+    "description": "BCBS d516 (Principles for operational resilience) publication landing page. Legacy /bcbs/publ/d516.htm 301-redirects here. Same template as BCBS 239: 1-paragraph abstract, PDF (12 pages), previous consultation popover."
+  },
+  {
+    "file": "bcbs-d559-bcbs239-progress-report-publication-page.html",
+    "url": "https://www.bis.org/publications/202311-implementation-reports-progress-adopting-principles-effective-risk-data-aggregation-and-risk-reporting",
+    "requestedUrl": "https://www.bis.org/bcbs/publ/d559.htm",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 130401,
+    "description": "BCBS d559 (2023 progress report on BCBS 239 adoption) publication landing page. Series 'Implementation reports', all four version tabs muted (no popovers), 4-paragraph abstract, PDF (21 pages)."
+  },
+  {
+    "file": "bcbs230-core-principles-consolidated-publication-page.html",
+    "url": "https://www.bis.org/publications/201209-standards-core-principles-effective-banking-supervision",
+    "requestedUrl": "https://www.bis.org/publ/bcbs230.htm",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 147051,
+    "description": "BCBS 230 (Core principles for effective banking supervision, 2012) publication landing page. Variation: Status 'Consolidated', p.alert.alert-info note pointing to the Basel Framework, UL inside the abstract, all four version tabs populated with popovers (6 popover links), PDF (85 pages)."
+  },
+  {
+    "file": "cpmi-d101-pfmi-publication-page.html",
+    "url": "https://www.bis.org/publications/principles-financial-market-infrastructures",
+    "requestedUrl": "https://www.bis.org/cpmi/publ/d101.htm",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 136379,
+    "description": "CPMI-IOSCO PFMI (Principles for financial market infrastructures) publication landing page. Variation: URL slug has NO YYYYMM-series prefix, no version tabs, sidebar has only 4 headings (no Status, no Topics), abstract contains H3 headings, plus 'Comments received' (29 comment-letter PDFs in a table) and 'Additional files' (4 PDF cards) sections. 35 PDF anchors in total, only 2 of them are the main document."
+  },
+  {
+    "file": "basel-framework-ope-10-chapter.html",
+    "url": "https://www.bis.org/committees/bcbs/basel-framework/standard/ope/10/inforce/2023-01-01/published/2024-07-05",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 276013,
+    "description": "Basel Framework chapter OPE10 (Definitions and application), current version. Server-rendered HTML legal text: 6 numbered paragraphs (10.1 to 10.6), 3 section headings, 1 footnote, 3 FAQs, 1 content table, 1 ordered list with 11 points."
+  },
+  {
+    "file": "basel-framework-ope-25-chapter.html",
+    "url": "https://www.bis.org/committees/bcbs/basel-framework/standard/ope/25/inforce/2023-01-01/published/2024-07-05",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 352509,
+    "description": "Basel Framework chapter OPE25 (Standardised approach), current version, RAW server HTML. 35 numbered paragraphs (25.1 to 25.35), 9 section headings, 7 footnotes, 14 FAQs, 2 content tables, 6 SVG formula images, 3 ordered lists."
+  },
+  {
+    "file": "basel-framework-ope-25-chapter-rendered.html",
+    "url": "https://www.bis.org/committees/bcbs/basel-framework/standard/ope/25/inforce/2023-01-01/published/2024-07-05",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "en",
+    "bytes": 380720,
+    "description": "Same OPE25 chapter after JavaScript ran (rendered DOM). Regulatory content is identical to the raw HTML except: footnote/FAQ citation anchors lose their title attribute and gain data-once, a #betaBannerFull banner and a .lg-container are appended to body. Use to test that the adapter gives identical output in both states."
+  },
+  {
+    "file": "basel-framework-cap-10-chapter.html",
+    "url": "https://www.bis.org/committees/bcbs/basel-framework/standard/cap/10/inforce/2019-12-15/published/2020-06-05",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 443318,
+    "description": "Basel Framework chapter CAP10 (Definition of eligible capital). Chosen for deep nesting: 26 paragraphs, 6 section headings, 12 top-level OL plus 11 nested OL, and 15 third-level points encoded as attribute-less DIV pairs with literal '(i)' labels. 17 footnotes, 52 FAQs, 85 internal cross-reference links."
+  },
+  {
+    "file": "basel-framework-ope-standard-all-chapters.html",
+    "url": "https://www.bis.org/committees/bcbs/basel-framework/standard/ope?allChapters=true",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 380564,
+    "description": "Basel Framework standard OPE rendered as a single page with all chapters (allChapters=true). Two chapter wrappers (div#node-81448 OPE10, div#node-81449 OPE25), 41 paragraphs, 12 section headings. Note the outer .framework-paragraph wrapper WITHOUT id that contains everything."
+  },
+  {
+    "file": "basel-framework-ope-standard-listing.html",
+    "url": "https://www.bis.org/committees/bcbs/basel-framework/standard/ope",
+    "requestedUrl": "https://www.bis.org/basel_framework/chapter/OPE/10.htm",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 247320,
+    "description": "Basel Framework standard OPE listing page (chapter cards only, no legal text). This is where the legacy chapter URL /basel_framework/chapter/OPE/10.htm lands when it carries no inforce/published query. Negative fixture: matches(url) true, but zero paragraphs."
+  }
+]

@@ -1,0 +1,84 @@
+[
+  {
+    "file": "publication-eu-dora-regulation.html",
+    "url": "https://www.abbl.lu/publications/eu-dora-regulation/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 202376,
+    "description": "Publication landing page (body.single-publication), PUBLIC document: h1, 'Published on' date, 'Executive summary' abstract (1 paragraph), one 'Download PDF' link to office-membernet.abbl.lu/newDocRequest/...pdf, 12-card 'More on this topic' slider. No legal text in HTML."
+  },
+  {
+    "file": "publication-abbl-position-paper-aml-package.html",
+    "url": "https://www.abbl.lu/publications/abbl-position-paper-aml-package/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 203905,
+    "description": "Publication landing page (body.single-publication), MEMBERS ONLY position paper on the EU AML package: 'Members only' badge in hero, PDF link on membernet.abbl.lu/newDocRequest/...pdf (login wall), same template as the public variant."
+  },
+  {
+    "file": "publication-abbl-rse-factsheet-3-regulatory-context-fr.html",
+    "url": "https://www.abbl.lu/publications/abbl-rse-factsheet-3-the-regulatory-context-fr/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "documentLanguage": "fr",
+    "bytes": 203454,
+    "description": "Publication landing page whose document is in French: proves that html[lang], og:locale and JSON-LD inLanguage stay en-US even when the summary text and the PDF are French. Members only."
+  },
+  {
+    "file": "news-one-year-into-dora.html",
+    "url": "https://www.abbl.lu/one-year-into-dora-turning-compliance-into-resilience/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 200501,
+    "description": "News article (body.single-post) about DORA, raw server HTML: category badge, h1, date, lead paragraph, empty TOC ul[data-summary], 5 content blocks under [data-summary-content] (4 plain + 1 [data-summary-ignore] highlight box), author card, 6-card related news slider."
+  },
+  {
+    "file": "news-one-year-into-dora-rendered.html",
+    "url": "https://www.abbl.lu/one-year-into-dora-turning-compliance-into-resilience/",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "en",
+    "bytes": 563305,
+    "description": "Same DORA news article after JavaScript ran (this is what a content script sees): TOC ul[data-summary] filled with 4 links, empty <a id=slug> anchors injected as first child of the 4 non-ignored h2, Cookiebot dialog (#CybotCookiebotDialog) appended to body."
+  },
+  {
+    "file": "news-circular-26-906-governance-framework.html",
+    "url": "https://www.abbl.lu/circular-26-906-what-the-new-governance-framework-means-for-payment-and-e-money-institutions/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 219758,
+    "description": "Long news article on CSSF Circular 26/906 showing the block variants: 1 and 2 column grid blocks (div.grid > div.wysiwyg), image columns, a related-publication card block ([data-summary-ignore] with article > h3 + link to /publications/...), a highlighted <section> block with invalid <p><h2> nesting, h2[data-section-id], <title> that differs from the h1."
+  },
+  {
+    "file": "news-cssf-circular-26-906-key-milestone.html",
+    "url": "https://www.abbl.lu/cssf-circular-26-906-new-governance-and-risk-management-requirements-for-payment-and-e-money-institutions/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 196279,
+    "description": "Short news article on CSSF Circular 26/906: 2 blocks, bullet lists, pseudo heading encoded as <p><strong>Further information</strong></p>, 2 external links to cssf.lu (circular + press release), pasted inline styles and duplicated data-start/data-end attributes."
+  },
+  {
+    "file": "listing-publications.html",
+    "url": "https://www.abbl.lu/professionals/publications/",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 171560,
+    "description": "Publications listing, raw server HTML: only the hero and an EMPTY mount point div#publications-search-mount. Zero cards. Proves the listing is client-side rendered."
+  },
+  {
+    "file": "listing-publications-rendered.html",
+    "url": "https://www.abbl.lu/professionals/publications/",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "en",
+    "bytes": 518630,
+    "description": "Publications listing after JavaScript ran (Vue + Algolia InstantSearch, .ais-* classes): 15 cards of 424, topic select filter, 'Load more publications' button. For contrast with document pages: must NOT be parsed as a document."
+  }
+]

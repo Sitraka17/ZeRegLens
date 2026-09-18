@@ -1,0 +1,110 @@
+[
+  {
+    "file": "dora-32022r2554-en-full-page.html",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022R2554",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "en",
+    "bytes": 1014045,
+    "description": "DORA, Regulation (EU) 2022/2554, English, full EUR-Lex document page with site chrome (header, tabs, language/format panel, consolidated versions nav, cookie banner container). Legal text is inline in #document1 (no iframe). OJ CONVEX format (oj- prefixed classes, ELI ids). Rendered DOM saved by pwfetch/fetch.mjs."
+  },
+  {
+    "file": "dora-32022r2554-en-standalone.html",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32022R2554",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "en",
+    "bytes": 776215,
+    "description": "DORA, English, standalone HTML view (/TXT/HTML/). Rendered DOM: client-side JS has wrapped the body content in #docHtml and injected a #TOC sidebar. OJ CONVEX format."
+  },
+  {
+    "file": "dora-32022r2554-fr-standalone.html",
+    "url": "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32022R2554",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "fr",
+    "bytes": 840121,
+    "description": "DORA, French, standalone HTML view. Same ids and classes as EN; differences are textual (Article premier, CHAPITRE, point labels a) instead of (a), guillemets)."
+  },
+  {
+    "file": "nis2-32022l2555-en-standalone.html",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32022L2555",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "en",
+    "bytes": 728668,
+    "description": "NIS2, Directive (EU) 2022/2555, English, standalone HTML view. OJ CONVEX format with 3 annexes (div.eli-container#anx_I..III, bordered table.oj-table, per-annex footnotes)."
+  },
+  {
+    "file": "gdpr-32016r0679-en-standalone.html",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "en",
+    "bytes": 848019,
+    "description": "GDPR, Regulation (EU) 2016/679, English, standalone HTML view. Re-converted by EUR-Lex (CONVEX 9.16.1, generated 2024-12-11) so the markup is the SAME generation as 2022 documents; only difference: section ids use arabic numerals (cpt_III.sct_1)."
+  },
+  {
+    "file": "mifid2-02014l0065-20260606-en-consolidated-standalone.html",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02014L0065-20260606",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "en",
+    "bytes": 1031685,
+    "description": "MiFID II, Directive 2014/65/EU, latest consolidated version (06.06.2026), English, standalone HTML view. CONSOLIDATED format (clg.css): p.title-article-norm, div.norm + span.no-parag, div.grid-container.grid-list, amendment markers p.modref / p.arrow / a.anchorarrow, no recitals, annexes as plain div#anx_N. CELEX found via the 'All consolidated versions' nav (a[data-celex]) on the 32014L0065 document page."
+  },
+  {
+    "file": "gdpr-02016r0679-20160504-en-consolidated-full-page.html",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02016R0679-20160504",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "en",
+    "bytes": 714963,
+    "description": "GDPR consolidated version (04.05.2016, corrigendum C1), English, FULL page with site chrome. Shows how a consolidated text is wrapped in #document1 and the head metadata of a consolidated page (WT.z_docSector=0, eli:type_document CONS_TEXT). Same act as gdpr-32016r0679-en-standalone.html, so OJ vs consolidated markup can be compared article by article. Fetched with scratchpad/scout-eurlex/fetch2.mjs (same headless Chrome approach as fetch.mjs)."
+  },
+  {
+    "file": "dora-rts-32024r1774-en-standalone.html",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32024R1774",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "en",
+    "bytes": 501882,
+    "description": "Commission Delegated Regulation (EU) 2024/1774 (DORA RTS on ICT risk management), English, standalone HTML view. Post October 2023 act-by-act Official Journal: different OJ header (flag img, p.oj-hd-coll, p.oj-hd-uniq), 3-level hierarchy Title > Chapter > Section (tis_II.cpt_I.sct_3). Fetched with fetch2.mjs."
+  },
+  {
+    "file": "sfd-31998l0026-en-standalone-legacy-format.html",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31998L0026",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "en",
+    "bytes": 54610,
+    "description": "Settlement Finality Directive 98/26/EC, English, standalone HTML view. LEGACY OJ format (CONVEX 6.7, generated 2015): classes WITHOUT the oj- prefix (p.ti-art, p.normal, p.doc-ti), NO eli-container, NO art_N / rct_N ids, flat sibling structure, articles without headings. Fetched with fetch2.mjs."
+  },
+  {
+    "file": "emd2-32009l0110-en-standalone.html",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32009L0110",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "en",
+    "bytes": 123824,
+    "description": "E-Money Directive 2009/110/EC, English, standalone HTML view, rendered DOM. Small (124 KB) OJ CONVEX fixture for fast unit tests; Titles only hierarchy (tis_I..IV). Fetched with fetch2.mjs."
+  },
+  {
+    "file": "emd2-32009l0110-en-standalone-raw-server-html.html",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32009L0110",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "en",
+    "bytes": 116887,
+    "description": "Same URL as emd2-32009l0110-en-standalone.html but this is the RAW server response body (captured from the 200 navigation response inside headless Chrome, before any page JS ran). Proves the legal text is server-rendered and that #docHtml / #TOC do NOT exist in the raw HTML (content sits directly under body)."
+  },
+  {
+    "file": "dora-amending-directive-32022l2556-en-fr-bilingual.html",
+    "url": "https://eur-lex.europa.eu/legal-content/EN-FR/TXT/?uri=CELEX:32022L2556",
+    "fetchedAt": "2026-09-18",
+    "method": "headless-chrome",
+    "language": "en,fr",
+    "bytes": 207059,
+    "description": "Directive (EU) 2022/2556 (DORA amending directive) in the multilingual display view EN-FR. The text is FLATTENED into table#multilingualText with td.multilingual-column[lang] cells containing plain text only (no classes, no ids, no child elements). Fetched with fetch2.mjs."
+  }
+]
