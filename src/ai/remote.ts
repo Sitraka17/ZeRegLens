@@ -279,10 +279,7 @@ async function requireOk(response: Response, kind: RemoteKind): Promise<void> {
   if (status === 429) {
     throw new AiError('rate-limited', `Rate limited (429). ${detail}`);
   }
-  throw new AiError(
-    'bad-response',
-    `The ${kind} endpoint returned HTTP ${status}. ${detail}`,
-  );
+  throw new AiError('bad-response', `The ${kind} endpoint returned HTTP ${status}. ${detail}`);
 }
 
 async function extractDetail(response: Response): Promise<string> {
@@ -308,7 +305,10 @@ function aborted(cause?: unknown): AiError {
 }
 
 function notConfigured(): AiError {
-  return new AiError('unavailable', 'The remote provider is not configured: set the endpoint, model and key in Options.');
+  return new AiError(
+    'unavailable',
+    'The remote provider is not configured: set the endpoint, model and key in Options.',
+  );
 }
 
 function consentRequired(): AiError {
