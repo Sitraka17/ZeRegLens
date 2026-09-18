@@ -128,8 +128,9 @@ function RemoteConfigSection({ settings, onSave }: { settings: Settings; onSave:
       <h2>Remote endpoint</h2>
       <div class="remote-config">
         <div class="field">
-          <label>Provider type</label>
+          <label htmlFor="remote-kind">Provider type</label>
           <select
+            id="remote-kind"
             value={remote.kind}
             onChange={(e) => {
               updateRemote({ kind: (e.target as HTMLSelectElement).value as RemoteKind });
@@ -140,8 +141,9 @@ function RemoteConfigSection({ settings, onSave }: { settings: Settings; onSave:
           </select>
         </div>
         <div class="field">
-          <label>Base URL</label>
+          <label htmlFor="remote-base-url">Base URL</label>
           <input
+            id="remote-base-url"
             type="url"
             placeholder="https://api.mistral.ai/v1"
             value={remote.baseUrl}
@@ -156,8 +158,9 @@ function RemoteConfigSection({ settings, onSave }: { settings: Settings; onSave:
           </p>
         </div>
         <div class="field">
-          <label>Model</label>
+          <label htmlFor="remote-model">Model</label>
           <input
+            id="remote-model"
             type="text"
             placeholder={remote.kind === 'anthropic' ? 'claude-sonnet-4-20250514' : 'mistral-small-latest'}
             value={remote.model}
@@ -167,8 +170,11 @@ function RemoteConfigSection({ settings, onSave }: { settings: Settings; onSave:
           />
         </div>
         <div class="field">
-          <label>API key{remote.kind === 'openai-compatible' ? ' (optional for local servers)' : ''}</label>
+          <label htmlFor="remote-api-key">
+            API key{remote.kind === 'openai-compatible' ? ' (optional for local servers)' : ''}
+          </label>
           <input
+            id="remote-api-key"
             type="password"
             value={remote.apiKey}
             onInput={(e) => {
@@ -206,8 +212,11 @@ function PreferencesSection({ settings, onSave }: { settings: Settings; onSave: 
     <div class="section">
       <h2>Preferences</h2>
       <div class="inline-row" style={{ marginBottom: '12px' }}>
-        <span class="label">Summary language</span>
+        <label class="label" htmlFor="pref-summary-lang">
+          Summary language
+        </label>
         <select
+          id="pref-summary-lang"
           value={settings.summaryLanguage}
           onChange={(e) => {
             onSave({ summaryLanguage: (e.target as HTMLSelectElement).value as Settings['summaryLanguage'] });
@@ -219,8 +228,11 @@ function PreferencesSection({ settings, onSave }: { settings: Settings; onSave: 
         </select>
       </div>
       <div class="inline-row">
-        <span class="label">CSV separator</span>
+        <label class="label" htmlFor="pref-csv-sep">
+          CSV separator
+        </label>
         <select
+          id="pref-csv-sep"
           value={settings.csvSeparator}
           onChange={(e) => {
             onSave({ csvSeparator: (e.target as HTMLSelectElement).value as Settings['csvSeparator'] });
