@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Build all targets
+        run: npm run build:all
+
+      - name: Test
+        run: npm test
+
+      - name: Zip
+        run: npm run zip
+
+      - name: Upload Chrome zip
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zereglens-chrome-mv3
+          path: .output/zereglens-*-chrome.zip
+
+      - name: Upload Edge zip
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zereglens-edge-mv3
+          path: .output/zereglens-*-edge.zip
+
+      - name: Upload Firefox zip
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zereglens-firefox-mv3
+          path: .output/zereglens-*-firefox.zip
+
+      - name: Upload Firefox sources
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zereglens-firefox-sources
+          path: .output/zereglens-*-sources.zip
