@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "ZeRegLens : lire DORA, NIS2 et les textes CSSF avec une IA locale",
+    "description": "Name of the extension in the store and in the browser (75 characters max)."
+  },
+  "extDescription": {
+    "message": "Assistant de lecture souverain pour la réglementation financière et cyber de l'UE : plan, renvois, glossaire, export. IA locale.",
+    "description": "Store summary (132 characters max)."
+  },
+  "actionTitle": {
+    "message": "Ouvrir ZeRegLens",
+    "description": "Tooltip of the toolbar button."
+  }
+}
