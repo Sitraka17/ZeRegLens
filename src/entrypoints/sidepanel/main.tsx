@@ -231,6 +231,9 @@ function OutlineView({
             onClick={() => {
               scrollTo(id);
             }}
+            onKeyDown={(e: KeyboardEvent) => {
+              if (e.key === 'Enter') scrollTo(id);
+            }}
             role="link"
             tabIndex={0}
           >
@@ -258,9 +261,18 @@ function OutlineNodeView({
     <div class="outline-node">
       <div
         class="outline-label"
+        role="button"
+        tabIndex={0}
         onClick={() => {
           const firstId = node.articleIds[0];
           if (firstId) scrollTo(firstId);
+        }}
+        onKeyDown={(e: KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            const firstId = node.articleIds[0];
+            if (firstId) scrollTo(firstId);
+          }
         }}
       >
         <span class="kind">{node.kind}</span>
@@ -289,6 +301,9 @@ function OutlineNodeView({
               data-active={id === visibleUnitId}
               onClick={() => {
                 scrollTo(id);
+              }}
+              onKeyDown={(e: KeyboardEvent) => {
+                if (e.key === 'Enter') scrollTo(id);
               }}
               role="link"
               tabIndex={0}
@@ -337,6 +352,9 @@ function ArticleList({
           data-active={unit.id === visibleUnitId}
           onClick={() => {
             scrollTo(unit.id);
+          }}
+          onKeyDown={(e: KeyboardEvent) => {
+            if (e.key === 'Enter') scrollTo(unit.id);
           }}
           role="link"
           tabIndex={0}
@@ -447,7 +465,9 @@ function RefsSection({
             <a
               key={targetId}
               class="ref-link"
-              onClick={() => {
+              href="#"
+              onClick={(e: Event) => {
+                e.preventDefault();
                 scrollTo(targetId);
               }}
             >
@@ -463,7 +483,9 @@ function RefsSection({
             <a
               key={sourceId}
               class="ref-link"
-              onClick={() => {
+              href="#"
+              onClick={(e: Event) => {
+                e.preventDefault();
                 scrollTo(sourceId);
               }}
             >
@@ -520,7 +542,9 @@ function CollapsibleSection({
           }
         }}
       >
-        <span class="chevron">{'▶'}</span>
+        <span class="chevron" aria-hidden="true">
+          {'▶'}
+        </span>
         {title}
         {count !== undefined && <span class="count">{count}</span>}
       </div>
@@ -569,12 +593,20 @@ function ExportBar({ document, vm }: { document: RegDocument; vm: PanelViewModel
   );
 
   const copyTsv = useCallback(() => {
-    void navigator.clipboard.writeText(toTsv(input)).then(() => {
-      setToast(t('exportCopied'));
-      setTimeout(() => {
-        setToast(null);
-      }, 2000);
-    });
+    void navigator.clipboard.writeText(toTsv(input)).then(
+      () => {
+        setToast(t('exportCopied'));
+        setTimeout(() => {
+          setToast(null);
+        }, 2000);
+      },
+      () => {
+        setToast('Copy failed');
+        setTimeout(() => {
+          setToast(null);
+        }, 2000);
+      },
+    );
   }, [input]);
 
   return (

@@ -92,12 +92,17 @@ export function usePanel(): PanelViewModel {
     (unit: Article) => {
       const ai = aiRef.current;
       const provider = ai?.provider;
-      if (!provider || !document) return;
+      if (!provider || !document || !settings) return;
 
       const unitId = unit.id;
       setSummaries((prev) => ({ ...prev, [unitId]: { loading: true } }));
 
-      const outputLanguage: OutputLanguage = document.language.startsWith('fr') ? 'fr' : 'en';
+      const outputLanguage: OutputLanguage =
+        settings.summaryLanguage === 'auto'
+          ? document.language.startsWith('fr')
+            ? 'fr'
+            : 'en'
+          : settings.summaryLanguage;
 
       void (async () => {
         const cacheKeyInput = {
@@ -130,7 +135,7 @@ export function usePanel(): PanelViewModel {
         }
       })();
     },
-    [document],
+    [document, settings],
   );
 
   const requestPermissions = useCallback(() => {
