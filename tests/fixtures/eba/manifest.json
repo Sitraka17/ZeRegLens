@@ -1,0 +1,92 @@
+[
+  {
+    "file": "rts-ict-risk-management-framework-en.html",
+    "url": "https://www.eba.europa.eu/activities/single-rulebook/regulatory-activities/operational-resilience/regulatory-technical-standards-ict-risk-management-framework-and-simplified-ict-risk-management",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 63364,
+    "description": "DORA level 2 regulatory product page (node type regulatory-activity): RTS on ICT risk management framework. Landing page, default phase \"Final Report\": status boxes, summary, phase timeline, 1 PDF document card, 1 EUR-Lex link (CELEX 32024R1774), 1 press release teaser. No legal text in HTML."
+  },
+  {
+    "file": "guidelines-ict-security-risk-management-en.html",
+    "url": "https://www.eba.europa.eu/activities/single-rulebook/regulatory-activities/internal-governance/guidelines-ict-and-security-risk-management",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 87380,
+    "description": "Guidelines page (node type regulatory-activity): Guidelines on ICT and security risk management, default phase \"Final Report\". 2 document cards (PDF final report with 23 translated PDFs in a collapsed block, plus an XLSX compliance table), previous versions dropdown (2017, 2019). No legal text in HTML."
+  },
+  {
+    "file": "guidelines-ict-security-risk-management-consolidated-en.html",
+    "url": "https://www.eba.europa.eu/activities/single-rulebook/regulatory-activities/internal-governance/guidelines-ict-and-security-risk-management?phase=consolidated",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 61064,
+    "description": "Same Guidelines node with ?phase=consolidated: phase body differs (div.warning + field--name-consolidated-documents, no h2, no phase box-data, no press release). 1 PDF card."
+  },
+  {
+    "file": "isrb-dora-toc-en.html",
+    "url": "https://www.eba.europa.eu/regulation-and-policy/single-rulebook/interactive-single-rulebook/17716",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 77482,
+    "description": "Interactive Single Rulebook, legal act table of contents for DORA (node type isrb + #block-isrb-tree): nested ul/li tree, 9 chapters, 6 sections, 64 article links. Headings only, no legal text."
+  },
+  {
+    "file": "isrb-crr-toc-en.html",
+    "url": "https://www.eba.europa.eu/regulation-and-policy/single-rulebook/interactive-single-rulebook/12674",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 431103,
+    "description": "Interactive Single Rulebook table of contents for CRR: deep tree (PART > TITLE > CHAPTER > Section > Sub-Section > Article), 757 articles incl. letter-suffixed numbers, 4 linked annexes. Largest fixture (431 KB)."
+  },
+  {
+    "file": "isrb-dora-article-15-en.html",
+    "url": "https://www.eba.europa.eu/regulation-and-policy/single-rulebook/interactive-single-rulebook/17736",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 50091,
+    "description": "Interactive Single Rulebook article page (node type isrb, leaf): DORA Article 15. h1 = article number, Description = article heading, Source = EUR-Lex deep link (#art_15), related RTS (paragraph 4) and Q&A (paragraph All). The legal text itself is NOT present in HTML."
+  },
+  {
+    "file": "isrb-crr-article-26-en.html",
+    "url": "https://www.eba.europa.eu/regulation-and-policy/single-rulebook/interactive-single-rulebook/16124",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 53993,
+    "description": "Interactive Single Rulebook article page: CRR Article 26 with 17 Q&A links grouped by paragraph (2 and 3) and an RTS group with a paragraph number but zero links. No legal text in HTML."
+  },
+  {
+    "file": "qna-2024-7178-dora-en.html",
+    "url": "https://www.eba.europa.eu/single-rule-book-qa/qna/view/publicId/2024_7178",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 53640,
+    "description": "Single Rulebook Q&A page (node type qa): Q&A 2024_7178 on DORA RTS 2024/1774 Article 13(1)(c). Real HTML content in a 17 term dl.metadata (question, background, final answer as rich text). No h1 on this page type."
+  },
+  {
+    "file": "isrb-home-listing-en.html",
+    "url": "https://www.eba.europa.eu/regulation-and-policy/single-rulebook/interactive-single-rulebook",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 61347,
+    "description": "Listing page for contrast: Interactive Single Rulebook home, a Drupal view table of 13 legal acts with links to each ISRB TOC and to EUR-Lex. No article.node element, body.path-regulation-and-policy."
+  },
+  {
+    "file": "topic-operational-resilience-listing-en.html",
+    "url": "https://www.eba.europa.eu/regulation-and-policy/operational-resilience",
+    "fetchedAt": "2026-09-18",
+    "method": "curl",
+    "language": "en",
+    "bytes": 132231,
+    "description": "Listing page for contrast: taxonomy topic page \"Operational resilience\" (body.path-taxonomy) with 2 tab groups, 6 tab panels, 39 article.teaser items (20 links to regulatory product pages, 19 direct file links)."
+  }
+]

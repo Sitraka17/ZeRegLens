@@ -1,0 +1,1496 @@
+{
+ "_comment": "Ground truth counted programmatically with jsdom on 2026-09-18 (scripts: scratchpad/scout-eurlex/counts.mjs and spot.mjs). Non-ASCII characters are JSON-escaped on purpose. 'articles' = div.eli-subdivision[id^=art_] not nested in another article (legacy format: p.ti-art). 'numberedParagraphs' = paragraph containers that are DIRECT children of a top-level article.",
+ "fixtures": {
+  "dora-32022r2554-en-full-page.html": {
+   "format": "oj-convex (oj- prefix + eli ids)",
+   "documentLanguage": "EN",
+   "celexFromMeta": "32022R2554",
+   "docTitleTag": "Regulation - 2022/2554 - EN - DORA - EUR-Lex",
+   "canonicalHref": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj/eng",
+   "pdfAlternateHref": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj/eng/pdf",
+   "mainTitleParts": [
+    "REGULATION (EU) 2022/2554 OF THE EUROPEAN PARLIAMENT AND OF THE COUNCIL",
+    "of 14 December 2022",
+    "on digital operational resilience for the financial sector and amending Regulations (EC) No 1060/2009, (EU) No 648/2012, (EU) No 600/2014, (EU) No 909/2014 and (EU) 2016/1011",
+    "(Text with EEA relevance)"
+   ],
+   "articles": 64,
+   "articleHeadingParagraphsAnywhere": 64,
+   "firstArticle": {
+    "id": "art_1",
+    "num": "Article 1",
+    "heading": "Subject matter"
+   },
+   "lastArticle": {
+    "id": "art_64",
+    "num": "Article 64",
+    "heading": "Entry into force and application"
+   },
+   "numberedParagraphs": 254,
+   "paragraphContainersIncludingQuotedOnes": 267,
+   "articlesWithoutNumberedParagraphs": 13,
+   "recitals": 106,
+   "citations": 6,
+   "parts": 0,
+   "titles": 0,
+   "chapters": 9,
+   "sections": 6,
+   "titleIds": [],
+   "chapterIds": [
+    "cpt_I",
+    "cpt_II",
+    "cpt_III",
+    "cpt_IV",
+    "cpt_V",
+    "cpt_VI",
+    "cpt_VII",
+    "cpt_VIII",
+    "cpt_IX"
+   ],
+   "sectionIds": [
+    "cpt_II.sct_I",
+    "cpt_II.sct_II",
+    "cpt_V.sct_I",
+    "cpt_V.sct_II",
+    "cpt_IX.sct_I",
+    "cpt_IX.sct_II"
+   ],
+   "divisionsWithoutTitle": [
+    "cpt_II.sct_I",
+    "cpt_II.sct_II",
+    "cpt_IX.sct_I"
+   ],
+   "annexes": 0,
+   "annexHeadings": [],
+   "footnoteBodies": 43,
+   "footnoteCalls": 44,
+   "amendmentMarkers": {
+    "p.modref": 0,
+    "p.arrow": 0,
+    "a.anchorarrow": 0
+   },
+   "tables": 553,
+   "pdfLinksInDom": 24
+  },
+  "dora-32022r2554-en-standalone.html": {
+   "format": "oj-convex (oj- prefix + eli ids)",
+   "documentLanguage": "EN",
+   "celexFromMeta": null,
+   "docTitleTag": "L_2022333EN.01000101.xml",
+   "canonicalHref": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj/eng",
+   "pdfAlternateHref": null,
+   "mainTitleParts": [
+    "REGULATION (EU) 2022/2554 OF THE EUROPEAN PARLIAMENT AND OF THE COUNCIL",
+    "of 14 December 2022",
+    "on digital operational resilience for the financial sector and amending Regulations (EC) No 1060/2009, (EU) No 648/2012, (EU) No 600/2014, (EU) No 909/2014 and (EU) 2016/1011",
+    "(Text with EEA relevance)"
+   ],
+   "articles": 64,
+   "articleHeadingParagraphsAnywhere": 64,
+   "firstArticle": {
+    "id": "art_1",
+    "num": "Article 1",
+    "heading": "Subject matter"
+   },
+   "lastArticle": {
+    "id": "art_64",
+    "num": "Article 64",
+    "heading": "Entry into force and application"
+   },
+   "numberedParagraphs": 254,
+   "paragraphContainersIncludingQuotedOnes": 267,
+   "articlesWithoutNumberedParagraphs": 13,
+   "recitals": 106,
+   "citations": 6,
+   "parts": 0,
+   "titles": 0,
+   "chapters": 9,
+   "sections": 6,
+   "titleIds": [],
+   "chapterIds": [
+    "cpt_I",
+    "cpt_II",
+    "cpt_III",
+    "cpt_IV",
+    "cpt_V",
+    "cpt_VI",
+    "cpt_VII",
+    "cpt_VIII",
+    "cpt_IX"
+   ],
+   "sectionIds": [
+    "cpt_II.sct_I",
+    "cpt_II.sct_II",
+    "cpt_V.sct_I",
+    "cpt_V.sct_II",
+    "cpt_IX.sct_I",
+    "cpt_IX.sct_II"
+   ],
+   "divisionsWithoutTitle": [
+    "cpt_II.sct_I",
+    "cpt_II.sct_II",
+    "cpt_IX.sct_I"
+   ],
+   "annexes": 0,
+   "annexHeadings": [],
+   "footnoteBodies": 43,
+   "footnoteCalls": 44,
+   "amendmentMarkers": {
+    "p.modref": 0,
+    "p.arrow": 0,
+    "a.anchorarrow": 0
+   },
+   "tables": 553,
+   "pdfLinksInDom": 0,
+   "articlesPerParentDivision": {
+    "cpt_I": 4,
+    "cpt_II.sct_I": 1,
+    "cpt_II.sct_II": 11,
+    "cpt_III": 7,
+    "cpt_IV": 4,
+    "cpt_V.sct_I": 3,
+    "cpt_V.sct_II": 14,
+    "cpt_VI": 1,
+    "cpt_VII": 11,
+    "cpt_VIII": 1,
+    "cpt_IX.sct_I": 1,
+    "cpt_IX.sct_II": 6
+   },
+   "spotChecks": {
+    "art_1": {
+     "number": "Article 1",
+     "heading": "Subject matter",
+     "numberedParagraphs": 3,
+     "paragraphIds": "001.001 001.002 001.003",
+     "directPointTables": 0,
+     "directPlainP": 0,
+     "pointsPerParagraph": "4,0,0",
+     "subparagraphsPerParagraph": "1,1,1",
+     "parentDivision": "cpt_I",
+     "firstPoint": {
+      "label": "(a)",
+      "text": "requirements applicable to financial entities in relation to",
+      "nestedTables": 6
+     }
+    },
+    "art_2": {
+     "number": "Article 2",
+     "heading": "Scope",
+     "numberedParagraphs": 4,
+     "paragraphIds": "002.001 002.002 002.003 002.004",
+     "directPointTables": 0,
+     "directPlainP": 0,
+     "pointsPerParagraph": "21,0,6,0",
+     "subparagraphsPerParagraph": "1,1,1,1",
+     "parentDivision": "cpt_I",
+     "firstPoint": {
+      "label": "(a)",
+      "text": "credit institutions;",
+      "nestedTables": 0
+     }
+    },
+    "art_3": {
+     "number": "Article 3",
+     "heading": "Definitions",
+     "numberedParagraphs": 0,
+     "paragraphIds": "",
+     "directPointTables": 65,
+     "directPlainP": 1,
+     "pointsPerParagraph": "",
+     "subparagraphsPerParagraph": "",
+     "parentDivision": "cpt_I",
+     "firstPoint": {
+      "label": "(1)",
+      "text": "\u2018digital operational resilience\u2019 means the ability of a fina",
+      "nestedTables": 0
+     }
+    },
+    "art_5": {
+     "number": "Article 5",
+     "heading": "Governance and organisation",
+     "numberedParagraphs": 4,
+     "paragraphIds": "005.001 005.002 005.003 005.004",
+     "directPointTables": 0,
+     "directPlainP": 0,
+     "pointsPerParagraph": "0,9,0,0",
+     "subparagraphsPerParagraph": "1,2,1,1",
+     "parentDivision": "cpt_II.sct_I",
+     "firstPoint": {
+      "label": "(a)",
+      "text": "bear the ultimate responsibility for managing the financial ",
+      "nestedTables": 0
+     }
+    },
+    "art_28": {
+     "number": "Article 28",
+     "heading": "General principles",
+     "numberedParagraphs": 10,
+     "paragraphIds": "028.001 028.002 028.003 028.004 028.005 028.006 028.007 028.008 028.009 028.010",
+     "directPointTables": 0,
+     "directPlainP": 0,
+     "pointsPerParagraph": "2,0,0,5,0,0,4,3,0,0",
+     "subparagraphsPerParagraph": "1,1,5,1,1,2,1,5,2,3",
+     "parentDivision": "cpt_V.sct_I",
+     "firstPoint": {
+      "label": "(a)",
+      "text": "financial entities that have in place contractual arrangemen",
+      "nestedTables": 0
+     }
+    },
+    "art_62": {
+     "number": "Article 62",
+     "heading": "Amendments to Regulation (EU) No 600/2014",
+     "numberedParagraphs": 0,
+     "paragraphIds": "",
+     "directPointTables": 3,
+     "directPlainP": 1,
+     "pointsPerParagraph": "",
+     "subparagraphsPerParagraph": "",
+     "parentDivision": "cpt_IX.sct_II",
+     "firstPoint": {
+      "label": "(1)",
+      "text": "Article 27g is amended as follows: (a) paragraph 4 is replac",
+      "nestedTables": 4
+     }
+    },
+    "art_64": {
+     "number": "Article 64",
+     "heading": "Entry into force and application",
+     "numberedParagraphs": 0,
+     "paragraphIds": "",
+     "directPointTables": 0,
+     "directPlainP": 2,
+     "pointsPerParagraph": "",
+     "subparagraphsPerParagraph": "",
+     "parentDivision": "cpt_IX.sct_II"
+    }
+   },
+   "divisionHeadings": [
+    "cpt_I => CHAPTER I :: General provisions",
+    "cpt_II => CHAPTER II :: ICT risk management",
+    "cpt_II.sct_I => Section I :: (no title)",
+    "cpt_II.sct_II => Section II :: (no title)",
+    "cpt_III => CHAPTER III :: ICT-related incident management, classification and reporting",
+    "cpt_IV => CHAPTER IV :: Digital operational resilience testing",
+    "cpt_V => CHAPTER V :: Managing of ICT third-party risk",
+    "cpt_V.sct_I => Section I :: Key principles for a sound management of ICT third-party risk",
+    "cpt_V.sct_II => Section II :: Oversight Framework of critical ICT third-party service providers",
+    "cpt_VI => CHAPTER VI :: Information-sharing arrangements",
+    "cpt_VII => CHAPTER VII :: Competent authorities",
+    "cpt_VIII => CHAPTER VIII :: Delegated acts",
+    "cpt_IX => CHAPTER IX :: Transitional and final provisions",
+    "cpt_IX.sct_I => Section I :: (no title)",
+    "cpt_IX.sct_II => Section II :: Amendments"
+   ]
+  },
+  "dora-32022r2554-fr-standalone.html": {
+   "format": "oj-convex (oj- prefix + eli ids)",
+   "documentLanguage": "FR",
+   "celexFromMeta": null,
+   "docTitleTag": "L_2022333FR.01000101.xml",
+   "canonicalHref": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj/eng",
+   "pdfAlternateHref": null,
+   "mainTitleParts": [
+    "R\u00c8GLEMENT (UE) 2022/2554 DU PARLEMENT EUROP\u00c9EN ET DU CONSEIL",
+    "du 14 d\u00e9cembre 2022",
+    "sur la r\u00e9silience op\u00e9rationnelle num\u00e9rique du secteur financier et modifiant les r\u00e8glements (CE) no 1060/2009, (UE) no 648/2012, (UE) no 600/2014, (UE) no 909/2014 et (UE) 2016/1011",
+    "(Texte pr\u00e9sentant de l\u2019int\u00e9r\u00eat pour l\u2019EEE)"
+   ],
+   "articles": 64,
+   "articleHeadingParagraphsAnywhere": 64,
+   "firstArticle": {
+    "id": "art_1",
+    "num": "Article premier",
+    "heading": "Objet"
+   },
+   "lastArticle": {
+    "id": "art_64",
+    "num": "Article 64",
+    "heading": "Entr\u00e9e en vigueur et application"
+   },
+   "numberedParagraphs": 254,
+   "paragraphContainersIncludingQuotedOnes": 267,
+   "articlesWithoutNumberedParagraphs": 13,
+   "recitals": 106,
+   "citations": 6,
+   "parts": 0,
+   "titles": 0,
+   "chapters": 9,
+   "sections": 6,
+   "titleIds": [],
+   "chapterIds": [
+    "cpt_I",
+    "cpt_II",
+    "cpt_III",
+    "cpt_IV",
+    "cpt_V",
+    "cpt_VI",
+    "cpt_VII",
+    "cpt_VIII",
+    "cpt_IX"
+   ],
+   "sectionIds": [
+    "cpt_II.sct_I",
+    "cpt_II.sct_II",
+    "cpt_V.sct_I",
+    "cpt_V.sct_II",
+    "cpt_IX.sct_I",
+    "cpt_IX.sct_II"
+   ],
+   "divisionsWithoutTitle": [
+    "cpt_II.sct_I",
+    "cpt_II.sct_II",
+    "cpt_IX.sct_I"
+   ],
+   "annexes": 0,
+   "annexHeadings": [],
+   "footnoteBodies": 43,
+   "footnoteCalls": 44,
+   "amendmentMarkers": {
+    "p.modref": 0,
+    "p.arrow": 0,
+    "a.anchorarrow": 0
+   },
+   "tables": 553,
+   "pdfLinksInDom": 0,
+   "articlesPerParentDivision": {
+    "cpt_I": 4,
+    "cpt_II.sct_I": 1,
+    "cpt_II.sct_II": 11,
+    "cpt_III": 7,
+    "cpt_IV": 4,
+    "cpt_V.sct_I": 3,
+    "cpt_V.sct_II": 14,
+    "cpt_VI": 1,
+    "cpt_VII": 11,
+    "cpt_VIII": 1,
+    "cpt_IX.sct_I": 1,
+    "cpt_IX.sct_II": 6
+   },
+   "spotChecks": {
+    "art_1": {
+     "number": "Article premier",
+     "heading": "Objet",
+     "numberedParagraphs": 3,
+     "paragraphIds": "001.001 001.002 001.003",
+     "directPointTables": 0,
+     "directPlainP": 0,
+     "pointsPerParagraph": "4,0,0",
+     "subparagraphsPerParagraph": "1,1,1",
+     "parentDivision": "cpt_I",
+     "firstPoint": {
+      "label": "a)",
+      "text": "les exigences applicables aux entit\u00e9s financi\u00e8res en ce qui ",
+      "nestedTables": 6
+     }
+    },
+    "art_3": {
+     "number": "Article 3",
+     "heading": "D\u00e9finitions",
+     "numberedParagraphs": 0,
+     "paragraphIds": "",
+     "directPointTables": 65,
+     "directPlainP": 1,
+     "pointsPerParagraph": "",
+     "subparagraphsPerParagraph": "",
+     "parentDivision": "cpt_I",
+     "firstPoint": {
+      "label": "1)",
+      "text": "\u00abr\u00e9silience op\u00e9rationnelle num\u00e9rique\u00bb: la capacit\u00e9 d\u2019une ent",
+      "nestedTables": 0
+     }
+    },
+    "art_64": {
+     "number": "Article 64",
+     "heading": "Entr\u00e9e en vigueur et application",
+     "numberedParagraphs": 0,
+     "paragraphIds": "",
+     "directPointTables": 0,
+     "directPlainP": 2,
+     "pointsPerParagraph": "",
+     "subparagraphsPerParagraph": "",
+     "parentDivision": "cpt_IX.sct_II"
+    }
+   },
+   "divisionHeadings": [
+    "cpt_I => CHAPITRE I :: Dispositions g\u00e9n\u00e9rales",
+    "cpt_II => CHAPITRE II :: Gestion du risque li\u00e9 aux TIC",
+    "cpt_II.sct_I => Section I :: (no title)",
+    "cpt_II.sct_II => Section II :: (no title)",
+    "cpt_III => CHAPITRE III :: Gestion, classification et notification des incidents li\u00e9s aux TIC",
+    "cpt_IV => CHAPITRE IV :: Tests de r\u00e9silience op\u00e9rationnelle num\u00e9rique",
+    "cpt_V => CHAPITRE V :: Gestion des risques li\u00e9s aux prestataires tiers de services TIC",
+    "cpt_V.sct_I => Section I :: Principes cl\u00e9s pour une bonne gestion des risques li\u00e9s aux prestataires tiers de services TIC",
+    "cpt_V.sct_II => Section II :: Cadre de supervision des prestataires tiers critiques de services TIC",
+    "cpt_VI => CHAPITRE VI :: Dispositifs de partage d\u2019informations",
+    "cpt_VII => CHAPITRE VII :: Autorit\u00e9s comp\u00e9tentes",
+    "cpt_VIII => CHAPITRE VIII :: Actes d\u00e9l\u00e9gu\u00e9s",
+    "cpt_IX => CHAPITRE IX :: Dispositions transitoires et finales",
+    "cpt_IX.sct_I => Section I :: (no title)",
+    "cpt_IX.sct_II => Section II :: Modifications"
+   ]
+  },
+  "dora-amending-directive-32022l2556-en-fr-bilingual.html": {
+   "format": "multilingual table (flattened)",
+   "documentLanguage": null,
+   "celexFromMeta": null,
+   "docTitleTag": "Directive - 2022/2556 - EN - EUR-Lex",
+   "canonicalHref": "https://eur-lex.europa.eu/eli/dir/2022/2556/oj/eng",
+   "pdfAlternateHref": "https://eur-lex.europa.eu/eli/dir/2022/2556/oj/eng/pdf",
+   "mainTitleParts": [],
+   "articles": 0,
+   "articleHeadingParagraphsAnywhere": 0,
+   "firstArticle": null,
+   "lastArticle": null,
+   "numberedParagraphs": 0,
+   "paragraphContainersIncludingQuotedOnes": 0,
+   "articlesWithoutNumberedParagraphs": 0,
+   "recitals": 0,
+   "citations": 0,
+   "parts": 0,
+   "titles": 0,
+   "chapters": 0,
+   "sections": 0,
+   "titleIds": [],
+   "chapterIds": [],
+   "sectionIds": [],
+   "divisionsWithoutTitle": [],
+   "annexes": 0,
+   "annexHeadings": [],
+   "footnoteBodies": 0,
+   "footnoteCalls": 0,
+   "amendmentMarkers": {
+    "p.modref": 0,
+    "p.arrow": 0,
+    "a.anchorarrow": 0
+   },
+   "tables": 1,
+   "pdfLinksInDom": 0,
+   "multilingualRows": 110,
+   "columnsPerRow": 2,
+   "columnLangs": [
+    "EN",
+    "FR"
+   ],
+   "articleRowsEN": 11,
+   "articleRowsFR": 11,
+   "firstArticleRowEN": "Article 1",
+   "firstArticleRowFR": "Article premier",
+   "elementChildrenInsideCells": 0
+  },
+  "dora-rts-32024r1774-en-standalone.html": {
+   "format": "oj-convex (oj- prefix + eli ids)",
+   "documentLanguage": "EN",
+   "celexFromMeta": null,
+   "docTitleTag": "L_202401774EN.000101.fmx.xml",
+   "canonicalHref": "https://eur-lex.europa.eu/eli/reg_del/2024/1774/oj/eng",
+   "pdfAlternateHref": null,
+   "mainTitleParts": [
+    "COMMISSION DELEGATED REGULATION (EU) 2024/1774",
+    "of 13 March 2024",
+    "supplementing Regulation (EU) 2022/2554 of the European Parliament and of the Council with regard to regulatory technical standards specifying ICT risk management tools, methods, processes, and policies and the simplified ICT risk management framework",
+    "(Text with EEA relevance)"
+   ],
+   "articles": 42,
+   "articleHeadingParagraphsAnywhere": 42,
+   "firstArticle": {
+    "id": "art_1",
+    "num": "Article 1",
+    "heading": "Overall risk profile and complexity"
+   },
+   "lastArticle": {
+    "id": "art_42",
+    "num": "Article 42",
+    "heading": "Entry into force"
+   },
+   "numberedParagraphs": 100,
+   "paragraphContainersIncludingQuotedOnes": 100,
+   "articlesWithoutNumberedParagraphs": 11,
+   "recitals": 30,
+   "citations": 2,
+   "parts": 0,
+   "titles": 4,
+   "chapters": 9,
+   "sections": 8,
+   "titleIds": [
+    "tis_I",
+    "tis_II",
+    "tis_III",
+    "tis_IV"
+   ],
+   "chapterIds": [
+    "tis_II.cpt_I",
+    "tis_II.cpt_II",
+    "tis_II.cpt_III",
+    "tis_II.cpt_IV",
+    "tis_II.cpt_V",
+    "tis_III.cpt_I",
+    "tis_III.cpt_II",
+    "tis_III.cpt_III",
+    "tis_III.cpt_IV"
+   ],
+   "sectionIds": [
+    "tis_II.cpt_I.sct_1",
+    "tis_II.cpt_I.sct_2",
+    "tis_II.cpt_I.sct_3",
+    "tis_II.cpt_I.sct_4",
+    "tis_II.cpt_I.sct_5",
+    "tis_II.cpt_I.sct_6",
+    "tis_II.cpt_I.sct_7",
+    "tis_II.cpt_I.sct_8"
+   ],
+   "divisionsWithoutTitle": [
+    "tis_II.cpt_I.sct_1",
+    "tis_II.cpt_I.sct_2",
+    "tis_II.cpt_I.sct_8"
+   ],
+   "annexes": 0,
+   "annexHeadings": [],
+   "footnoteBodies": 12,
+   "footnoteCalls": 12,
+   "amendmentMarkers": {
+    "p.modref": 0,
+    "p.arrow": 0,
+    "a.anchorarrow": 0
+   },
+   "tables": 436,
+   "pdfLinksInDom": 0,
+   "articlesPerParentDivision": {
+    "tis_I": 1,
+    "tis_II.cpt_I.sct_1": 1,
+    "tis_II.cpt_I.sct_2": 1,
+    "tis_II.cpt_I.sct_3": 2,
+    "tis_II.cpt_I.sct_4": 2,
+    "tis_II.cpt_I.sct_5": 5,
+    "tis_II.cpt_I.sct_6": 2,
+    "tis_II.cpt_I.sct_7": 3,
+    "tis_II.cpt_I.sct_8": 1,
+    "tis_II.cpt_II": 3,
+    "tis_II.cpt_III": 2,
+    "tis_II.cpt_IV": 3,
+    "tis_II.cpt_V": 1,
+    "tis_III.cpt_I": 5,
+    "tis_III.cpt_II": 6,
+    "tis_III.cpt_III": 2,
+    "tis_III.cpt_IV": 1,
+    "tis_IV": 1
+   },
+   "spotChecks": {
+    "art_1": {
+     "number": "Article 1",
+     "heading": "Overall risk profile and complexity",
+     "numberedParagraphs": 0,
+     "paragraphIds": "",
+     "directPointTables": 5,
+     "directPlainP": 1,
+     "pointsPerParagraph": "",
+     "subparagraphsPerParagraph": "",
+     "parentDivision": "tis_I",
+     "firstPoint": {
+      "label": "(a)",
+      "text": "encryption and cryptography;",
+      "nestedTables": 0
+     }
+    },
+    "art_42": {
+     "number": "Article 42",
+     "heading": "Entry into force",
+     "numberedParagraphs": 0,
+     "paragraphIds": "",
+     "directPointTables": 0,
+     "directPlainP": 1,
+     "pointsPerParagraph": "",
+     "subparagraphsPerParagraph": "",
+     "parentDivision": "tis_IV"
+    }
+   },
+   "divisionHeadings": [
+    "tis_I => TITLE I :: GENERAL PRINCIPLE",
+    "tis_II => TITLE II :: FURTHER HARMONISATION OF ICT RISK MANAGEMENT TOOLS, METHODS, PROCESSES, AND POLICIES IN ACCORDANCE WITH ARTICLE 15 OF REGULATION (EU) 2022/2554",
+    "tis_II.cpt_I => CHAPTER I :: ICT Security policies, procedures, protocols, and tools",
+    "tis_II.cpt_I.sct_1 => Section 1 :: (no title)",
+    "tis_II.cpt_I.sct_2 => Section 2 :: (no title)",
+    "tis_II.cpt_I.sct_3 => Section 3 :: ICT asset management",
+    "tis_II.cpt_I.sct_4 => Section 4 :: Encryption and cryptography",
+    "tis_II.cpt_I.sct_5 => Section 5 :: ICT operations security",
+    "tis_II.cpt_I.sct_6 => Section 6 :: Network security",
+    "tis_II.cpt_I.sct_7 => Section 7 :: ICT project and change management",
+    "tis_II.cpt_I.sct_8 => Section 8 :: (no title)",
+    "tis_II.cpt_II => CHAPTER II :: Human resources policy and access control",
+    "tis_II.cpt_III => CHAPTER III :: ICT-related incident detection and response",
+    "tis_II.cpt_IV => CHAPTER IV :: ICT business continuity management",
+    "tis_II.cpt_V => CHAPTER V :: Report on the ICT risk management framework review",
+    "tis_III => TITLE III :: SIMPLIFIED ICT RISK MANAGEMENT FRAMEWORK FOR FINANCIAL ENTITIES REFERRED TO IN ARTICLE 16(1) OF REGULATION (EU) 2022/2554",
+    "tis_III.cpt_I => CHAPTER I :: Simplified ICT risk management framework",
+    "tis_III.cpt_II => CHAPTER II :: Further elements of systems, protocols, and tools to minimise the impact of ICT risk",
+    "tis_III.cpt_III => CHAPTER III :: ICT business continuity management",
+    "tis_III.cpt_IV => CHAPTER IV :: Report on the review of the simplified ICT risk management framework",
+    "tis_IV => TITLE IV :: FINAL PROVISIONS"
+   ]
+  },
+  "emd2-32009l0110-en-standalone-raw-server-html.html": {
+   "format": "oj-convex (oj- prefix + eli ids)",
+   "documentLanguage": "EN",
+   "celexFromMeta": null,
+   "docTitleTag": "L_2009267EN.01000701.xml",
+   "canonicalHref": "https://eur-lex.europa.eu/eli/dir/2009/110/oj/eng",
+   "pdfAlternateHref": null,
+   "mainTitleParts": [
+    "DIRECTIVE 2009/110/EC OF THE EUROPEAN PARLIAMENT AND OF THE COUNCIL",
+    "of 16 September 2009",
+    "on the taking up, pursuit and prudential supervision of the business of electronic money institutions amending Directives 2005/60/EC and 2006/48/EC and repealing Directive 2000/46/EC",
+    "(Text with EEA relevance)"
+   ],
+   "articles": 24,
+   "articleHeadingParagraphsAnywhere": 24,
+   "firstArticle": {
+    "id": "art_1",
+    "num": "Article 1",
+    "heading": "Subject matter and scope"
+   },
+   "lastArticle": {
+    "id": "art_24",
+    "num": "Article 24",
+    "heading": "Addressees"
+   },
+   "numberedParagraphs": 55,
+   "paragraphContainersIncludingQuotedOnes": 55,
+   "articlesWithoutNumberedParagraphs": 11,
+   "recitals": 28,
+   "citations": 5,
+   "parts": 0,
+   "titles": 4,
+   "chapters": 0,
+   "sections": 0,
+   "titleIds": [
+    "tis_I",
+    "tis_II",
+    "tis_III",
+    "tis_IV"
+   ],
+   "chapterIds": [],
+   "sectionIds": [],
+   "divisionsWithoutTitle": [],
+   "annexes": 0,
+   "annexHeadings": [],
+   "footnoteBodies": 11,
+   "footnoteCalls": 11,
+   "amendmentMarkers": {
+    "p.modref": 0,
+    "p.arrow": 0,
+    "a.anchorarrow": 0
+   },
+   "tables": 65,
+   "pdfLinksInDom": 0
+  },
+  "emd2-32009l0110-en-standalone.html": {
+   "format": "oj-convex (oj- prefix + eli ids)",
+   "documentLanguage": "EN",
+   "celexFromMeta": null,
+   "docTitleTag": "L_2009267EN.01000701.xml",
+   "canonicalHref": "https://eur-lex.europa.eu/eli/dir/2009/110/oj/eng",
+   "pdfAlternateHref": null,
+   "mainTitleParts": [
+    "DIRECTIVE 2009/110/EC OF THE EUROPEAN PARLIAMENT AND OF THE COUNCIL",
+    "of 16 September 2009",
+    "on the taking up, pursuit and prudential supervision of the business of electronic money institutions amending Directives 2005/60/EC and 2006/48/EC and repealing Directive 2000/46/EC",
+    "(Text with EEA relevance)"
+   ],
+   "articles": 24,
+   "articleHeadingParagraphsAnywhere": 24,
+   "firstArticle": {
+    "id": "art_1",
+    "num": "Article 1",
+    "heading": "Subject matter and scope"
+   },
+   "lastArticle": {
+    "id": "art_24",
+    "num": "Article 24",
+    "heading": "Addressees"
+   },
+   "numberedParagraphs": 55,
+   "paragraphContainersIncludingQuotedOnes": 55,
+   "articlesWithoutNumberedParagraphs": 11,
+   "recitals": 28,
+   "citations": 5,
+   "parts": 0,
+   "titles": 4,
+   "chapters": 0,
+   "sections": 0,
+   "titleIds": [
+    "tis_I",
+    "tis_II",
+    "tis_III",
+    "tis_IV"
+   ],
+   "chapterIds": [],
+   "sectionIds": [],
+   "divisionsWithoutTitle": [],
+   "annexes": 0,
+   "annexHeadings": [],
+   "footnoteBodies": 11,
+   "footnoteCalls": 11,
+   "amendmentMarkers": {
+    "p.modref": 0,
+    "p.arrow": 0,
+    "a.anchorarrow": 0
+   },
+   "tables": 65,
+   "pdfLinksInDom": 0,
+   "articlesPerParentDivision": {
+    "tis_I": 2,
+    "tis_II": 7,
+    "tis_III": 4,
+    "tis_IV": 11
+   },
+   "spotChecks": {
+    "art_1": {
+     "number": "Article 1",
+     "heading": "Subject matter and scope",
+     "numberedParagraphs": 5,
+     "paragraphIds": "001.001 001.002 001.003 001.004 001.005",
+     "directPointTables": 0,
+     "directPlainP": 0,
+     "pointsPerParagraph": "5,0,0,0,0",
+     "subparagraphsPerParagraph": "1,1,1,1,1",
+     "parentDivision": "tis_I",
+     "firstPoint": {
+      "label": "(a)",
+      "text": "credit institutions as defined in point 1 of Article 4 of Di",
+      "nestedTables": 0
+     }
+    },
+    "art_2": {
+     "number": "Article 2",
+     "heading": "Definitions",
+     "numberedParagraphs": 0,
+     "paragraphIds": "",
+     "directPointTables": 4,
+     "directPlainP": 1,
+     "pointsPerParagraph": "",
+     "subparagraphsPerParagraph": "",
+     "parentDivision": "tis_I",
+     "firstPoint": {
+      "label": "1.",
+      "text": "\u2018electronic money institution\u2019 means a legal person that has",
+      "nestedTables": 0
+     }
+    },
+    "art_24": {
+     "number": "Article 24",
+     "heading": "Addressees",
+     "numberedParagraphs": 0,
+     "paragraphIds": "",
+     "directPointTables": 0,
+     "directPlainP": 1,
+     "pointsPerParagraph": "",
+     "subparagraphsPerParagraph": "",
+     "parentDivision": "tis_IV"
+    }
+   },
+   "divisionHeadings": [
+    "tis_I => TITLE I :: SCOPE AND DEFINITIONS",
+    "tis_II => TITLE II :: REQUIREMENTS FOR THE TAKING UP, PURSUIT AND PRUDENTIAL SUPERVISION OF THE BUSINESS OF ELECTRONIC MONEY INSTITUTIONS",
+    "tis_III => TITLE III :: ISSUANCE AND REDEEMABILITY OF ELECTRONIC MONEY",
+    "tis_IV => TITLE IV :: FINAL PROVISIONS AND IMPLEMENTING MEASURES"
+   ]
+  },
+  "gdpr-02016r0679-20160504-en-consolidated-full-page.html": {
+   "format": "consolidated (clg.css)",
+   "documentLanguage": "EN",
+   "celexFromMeta": "02016R0679-20160504",
+   "docTitleTag": "EUR-Lex - 02016R0679-20160504 - EN - EUR-Lex",
+   "canonicalHref": "https://eur-lex.europa.eu/eli/reg/2016/679/2016-05-04/eng",
+   "pdfAlternateHref": "https://eur-lex.europa.eu/eli/reg/2016/679/2016-05-04/eng/pdf",
+   "mainTitleParts": [
+    "REGULATION (EU) 2016/679 OF THE EUROPEAN PARLIAMENT AND OF THE COUNCIL",
+    "of 27 April 2016",
+    "on the protection of natural persons with regard to the processing of personal data and on the free movement of such data, and repealing Directive 95/46/EC (General Data Protection Regulation)",
+    "(Text with EEA relevance)"
+   ],
+   "articles": 99,
+   "articleHeadingParagraphsAnywhere": 99,
+   "firstArticle": {
+    "id": "art_1",
+    "num": "Article 1",
+    "heading": "Subject-matter and objectives"
+   },
+   "lastArticle": {
+    "id": "art_99",
+    "num": "Article 99",
+    "heading": "Entry into force and application"
+   },
+   "numberedParagraphs": 372,
+   "paragraphContainersIncludingQuotedOnes": 372,
+   "articlesWithoutNumberedParagraphs": 17,
+   "recitals": 0,
+   "citations": 0,
+   "parts": 0,
+   "titles": 0,
+   "chapters": 11,
+   "sections": 15,
+   "titleIds": [],
+   "chapterIds": [
+    "cpt_I",
+    "cpt_II",
+    "cpt_III",
+    "cpt_IV",
+    "cpt_V",
+    "cpt_VI",
+    "cpt_VII",
+    "cpt_VIII",
+    "cpt_IX",
+    "cpt_X",
+    "cpt_XI"
+   ],
+   "sectionIds": [
+    "cpt_III.sct_1",
+    "cpt_III.sct_2",
+    "cpt_III.sct_3",
+    "cpt_III.sct_4",
+    "cpt_III.sct_5",
+    "cpt_IV.sct_1",
+    "cpt_IV.sct_2",
+    "cpt_IV.sct_3",
+    "cpt_IV.sct_4",
+    "cpt_IV.sct_5",
+    "cpt_VI.sct_1",
+    "cpt_VI.sct_2",
+    "cpt_VII.sct_1",
+    "cpt_VII.sct_2",
+    "cpt_VII.sct_3"
+   ],
+   "divisionsWithoutTitle": [],
+   "annexes": 0,
+   "annexHeadings": [],
+   "footnoteBodies": 3,
+   "footnoteCalls": 3,
+   "amendmentMarkers": {
+    "p.modref": 22,
+    "p.arrow": 3,
+    "a.anchorarrow": 27
+   },
+   "tables": 2,
+   "pdfLinksInDom": 24,
+   "articlesPerParentDivision": {
+    "cpt_I": 4,
+    "cpt_II": 7,
+    "cpt_III.sct_1": 1,
+    "cpt_III.sct_2": 3,
+    "cpt_III.sct_3": 5,
+    "cpt_III.sct_4": 2,
+    "cpt_III.sct_5": 1,
+    "cpt_IV.sct_1": 8,
+    "cpt_IV.sct_2": 3,
+    "cpt_IV.sct_3": 2,
+    "cpt_IV.sct_4": 3,
+    "cpt_IV.sct_5": 4,
+    "cpt_V": 7,
+    "cpt_VI.sct_1": 4,
+    "cpt_VI.sct_2": 5,
+    "cpt_VII.sct_1": 3,
+    "cpt_VII.sct_2": 5,
+    "cpt_VII.sct_3": 9,
+    "cpt_VIII": 8,
+    "cpt_IX": 7,
+    "cpt_X": 2,
+    "cpt_XI": 6
+   },
+   "spotChecks": {
+    "art_1": {
+     "number": "Article 1",
+     "heading": "Subject-matter and objectives",
+     "numberedParagraphs": 3,
+     "paragraphLabels": "1. 2. 3.",
+     "directLists": 0,
+     "directPNorm": 0,
+     "directModref": 0,
+     "parentDivision": "cpt_I"
+    },
+    "art_4": {
+     "number": "Article 4",
+     "heading": "Definitions",
+     "numberedParagraphs": 0,
+     "paragraphLabels": "",
+     "directLists": 26,
+     "directPNorm": 1,
+     "directModref": 0,
+     "parentDivision": "cpt_I"
+    },
+    "art_6": {
+     "number": "Article 6",
+     "heading": "Lawfulness of processing",
+     "numberedParagraphs": 4,
+     "paragraphLabels": "1. 2. 3. 4.",
+     "directLists": 0,
+     "directPNorm": 2,
+     "directModref": 0,
+     "parentDivision": "cpt_II"
+    },
+    "art_99": {
+     "number": "Article 99",
+     "heading": "Entry into force and application",
+     "numberedParagraphs": 2,
+     "paragraphLabels": "1. 2.",
+     "directLists": 0,
+     "directPNorm": 0,
+     "directModref": 0,
+     "parentDivision": "cpt_XI"
+    }
+   },
+   "amendmentMarkerFamilies": {
+    "B": 13,
+    "C1": 14
+   },
+   "modrefTitles": {
+    "REPLACED": 11,
+    "(none)": 11
+   },
+   "amendingActsListed": 1
+  },
+  "gdpr-32016r0679-en-standalone.html": {
+   "format": "oj-convex (oj- prefix + eli ids)",
+   "documentLanguage": "EN",
+   "celexFromMeta": null,
+   "docTitleTag": "L_2016119EN.01000101.xml",
+   "canonicalHref": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng",
+   "pdfAlternateHref": null,
+   "mainTitleParts": [
+    "REGULATION (EU) 2016/679 OF THE EUROPEAN PARLIAMENT AND OF THE COUNCIL",
+    "of 27 April 2016",
+    "on the protection of natural persons with regard to the processing of personal data and on the free movement of such data, and repealing Directive 95/46/EC (General Data Protection Regulation)",
+    "(Text with EEA relevance)"
+   ],
+   "articles": 99,
+   "articleHeadingParagraphsAnywhere": 99,
+   "firstArticle": {
+    "id": "art_1",
+    "num": "Article 1",
+    "heading": "Subject-matter and objectives"
+   },
+   "lastArticle": {
+    "id": "art_99",
+    "num": "Article 99",
+    "heading": "Entry into force and application"
+   },
+   "numberedParagraphs": 372,
+   "paragraphContainersIncludingQuotedOnes": 372,
+   "articlesWithoutNumberedParagraphs": 17,
+   "recitals": 173,
+   "citations": 6,
+   "parts": 0,
+   "titles": 0,
+   "chapters": 11,
+   "sections": 15,
+   "titleIds": [],
+   "chapterIds": [
+    "cpt_I",
+    "cpt_II",
+    "cpt_III",
+    "cpt_IV",
+    "cpt_V",
+    "cpt_VI",
+    "cpt_VII",
+    "cpt_VIII",
+    "cpt_IX",
+    "cpt_X",
+    "cpt_XI"
+   ],
+   "sectionIds": [
+    "cpt_III.sct_1",
+    "cpt_III.sct_2",
+    "cpt_III.sct_3",
+    "cpt_III.sct_4",
+    "cpt_III.sct_5",
+    "cpt_IV.sct_1",
+    "cpt_IV.sct_2",
+    "cpt_IV.sct_3",
+    "cpt_IV.sct_4",
+    "cpt_IV.sct_5",
+    "cpt_VI.sct_1",
+    "cpt_VI.sct_2",
+    "cpt_VII.sct_1",
+    "cpt_VII.sct_2",
+    "cpt_VII.sct_3"
+   ],
+   "divisionsWithoutTitle": [],
+   "annexes": 0,
+   "annexHeadings": [],
+   "footnoteBodies": 21,
+   "footnoteCalls": 21,
+   "amendmentMarkers": {
+    "p.modref": 0,
+    "p.arrow": 0,
+    "a.anchorarrow": 0
+   },
+   "tables": 563,
+   "pdfLinksInDom": 0,
+   "articlesPerParentDivision": {
+    "cpt_I": 4,
+    "cpt_II": 7,
+    "cpt_III.sct_1": 1,
+    "cpt_III.sct_2": 3,
+    "cpt_III.sct_3": 5,
+    "cpt_III.sct_4": 2,
+    "cpt_III.sct_5": 1,
+    "cpt_IV.sct_1": 8,
+    "cpt_IV.sct_2": 3,
+    "cpt_IV.sct_3": 2,
+    "cpt_IV.sct_4": 3,
+    "cpt_IV.sct_5": 4,
+    "cpt_V": 7,
+    "cpt_VI.sct_1": 4,
+    "cpt_VI.sct_2": 5,
+    "cpt_VII.sct_1": 3,
+    "cpt_VII.sct_2": 5,
+    "cpt_VII.sct_3": 9,
+    "cpt_VIII": 8,
+    "cpt_IX": 7,
+    "cpt_X": 2,
+    "cpt_XI": 6
+   },
+   "spotChecks": {
+    "art_1": {
+     "number": "Article 1",
+     "heading": "Subject-matter and objectives",
+     "numberedParagraphs": 3,
+     "paragraphIds": "001.001 001.002 001.003",
+     "directPointTables": 0,
+     "directPlainP": 0,
+     "pointsPerParagraph": "0,0,0",
+     "subparagraphsPerParagraph": "1,1,1",
+     "parentDivision": "cpt_I"
+    },
+    "art_4": {
+     "number": "Article 4",
+     "heading": "Definitions",
+     "numberedParagraphs": 0,
+     "paragraphIds": "",
+     "directPointTables": 26,
+     "directPlainP": 1,
+     "pointsPerParagraph": "",
+     "subparagraphsPerParagraph": "",
+     "parentDivision": "cpt_I",
+     "firstPoint": {
+      "label": "(1)",
+      "text": "\u2018personal data\u2019 means any information relating to an identif",
+      "nestedTables": 0
+     }
+    },
+    "art_6": {
+     "number": "Article 6",
+     "heading": "Lawfulness of processing",
+     "numberedParagraphs": 4,
+     "paragraphIds": "006.001 006.002 006.003 006.004",
+     "directPointTables": 0,
+     "directPlainP": 0,
+     "pointsPerParagraph": "6,0,2,5",
+     "subparagraphsPerParagraph": "2,1,2,1",
+     "parentDivision": "cpt_II",
+     "firstPoint": {
+      "label": "(a)",
+      "text": "the data subject has given consent to the processing of his ",
+      "nestedTables": 0
+     }
+    },
+    "art_99": {
+     "number": "Article 99",
+     "heading": "Entry into force and application",
+     "numberedParagraphs": 2,
+     "paragraphIds": "099.001 099.002",
+     "directPointTables": 0,
+     "directPlainP": 0,
+     "pointsPerParagraph": "0,0",
+     "subparagraphsPerParagraph": "1,1",
+     "parentDivision": "cpt_XI"
+    }
+   },
+   "divisionHeadings": [
+    "cpt_I => CHAPTER I :: General provisions",
+    "cpt_II => CHAPTER II :: Principles",
+    "cpt_III => CHAPTER III :: Rights of the data subject",
+    "cpt_III.sct_1 => Section 1 :: Transparency and modalities",
+    "cpt_III.sct_2 => Section 2 :: Information and access to personal data",
+    "cpt_III.sct_3 => Section 3 :: Rectification and erasure",
+    "cpt_III.sct_4 => Section 4 :: Right to object and automated individual decision-making",
+    "cpt_III.sct_5 => Section 5 :: Restrictions",
+    "cpt_IV => CHAPTER IV :: Controller and processor",
+    "cpt_IV.sct_1 => Section 1 :: General obligations",
+    "cpt_IV.sct_2 => Section 2 :: Security of personal data",
+    "cpt_IV.sct_3 => Section 3 :: Data protection impact assessment and prior consultation",
+    "cpt_IV.sct_4 => Section 4 :: Data protection officer",
+    "cpt_IV.sct_5 => Section 5 :: Codes of conduct and certification",
+    "cpt_V => CHAPTER V :: Transfers of personal data to third countries or international organisations",
+    "cpt_VI => CHAPTER VI :: Independent supervisory authorities",
+    "cpt_VI.sct_1 => Section 1 :: Independent status",
+    "cpt_VI.sct_2 => Section 2 :: Competence, tasks and powers",
+    "cpt_VII => CHAPTER VII :: Cooperation and consistency",
+    "cpt_VII.sct_1 => Section 1 :: Cooperation",
+    "cpt_VII.sct_2 => Section 2 :: Consistency",
+    "cpt_VII.sct_3 => Section 3 :: European data protection board",
+    "cpt_VIII => CHAPTER VIII :: Remedies, liability and penalties",
+    "cpt_IX => CHAPTER IX :: Provisions relating to specific processing situations",
+    "cpt_X => CHAPTER X :: Delegated acts and implementing acts",
+    "cpt_XI => CHAPTER XI :: Final provisions"
+   ]
+  },
+  "mifid2-02014l0065-20260606-en-consolidated-standalone.html": {
+   "format": "consolidated (clg.css)",
+   "documentLanguage": "EN",
+   "celexFromMeta": null,
+   "docTitleTag": "Consolidated TEXT: 32014L0065 \u2014 EN \u2014 06.06.2026",
+   "canonicalHref": "https://eur-lex.europa.eu/eli/dir/2014/65/2026-06-06/eng",
+   "pdfAlternateHref": null,
+   "mainTitleParts": [
+    "DIRECTIVE 2014/65/EU OF THE EUROPEAN PARLIAMENT AND OF THE COUNCIL",
+    "of 15 May 2014",
+    "on markets in financial instruments and amending Directive 2002/92/EC and Directive 2011/61/EU",
+    "(recast)",
+    "(Text with EEA relevance)"
+   ],
+   "articles": 93,
+   "articleHeadingParagraphsAnywhere": 93,
+   "firstArticle": {
+    "id": "art_1",
+    "num": "Article 1",
+    "heading": "Scope"
+   },
+   "lastArticle": {
+    "id": "art_97",
+    "num": "Article 97",
+    "heading": "Addressees"
+   },
+   "numberedParagraphs": 400,
+   "paragraphContainersIncludingQuotedOnes": 402,
+   "articlesWithoutNumberedParagraphs": 17,
+   "recitals": 0,
+   "citations": 0,
+   "parts": 0,
+   "titles": 6,
+   "chapters": 7,
+   "sections": 6,
+   "titleIds": [
+    "tis_I",
+    "tis_II",
+    "tis_III",
+    "tis_IV",
+    "tis_VI",
+    "tis_VII"
+   ],
+   "chapterIds": [
+    "tis_II.cpt_I",
+    "tis_II.cpt_II",
+    "tis_II.cpt_III",
+    "tis_II.cpt_IV",
+    "tis_VI.cpt_I",
+    "tis_VI.cpt_II",
+    "tis_VI.cpt_III"
+   ],
+   "sectionIds": [
+    "tis_II.cpt_II.sct_1",
+    "tis_II.cpt_II.sct_2",
+    "tis_II.cpt_II.sct_3",
+    "tis_II.cpt_II.sct_4",
+    "tis_II.cpt_IV.sct_1",
+    "tis_II.cpt_IV.sct_2"
+   ],
+   "divisionsWithoutTitle": [],
+   "annexes": 4,
+   "annexHeadings": [
+    "ANNEX I / LISTS OF SERVICES AND ACTIVITIES AND FINANCIAL INSTRUMENTS",
+    "ANNEX II / PROFESSIONAL CLIENTS FOR THE PURPOSE OF THIS DIRECTIVE",
+    "ANNEX III / PART A",
+    "ANNEX IV / Correlation table referred in Article 94"
+   ],
+   "footnoteBodies": 20,
+   "footnoteCalls": 20,
+   "amendmentMarkers": {
+    "p.modref": 198,
+    "p.arrow": 18,
+    "a.anchorarrow": 233
+   },
+   "tables": 11,
+   "pdfLinksInDom": 0,
+   "articlesPerParentDivision": {
+    "tis_I": 4,
+    "tis_II.cpt_I": 17,
+    "tis_II.cpt_II.sct_1": 3,
+    "tis_II.cpt_II.sct_2": 8,
+    "tis_II.cpt_II.sct_3": 2,
+    "tis_II.cpt_II.sct_4": 1,
+    "tis_II.cpt_III": 5,
+    "tis_II.cpt_IV.sct_1": 4,
+    "tis_II.cpt_IV.sct_2": 1,
+    "tis_III": 13,
+    "tis_IV": 2,
+    "tis_VI.cpt_I": 12,
+    "tis_VI.cpt_II": 10,
+    "tis_VI.cpt_III": 1,
+    "tis_VII": 2,
+    "enc_1": 8
+   },
+   "spotChecks": {
+    "art_1": {
+     "number": "Article 1",
+     "heading": "Scope",
+     "numberedParagraphs": 6,
+     "paragraphLabels": "1. 2. 3. 4. 5. 6.",
+     "directLists": 0,
+     "directPNorm": 0,
+     "directModref": 4,
+     "parentDivision": "tis_I"
+    },
+    "art_4": {
+     "number": "Article 4",
+     "heading": "Definitions",
+     "numberedParagraphs": 2,
+     "paragraphLabels": "1. 2.",
+     "directLists": 0,
+     "directPNorm": 0,
+     "directModref": 0,
+     "parentDivision": "tis_I"
+    },
+    "art_16a": {
+     "number": "Article 16a",
+     "heading": "Exemptions from product governance requirements",
+     "numberedParagraphs": 0,
+     "paragraphLabels": "",
+     "directLists": 0,
+     "directPNorm": 1,
+     "directModref": 0,
+     "parentDivision": "tis_II.cpt_I"
+    },
+    "art_97": {
+     "number": "Article 97",
+     "heading": "Addressees",
+     "numberedParagraphs": 0,
+     "paragraphLabels": "",
+     "directLists": 0,
+     "directPNorm": 1,
+     "directModref": 0,
+     "parentDivision": "enc_1"
+    }
+   },
+   "amendmentMarkerFamilies": {
+    "B": 87,
+    "M1": 4,
+    "M2": 2,
+    "M3": 11,
+    "M4": 7,
+    "M5": 2,
+    "M6": 19,
+    "M7": 2,
+    "M8": 25,
+    "M9": 3,
+    "M10": 11,
+    "M11": 2,
+    "M12": 40,
+    "M13": 13,
+    "C1": 2,
+    "C3": 3
+   },
+   "modrefTitles": {
+    "REPLACED": 59,
+    "(none)": 85,
+    "DELETED": 17,
+    "INSERTED": 37
+   },
+   "amendingActsListed": 16
+  },
+  "nis2-32022l2555-en-standalone.html": {
+   "format": "oj-convex (oj- prefix + eli ids)",
+   "documentLanguage": "EN",
+   "celexFromMeta": null,
+   "docTitleTag": "L_2022333EN.01008001.xml",
+   "canonicalHref": "https://eur-lex.europa.eu/eli/dir/2022/2555/oj/eng",
+   "pdfAlternateHref": null,
+   "mainTitleParts": [
+    "DIRECTIVE (EU) 2022/2555 OF THE EUROPEAN PARLIAMENT AND OF THE COUNCIL",
+    "of 14 December 2022",
+    "on measures for a high common level of cybersecurity across the Union, amending Regulation (EU) No 910/2014 and Directive (EU) 2018/1972, and repealing Directive (EU) 2016/1148 (NIS 2 Directive)",
+    "(Text with EEA relevance)"
+   ],
+   "articles": 46,
+   "articleHeadingParagraphsAnywhere": 46,
+   "firstArticle": {
+    "id": "art_1",
+    "num": "Article 1",
+    "heading": "Subject matter"
+   },
+   "lastArticle": {
+    "id": "art_46",
+    "num": "Article 46",
+    "heading": "Addressees"
+   },
+   "numberedParagraphs": 189,
+   "paragraphContainersIncludingQuotedOnes": 189,
+   "articlesWithoutNumberedParagraphs": 10,
+   "recitals": 144,
+   "citations": 7,
+   "parts": 0,
+   "titles": 0,
+   "chapters": 9,
+   "sections": 0,
+   "titleIds": [],
+   "chapterIds": [
+    "cpt_I",
+    "cpt_II",
+    "cpt_III",
+    "cpt_IV",
+    "cpt_V",
+    "cpt_VI",
+    "cpt_VII",
+    "cpt_VIII",
+    "cpt_IX"
+   ],
+   "sectionIds": [],
+   "divisionsWithoutTitle": [],
+   "annexes": 3,
+   "annexHeadings": [
+    "ANNEX I / SECTORS OF HIGH CRITICALITY",
+    "ANNEX II / OTHER CRITICAL SECTORS",
+    "ANNEX III / CORRELATION TABLE"
+   ],
+   "footnoteBodies": 60,
+   "footnoteCalls": 60,
+   "amendmentMarkers": {
+    "p.modref": 0,
+    "p.arrow": 0,
+    "a.anchorarrow": 0
+   },
+   "tables": 504,
+   "pdfLinksInDom": 0,
+   "articlesPerParentDivision": {
+    "cpt_I": 6,
+    "cpt_II": 7,
+    "cpt_III": 6,
+    "cpt_IV": 6,
+    "cpt_V": 3,
+    "cpt_VI": 2,
+    "cpt_VII": 7,
+    "cpt_VIII": 2,
+    "cpt_IX": 7
+   },
+   "spotChecks": {
+    "art_1": {
+     "number": "Article 1",
+     "heading": "Subject matter",
+     "numberedParagraphs": 2,
+     "paragraphIds": "001.001 001.002",
+     "directPointTables": 0,
+     "directPlainP": 0,
+     "pointsPerParagraph": "0,4",
+     "subparagraphsPerParagraph": "1,1",
+     "parentDivision": "cpt_I",
+     "firstPoint": {
+      "label": "(a)",
+      "text": "obligations that require Member States to adopt national cyb",
+      "nestedTables": 0
+     }
+    },
+    "art_6": {
+     "number": "Article 6",
+     "heading": "Definitions",
+     "numberedParagraphs": 0,
+     "paragraphIds": "",
+     "directPointTables": 41,
+     "directPlainP": 1,
+     "pointsPerParagraph": "",
+     "subparagraphsPerParagraph": "",
+     "parentDivision": "cpt_I",
+     "firstPoint": {
+      "label": "(1)",
+      "text": "\u2018network and information system\u2019 means: (a) an electronic co",
+      "nestedTables": 3
+     }
+    },
+    "art_21": {
+     "number": "Article 21",
+     "heading": "Cybersecurity risk-management measures",
+     "numberedParagraphs": 5,
+     "paragraphIds": "021.001 021.002 021.003 021.004 021.005",
+     "directPointTables": 0,
+     "directPlainP": 0,
+     "pointsPerParagraph": "0,10,0,0,0",
+     "subparagraphsPerParagraph": "2,1,1,1,4",
+     "parentDivision": "cpt_IV",
+     "firstPoint": {
+      "label": "(a)",
+      "text": "policies on risk analysis and information system security;",
+      "nestedTables": 0
+     }
+    },
+    "art_46": {
+     "number": "Article 46",
+     "heading": "Addressees",
+     "numberedParagraphs": 0,
+     "paragraphIds": "",
+     "directPointTables": 0,
+     "directPlainP": 1,
+     "pointsPerParagraph": "",
+     "subparagraphsPerParagraph": "",
+     "parentDivision": "cpt_IX"
+    }
+   },
+   "divisionHeadings": [
+    "cpt_I => CHAPTER I :: GENERAL PROVISIONS",
+    "cpt_II => CHAPTER II :: COORDINATED CYBERSECURITY FRAMEWORKS",
+    "cpt_III => CHAPTER III :: COOPERATION AT UNION AND INTERNATIONAL LEVEL",
+    "cpt_IV => CHAPTER IV :: CYBERSECURITY RISK-MANAGEMENT MEASURES AND REPORTING OBLIGATIONS",
+    "cpt_V => CHAPTER V :: JURISDICTION AND REGISTRATION",
+    "cpt_VI => CHAPTER VI :: INFORMATION SHARING",
+    "cpt_VII => CHAPTER VII :: SUPERVISION AND ENFORCEMENT",
+    "cpt_VIII => CHAPTER VIII :: DELEGATED AND IMPLEMENTING ACTS",
+    "cpt_IX => CHAPTER IX :: FINAL PROVISIONS"
+   ]
+  },
+  "sfd-31998l0026-en-standalone-legacy-format.html": {
+   "format": "legacy oj (no prefix, no eli ids)",
+   "documentLanguage": "EN",
+   "celexFromMeta": null,
+   "docTitleTag": "L_1998166EN.01004501.xml",
+   "canonicalHref": "https://eur-lex.europa.eu/eli/dir/1998/26/oj/eng",
+   "pdfAlternateHref": null,
+   "mainTitleParts": [
+    "DIRECTIVE 98/26/EC OF THE EUROPEAN PARLIAMENT AND OF THE COUNCIL",
+    "of 19 May 1998",
+    "on settlement finality in payment and securities settlement systems"
+   ],
+   "articles": 14,
+   "articleHeadingParagraphsAnywhere": 14,
+   "firstArticle": {
+    "num": "Article 1"
+   },
+   "lastArticle": {
+    "num": "Article 14"
+   },
+   "numberedParagraphs": 10,
+   "paragraphContainersIncludingQuotedOnes": 0,
+   "articlesWithoutNumberedParagraphs": 0,
+   "recitals": 23,
+   "citations": 0,
+   "parts": 0,
+   "titles": 0,
+   "chapters": 0,
+   "sections": 5,
+   "titleIds": [],
+   "chapterIds": [],
+   "sectionIds": [],
+   "divisionsWithoutTitle": [],
+   "annexes": 0,
+   "annexHeadings": [],
+   "footnoteBodies": 6,
+   "footnoteCalls": 6,
+   "amendmentMarkers": {
+    "p.modref": 0,
+    "p.arrow": 0,
+    "a.anchorarrow": 0
+   },
+   "tables": 53,
+   "pdfLinksInDom": 0,
+   "recitalsNote": "legacy format has no rct_ ids: 23 = 2-column tables whose first cell matches /^\\(\\d+\\)$/ located before the first p.ti-section-1",
+   "sectionsNote": "5 p.ti-section-1 (SECTION I to SECTION V) each followed by p.ti-section-2; no wrapper divs",
+   "numberedParagraphsNote": "p.normal direct children of the root whose text starts with /^\\d+\\.\\s/"
+  }
+ }
+}

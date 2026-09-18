@@ -1,0 +1,432 @@
+{
+  "_comment": "Ground truth computed on 2026-09-18 with Chrome DOM (JS disabled) over the raw curl HTML. See NOTES.md for the selectors used.",
+  "fixtures": {
+    "guidelines-ict-security-risk-management-consolidated-en.html": {
+      "pageType": "regulatory-activity",
+      "language": "en",
+      "bodyClass": "path-node page-node-type-regulatory-activity",
+      "drupalCurrentPath": "node/11318",
+      "h1": "Guidelines on ICT and security risk management",
+      "topStatus": "Final and translated into the EU official languages",
+      "summaryParagraphs": 1,
+      "legacyRelatedBlocks": 1,
+      "previousVersions": [
+        "2017",
+        "2019"
+      ],
+      "timeline": [
+        {
+          "label": "Consultation",
+          "current": false,
+          "checked": false,
+          "linked": false
+        },
+        {
+          "label": "Final Report",
+          "current": false,
+          "checked": true,
+          "linked": true
+        },
+        {
+          "label": "Consolidated Document",
+          "current": true,
+          "checked": true,
+          "linked": true
+        }
+      ],
+      "phaseTitle": null,
+      "phaseMeta": [],
+      "documentCards": 1,
+      "documentCardTitles": [
+        "Consolidated version of EBA ameding Guidelines on ICT and security risk management"
+      ],
+      "documentItemsTotal": 1,
+      "translationItems": 0,
+      "translationLangCodes": "",
+      "pdfLinks": 1,
+      "nonPdfFileLinks": [],
+      "eurlexLinks": [],
+      "pressTeasers": 0,
+      "hasConsolidatedWarning": true,
+      "fieldNames": [
+        "field--name-text",
+        "field--name-consolidated-documents"
+      ]
+    },
+    "guidelines-ict-security-risk-management-en.html": {
+      "pageType": "regulatory-activity",
+      "language": "en",
+      "bodyClass": "path-node page-node-type-regulatory-activity",
+      "drupalCurrentPath": "node/11318",
+      "h1": "Guidelines on ICT and security risk management",
+      "topStatus": "Final and translated into the EU official languages",
+      "summaryParagraphs": 1,
+      "legacyRelatedBlocks": 1,
+      "previousVersions": [
+        "2017",
+        "2019"
+      ],
+      "timeline": [
+        {
+          "label": "Consultation",
+          "current": false,
+          "checked": false,
+          "linked": false
+        },
+        {
+          "label": "Final Report",
+          "current": true,
+          "checked": true,
+          "linked": true
+        },
+        {
+          "label": "Consolidated Document",
+          "current": false,
+          "checked": true,
+          "linked": true
+        }
+      ],
+      "phaseTitle": "Final report on Guidelines amending Guidelines on ICT risk and security management",
+      "phaseMeta": [
+        {
+          "text": "Status: Applicable",
+          "datetime": null
+        },
+        {
+          "text": "Application date: 20/05/2025",
+          "datetime": "2025-05-20T12:00:00Z"
+        },
+        {
+          "text": "Compliance deadline: 20/05/2025",
+          "datetime": "2025-05-20T12:00:00Z"
+        }
+      ],
+      "documentCards": 2,
+      "documentCardTitles": [
+        "Final report on amending Guidelines on ICT risk and security management",
+        "Compliance table"
+      ],
+      "documentItemsTotal": 25,
+      "translationItems": 23,
+      "translationLangCodes": "bg,cs,da,de,el,es,et,fi,fr,ga,hr,hu,it,lt,lv,mt,nl,pl,pt,ro,sk,sl,sv",
+      "pdfLinks": 24,
+      "nonPdfFileLinks": [
+        "xlsx"
+      ],
+      "eurlexLinks": [],
+      "pressTeasers": 1,
+      "hasConsolidatedWarning": false,
+      "fieldNames": [
+        "field--name-text",
+        "field--name-final-report-documents",
+        "field--name-final-report-news"
+      ]
+    },
+    "isrb-crr-article-26-en.html": {
+      "pageType": "isrb",
+      "language": "en",
+      "bodyClass": "path-node page-node-type-isrb",
+      "drupalCurrentPath": "node/16124",
+      "h1": "Article 26",
+      "isrbKind": "leaf",
+      "articleNumber": "Article 26",
+      "description": "Common Equity Tier 1 items",
+      "metadataTerms": [
+        "Description",
+        "Links",
+        "Source"
+      ],
+      "eurlexSource": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02013R0575-20260626#art_26",
+      "breadcrumb": [
+        "Home",
+        "Interactive Single Rulebook",
+        "Capital Requirements Regulation (CRR)",
+        "PART TWO",
+        "TITLE I",
+        "CHAPTER 2",
+        "Section 1",
+        "Article 26"
+      ],
+      "anchorIds": [
+        "eba_anchor_qa",
+        "eba_anchor_rts"
+      ],
+      "relatedGroups": [
+        {
+          "kind": "qa",
+          "label": "Question & Answers",
+          "sections": [
+            {
+              "paragraph": "2",
+              "links": 16
+            },
+            {
+              "paragraph": "3",
+              "links": 1
+            }
+          ]
+        },
+        {
+          "kind": "rts",
+          "label": "Draft Regulatory Technical Standards",
+          "sections": [
+            {
+              "paragraph": "4",
+              "links": 0
+            }
+          ]
+        }
+      ],
+      "qaLinks": 17,
+      "legalTextParagraphs": 0
+    },
+    "isrb-crr-toc-en.html": {
+      "pageType": "isrb",
+      "language": "en",
+      "bodyClass": "path-node page-node-type-isrb",
+      "drupalCurrentPath": "node/12674",
+      "h1": "Capital Requirements Regulation (CRR)",
+      "isrbKind": "toc",
+      "treeItems": 955,
+      "treeLinks": 761,
+      "parts": 11,
+      "titles": 22,
+      "chapters": 37,
+      "sections": 81,
+      "subSections": 43,
+      "articles": 757,
+      "annexes": 4,
+      "otherLabels": [],
+      "firstArticle": "Article 1: Scope",
+      "lastArticle": "Article 521: Entry into force and date of application",
+      "articlesWithLetterSuffix": 264,
+      "articleLabelsNotMatchingStrictRegex": [
+        "Article 519 e: Operational risk"
+      ],
+      "topLevelItems": 15,
+      "maxDepth": 6,
+      "icons": {
+        "icon_qa.gif": 277,
+        "icon_rts.gif": 45,
+        "icon_gl.gif": 30,
+        "icon_its.gif": 10
+      },
+      "firstChapterLabel": "PART ONE: GENERAL PROVISIONS"
+    },
+    "isrb-dora-article-15-en.html": {
+      "pageType": "isrb",
+      "language": "en",
+      "bodyClass": "path-node page-node-type-isrb",
+      "drupalCurrentPath": "node/17736",
+      "h1": "Article 15",
+      "isrbKind": "leaf",
+      "articleNumber": "Article 15",
+      "description": "Further harmonisation of ICT risk management tools, methods, processes and policies",
+      "metadataTerms": [
+        "Description",
+        "Links",
+        "Source"
+      ],
+      "eurlexSource": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A02022R2554-20221227#art_15",
+      "breadcrumb": [
+        "Home",
+        "Interactive Single Rulebook",
+        "Digital operational resilience Regulation (DORA)",
+        "CHAPTER II",
+        "Section",
+        "Article 15"
+      ],
+      "anchorIds": [
+        "eba_anchor_rts",
+        "eba_anchor_qa"
+      ],
+      "relatedGroups": [
+        {
+          "kind": "rts",
+          "label": "Draft Regulatory Technical Standards",
+          "sections": [
+            {
+              "paragraph": "4",
+              "links": 1
+            }
+          ]
+        },
+        {
+          "kind": "qa",
+          "label": "Question & Answers",
+          "sections": [
+            {
+              "paragraph": "All",
+              "links": 1
+            }
+          ]
+        }
+      ],
+      "qaLinks": 1,
+      "legalTextParagraphs": 0
+    },
+    "isrb-dora-toc-en.html": {
+      "pageType": "isrb",
+      "language": "en",
+      "bodyClass": "path-node page-node-type-isrb",
+      "drupalCurrentPath": "node/17716",
+      "h1": "Digital operational resilience Regulation (DORA)",
+      "isrbKind": "toc",
+      "treeItems": 79,
+      "treeLinks": 64,
+      "parts": 0,
+      "titles": 0,
+      "chapters": 9,
+      "sections": 6,
+      "subSections": 0,
+      "articles": 64,
+      "annexes": 0,
+      "otherLabels": [],
+      "firstArticle": "Article 1: Subject matter",
+      "lastArticle": "Article 64: Entry into force and application",
+      "articlesWithLetterSuffix": 0,
+      "articleLabelsNotMatchingStrictRegex": [],
+      "topLevelItems": 9,
+      "maxDepth": 3,
+      "icons": {
+        "icon_qa.gif": 11,
+        "icon_rts.gif": 8,
+        "icon_its.gif": 1
+      },
+      "firstChapterLabel": "CHAPTER I: General provisions"
+    },
+    "isrb-home-listing-en.html": {
+      "pageType": "listing",
+      "language": "en",
+      "bodyClass": "path-regulation-and-policy",
+      "drupalCurrentPath": "regulation-and-policy/single-rulebook/interactive-single-rulebook",
+      "h1": "Interactive Single Rulebook",
+      "tableRows": 13,
+      "teasers": 0,
+      "tabGroups": 0,
+      "tabPanels": 0,
+      "teaserLinksToRegulatoryProducts": 0,
+      "teaserLinksToFiles": 0,
+      "isrbLegalActLinks": 13
+    },
+    "qna-2024-7178-dora-en.html": {
+      "pageType": "qa",
+      "language": "en",
+      "bodyClass": "path-node page-node-type-qa",
+      "drupalCurrentPath": "node/17235",
+      "h1": null,
+      "metadataTerms": [
+        "Question ID",
+        "Legal act",
+        "Topic",
+        "Article",
+        "Paragraph",
+        "Subparagraph",
+        "COM Delegated or Implementing Acts/RTS/ITS/GLs/Recommendations",
+        "Article/Paragraph",
+        "Type of submitter",
+        "Subject matter",
+        "Question",
+        "Background on the question",
+        "Submission date",
+        "Final publishing date",
+        "Final answer",
+        "Status",
+        "Answer prepared by"
+      ],
+      "questionId": "2024_7178",
+      "subjectMatter": "Elaboration on the meaning of a separated and dedicated network for ICT asset administration",
+      "legalArticle": "13",
+      "legalParagraph": "1",
+      "legalSubparagraph": "(c)",
+      "questionParagraphs": 1,
+      "backgroundParagraphs": 1,
+      "finalAnswerParagraphs": 3,
+      "status": "Final Q&A",
+      "timeDatetimes": [
+        "2024-08-19T13:46:19Z",
+        "2025-07-25T10:46:22Z"
+      ],
+      "hasDisclaimer": true
+    },
+    "rts-ict-risk-management-framework-en.html": {
+      "pageType": "regulatory-activity",
+      "language": "en",
+      "bodyClass": "path-node page-node-type-regulatory-activity",
+      "drupalCurrentPath": "node/16604",
+      "h1": "Regulatory Technical Standards on ICT risk management framework and on simplified ICT risk management framework",
+      "topStatus": "Adopted and published in the Official Journal of the EU",
+      "summaryParagraphs": 1,
+      "legacyRelatedBlocks": 0,
+      "previousVersions": [],
+      "timeline": [
+        {
+          "label": "Consultation",
+          "current": false,
+          "checked": true,
+          "linked": true
+        },
+        {
+          "label": "Final Report",
+          "current": true,
+          "checked": false,
+          "linked": true
+        },
+        {
+          "label": "Consolidated Document",
+          "current": false,
+          "checked": false,
+          "linked": false
+        }
+      ],
+      "phaseTitle": "Draft Regulatory Technical Standards on ICT risk management framework and on simplified ICT risk management framework",
+      "phaseMeta": [
+        {
+          "text": "Status: In force",
+          "datetime": null
+        },
+        {
+          "text": "Application date: 15/07/2024",
+          "datetime": "2024-07-15T12:00:00Z"
+        },
+        {
+          "text": "Compliance deadline:",
+          "datetime": null
+        }
+      ],
+      "documentCards": 1,
+      "documentCardTitles": [
+        "Draft RTS on ICT Risk Management Framework and on simplified ICT Risk Management Framework"
+      ],
+      "documentItemsTotal": 1,
+      "translationItems": 0,
+      "translationLangCodes": "",
+      "pdfLinks": 1,
+      "nonPdfFileLinks": [],
+      "eurlexLinks": [
+        "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32024R1774"
+      ],
+      "pressTeasers": 1,
+      "hasConsolidatedWarning": false,
+      "fieldNames": [
+        "field--name-text",
+        "field--name-final-report-documents",
+        "field--name-final-report-news"
+      ]
+    },
+    "topic-operational-resilience-listing-en.html": {
+      "pageType": "listing",
+      "language": "en",
+      "bodyClass": "path-taxonomy",
+      "drupalCurrentPath": "taxonomy/term/210",
+      "h1": "Operational resilience",
+      "tableRows": 0,
+      "teasers": 39,
+      "tabGroups": 2,
+      "tabPanels": 6,
+      "teaserLinksToRegulatoryProducts": 20,
+      "teaserLinksToFiles": 19,
+      "isrbLegalActLinks": 0
+    }
+  }
+}
