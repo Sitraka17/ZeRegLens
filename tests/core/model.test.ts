@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRuntimeMessage } from '@/core/messages';
+import { isGetDocumentRequest } from '@/core/messages';
 import { MODEL_SCHEMA_VERSION, emptyDocument, findOutlineNode, type OutlineNode } from '@/core/model';
 
 describe('model', () => {
@@ -31,9 +31,9 @@ describe('model', () => {
     expect(findOutlineNode([chapter], 'nope')).toBeUndefined();
   });
 
-  it('recognises runtime messages only', () => {
-    expect(isRuntimeMessage({ type: 'reglens:get-document' })).toBe(true);
-    expect(isRuntimeMessage({ type: 'other' })).toBe(false);
-    expect(isRuntimeMessage(null)).toBe(false);
+  it('recognises the document request only', () => {
+    expect(isGetDocumentRequest({ type: 'reglens:get-document' })).toBe(true);
+    expect(isGetDocumentRequest({ type: 'other' })).toBe(false);
+    expect(isGetDocumentRequest(null)).toBe(false);
   });
 });
