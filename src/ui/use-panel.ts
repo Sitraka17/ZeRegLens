@@ -6,6 +6,7 @@ import { findGlossaryTerms, type GlossaryMatch } from '@/core/glossary';
 import type { ContentToPanel } from '@/core/messages';
 import type { Article, RefGraph, RegDocument } from '@/core/model';
 import { buildRefGraph } from '@/core/refs';
+import { dismissReview, incrementOpenCount, shouldShowPrompt, type ReviewState } from '@/core/review';
 import type { Settings } from '@/core/settings';
 import { loadSettings, watchStorage } from '@/core/storage';
 import { PanelClient, type PanelState } from '@/ui/panel-client';
@@ -29,11 +30,13 @@ export interface PanelViewModel {
   glossary: GlossaryMatch[];
   graph: RefGraph | null;
   pageLinks: boolean;
+  showReviewPrompt: boolean;
   requestSummary: (unit: Article) => void;
   requestPermissions: () => void;
   acceptConsent: () => void;
   scrollTo: (targetId: string, paragraph?: string) => void;
   togglePageLinks: () => void;
+  dismissReviewPrompt: () => void;
 }
 
 export function usePanel(): PanelViewModel {
@@ -44,6 +47,7 @@ export function usePanel(): PanelViewModel {
   const [visibleUnitId, setVisibleUnitId] = useState<string | null>(null);
   const [summaries, setSummaries] = useState<Record<string, SummaryState>>({});
   const [pageLinks, setPageLinks] = useState(true);
+  const [showReviewPrompt, setShowReviewPrompt] = useState(false);
 
   const clientRef = useRef<PanelClient | null>(null);
   const aiRef = useRef<Ai | null>(null);
@@ -87,6 +91,22 @@ export function usePanel(): PanelViewModel {
 
   const graph = useRefGraph(document);
   const glossary = useGlossary(document, visibleUnitId);
+
+  const openCounted = useRef(false);
+  useEffect(() => {
+    if (state.kind === 'ready' && !openCounted.current) {
+      openCounted.current = true;
+      void incrementOpenCount().then((review) => {
+        if (shouldShowPrompt(review)) setShowReviewPrompt(true);
+      });
+    }
+    if (state.kind !== 'ready') openCounted.current = false;
+  }, [state.kind]);
+
+  const dismissReviewPrompt = useCallback(() => {
+    setShowReviewPrompt(false);
+    void dismissReview();
+  }, []);
 
   const requestSummary = useCallback(
     (unit: Article) => {
@@ -167,11 +187,13 @@ export function usePanel(): PanelViewModel {
     glossary,
     graph,
     pageLinks,
+    showReviewPrompt,
     requestSummary,
     requestPermissions,
     acceptConsent,
     scrollTo,
     togglePageLinks,
+    dismissReviewPrompt,
   };
 }
 

@@ -14,9 +14,9 @@ cyber regulatory texts. It runs entirely in your browser.
 
 **None, by default.**
 
-The extension processes the text of the page you are reading. That
-processing happens locally, in your browser. No data is sent to any
-server, not even to the extension's author.
+The extension processes the text of the page you are reading. By default,
+all processing happens locally in your browser. No regulatory content is
+sent to external servers unless you explicitly enable Remote AI in Settings.
 
 ### Local AI (default mode)
 
@@ -73,8 +73,9 @@ dans votre navigateur.
 **Aucune, par defaut.**
 
 L'extension traite le texte de la page que vous etes en train de lire.
-Ce traitement a lieu localement, dans votre navigateur. Aucune donnee
-n'est envoyee a un serveur, pas meme a l'auteur de l'extension.
+Par defaut, tout le traitement a lieu localement dans votre navigateur.
+Aucun contenu reglementaire n'est envoye vers des serveurs externes sauf
+si vous activez explicitement l'IA distante dans les Parametres.
 
 ### IA locale (mode par defaut)
 

@@ -259,6 +259,20 @@ h2 {
   padding: 6px 10px;
 }
 
+/* About section */
+.about-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+
+.about-open-source {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 /* Remote config panel */
 .remote-config {
   margin-top: 16px;

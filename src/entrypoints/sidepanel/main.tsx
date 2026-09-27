@@ -4,6 +4,7 @@ import { t, uiLanguage } from '@/i18n';
 import { exportFileName, toCsv, toJson, toMarkdown, toTsv, type ExportInput, type ExportLocale } from '@/core/export';
 import type { GlossaryMatch } from '@/core/glossary';
 import type { Article, OutlineNode, RefGraph, RegDocument } from '@/core/model';
+import { reviewUrl } from '@/core/review';
 import { usePanel, type PanelViewModel, type SummaryState, type Tab } from '@/ui/use-panel';
 import './panel.css';
 
@@ -94,6 +95,7 @@ function ReadyPanel({ vm, document }: { vm: PanelViewModel; document: RegDocumen
     <>
       <Header document={document} vm={vm} />
       {document.notices.length > 0 && <NoticeBanners notices={document.notices} />}
+      {vm.showReviewPrompt && <ReviewBanner onDismiss={vm.dismissReviewPrompt} />}
       <TabBar tab={vm.tab} setTab={vm.setTab} />
       <div class="panel-body" role="region" aria-label={vm.tab === 'outline' ? t('outlineTitle') : t('articlesTitle')}>
         {vm.tab === 'outline' ? (
@@ -105,6 +107,7 @@ function ReadyPanel({ vm, document }: { vm: PanelViewModel; document: RegDocumen
       {activeUnit && <UnitDetail unit={activeUnit} document={document} vm={vm} />}
       <ToggleRow pageLinks={vm.pageLinks} onToggle={vm.togglePageLinks} />
       <ExportBar document={document} vm={vm} />
+      <footer class="panel-footer-disclaimer">{t('panelFooterDisclaimer')}</footer>
     </>
   );
 }
@@ -162,6 +165,22 @@ function NoticeBanners({ notices }: { notices: readonly string[] }) {
         </div>
       ))}
     </>
+  );
+}
+
+function ReviewBanner({ onDismiss }: { onDismiss: () => void }) {
+  return (
+    <div class="review-banner">
+      <span>{t('reviewPrompt')}</span>
+      <span class="review-actions">
+        <a class="btn btn-small btn-primary" href={reviewUrl()} target="_blank" rel="noopener" onClick={onDismiss}>
+          {t('reviewAction')}
+        </a>
+        <button class="btn btn-small" onClick={onDismiss}>
+          {t('reviewDismiss')}
+        </button>
+      </span>
+    </div>
   );
 }
 

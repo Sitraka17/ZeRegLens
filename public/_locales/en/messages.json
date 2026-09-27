@@ -4,7 +4,7 @@
     "description": "Name of the extension in the store and in the browser (75 characters max)."
   },
   "extDescription": {
-    "message": "Sovereign reading assistant for EU financial and cyber regulation: outline, cross-references, glossary, export. AI stays local.",
+    "message": "Local-first reading assistant for EU financial and cyber regulation: outline, cross-references, glossary, export. AI stays on device.",
     "description": "Store summary (132 characters max)."
   },
   "actionTitle": {
@@ -40,7 +40,7 @@
     "description": "Generic error state."
   },
   "panelConsentRequired": {
-    "message": "ZeRegLens reads the text of the page to build the outline, detect cross-references, and (optionally) generate AI summaries. Everything stays on your device.",
+    "message": "ZeRegLens reads the text of the page to build the outline, detect cross-references, and (optionally) generate AI summaries. By default, all processing is performed locally in your browser. No regulatory content is sent to external servers unless you explicitly enable Remote AI in Settings.",
     "description": "First-run disclosure text."
   },
   "panelConsentAccept": {
@@ -64,8 +64,8 @@
     "description": "Shown while the AI is working."
   },
   "summaryDisclaimer": {
-    "message": "This summary is generated automatically and does not constitute legal advice.",
-    "description": "Legal disclaimer under summaries."
+    "message": "AI-generated summary for reading assistance only. Always verify against the original text. This does not constitute legal advice or an official interpretation.",
+    "description": "Legal disclaimer under AI summaries."
   },
   "glossaryTitle": {
     "message": "Glossary",
@@ -142,5 +142,61 @@
   "pageLinksToggle": {
     "message": "Page links",
     "description": "Toggle label for injecting cross-reference links."
+  },
+  "reviewPrompt": {
+    "message": "Enjoying ZeRegLens? A quick rating helps others find it.",
+    "description": "Prompt asking the user to leave a review on the store."
+  },
+  "reviewAction": {
+    "message": "Rate it",
+    "description": "Button to open the store review page."
+  },
+  "reviewDismiss": {
+    "message": "Not now",
+    "description": "Button to dismiss the review prompt."
+  },
+  "panelFooterDisclaimer": {
+    "message": "Navigation and reading aid only. Not legal advice. Verify all content against official sources.",
+    "description": "Persistent footer disclaimer in the side panel."
+  },
+  "optionsAboutTitle": {
+    "message": "About ZeRegLens",
+    "description": "Title of the About section on the options page."
+  },
+  "optionsAboutDescription": {
+    "message": "ZeRegLens is a free, open-source navigation and reading aid for EU regulatory texts. It does not provide legal advice, compliance assessments, or official interpretation of any regulation.",
+    "description": "Description in the About section."
+  },
+  "optionsAboutOpenSource": {
+    "message": "Source code is available on GitHub. Security and compliance depend on the specific deployment, configuration, and use.",
+    "description": "Open source notice."
+  },
+  "optionsAiLocalDesc": {
+    "message": "Chrome Built-in AI (Gemini Nano). By default, all processing is performed locally in your browser.",
+    "description": "Description for local AI mode in options."
+  },
+  "optionsAiRemoteDesc": {
+    "message": "Send article excerpts to an endpoint you configure. Requires explicit activation.",
+    "description": "Description for remote AI mode in options."
+  },
+  "optionsAiOffDesc": {
+    "message": "Outline, cross-references, glossary and export still work without AI.",
+    "description": "Description for AI off mode in options."
+  },
+  "remoteConsentWarning": {
+    "message": "Regulatory text will leave your browser",
+    "description": "Title of the remote AI consent warning."
+  },
+  "remoteConsentBody": {
+    "message": "When you summarize an article, the text of that article is sent to $1 using model $2. No other data is transmitted: the URL of the page, your browsing history, and your settings are never sent. You can revoke this at any time by switching back to local AI or turning AI off.",
+    "description": "Body of the remote AI consent warning. $1 = origin, $2 = model."
+  },
+  "remoteConsentButton": {
+    "message": "I understand, enable remote AI",
+    "description": "Button to accept remote AI activation."
+  },
+  "remoteConsentGranted": {
+    "message": "Remote AI active for $1 / $2. You can change this at any time.",
+    "description": "Status when remote AI consent is granted. $1 = origin, $2 = model."
   }
 }
