@@ -47,6 +47,7 @@ function App() {
       {settings.aiMode === 'remote' && <RemoteConfigSection settings={settings} onSave={save} />}
       <PreferencesSection settings={settings} onSave={save} />
       <CacheSection count={cacheCount} onClear={() => void clearSummaryCache().then(setCacheCount)} />
+      <AboutSection />
       {saved && <p class="status success">Saved</p>}
     </main>
   );
@@ -57,17 +58,17 @@ function AiModeSection({ settings, onSave }: { settings: Settings; onSave: (p: P
     {
       value: 'local',
       label: t('aiLocal'),
-      desc: 'Chrome Built-in AI (Gemini Nano). Nothing leaves your device.',
+      desc: t('optionsAiLocalDesc'),
     },
     {
       value: 'remote',
       label: t('aiRemote'),
-      desc: 'Send page excerpts to an endpoint you configure. Requires explicit consent.',
+      desc: t('optionsAiRemoteDesc'),
     },
     {
       value: 'off',
       label: t('aiOff'),
-      desc: 'Outline, cross-references, glossary and export still work.',
+      desc: t('optionsAiOffDesc'),
     },
   ];
 
@@ -186,19 +187,17 @@ function RemoteConfigSection({ settings, onSave }: { settings: Settings; onSave:
         {configured && !hasConsent && (
           <>
             <div class="warning-box">
-              <strong>Data will leave your device</strong>
-              When you summarize or define a term, the text of that article is sent to <code>{origin}</code> using model{' '}
-              <code>{remote.model}</code>. No other data is sent. The URL of the page, your browsing history and your
-              settings are never transmitted.
+              <strong>{t('remoteConsentWarning')}</strong>
+              {t('remoteConsentBody', [origin ?? '', remote.model])}
             </div>
             <button class="btn btn-primary" onClick={grantConsent}>
-              I understand, enable remote AI
+              {t('remoteConsentButton')}
             </button>
           </>
         )}
         {configured && hasConsent && (
           <p class="status success">
-            Consent granted for {origin} / {remote.model}
+            {t('remoteConsentGranted', [origin ?? '', remote.model])}
           </p>
         )}
         {!configured && <p class="status">Fill in the base URL and model to enable remote AI.</p>}
@@ -258,6 +257,16 @@ function CacheSection({ count, onClear }: { count: number; onClear: () => void }
       <button class="btn btn-danger" disabled={count === 0} onClick={onClear}>
         Clear cache
       </button>
+    </div>
+  );
+}
+
+function AboutSection() {
+  return (
+    <div class="section">
+      <h2>{t('optionsAboutTitle')}</h2>
+      <p class="about-text">{t('optionsAboutDescription')}</p>
+      <p class="about-text about-open-source">{t('optionsAboutOpenSource')}</p>
     </div>
   );
 }
