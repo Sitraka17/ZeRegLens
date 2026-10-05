@@ -6,10 +6,12 @@ ZeRegLens is a Manifest V3 browser extension built with
 ## Extension entry points
 
 ```
-background.ts       Service worker. Opens/closes the side panel,
-                    injects content scripts on demand.
+background.ts       Service worker. Enables the toolbar button and
+                    the side panel on supported tabs only.
 
-content.ts          Injected into supported pages. Parses the DOM
+content.ts          Declared in the manifest on the six supported
+                    sites, loaded with every page, idle until the
+                    panel connects. Parses the DOM
                     via the adapter registry, tracks the visible
                     article, injects cross-reference links inside
                     a shadow DOM.
