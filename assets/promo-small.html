@@ -1,0 +1,238 @@
+<!doctype html>
+<!--
+  Chrome Web Store small promo tile, 440x280. Source of store-screenshots/promo-small-440x280.png.
+  Colours and the lens come from assets/icon.svg. The excerpt is DORA, Regulation (EU) 2022/2554, Art. 19(1),
+  with the internal cross-references that src/core/refs.ts detects in it, styled as src/content/linker.ts links them.
+  Render (macOS, Chrome installed), from the repository root:
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
+    --force-device-scale-factor=1 --window-size=440,280 \
+    --screenshot=store-screenshots/promo-small-440x280.png "file://$PWD/assets/promo-small.html"
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ZeRegLens small promo tile</title>
+    <style>
+      :root {
+        --navy: #0f2766;
+        --navy-2: #1d3f94;
+        --yellow: #ffcc00;
+        --ink: #1a1c20;
+        --serif: Georgia, 'Times New Roman', serif;
+        --sans: system-ui, -apple-system, sans-serif;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        position: relative;
+        width: 440px;
+        height: 280px;
+        overflow: hidden;
+        background: var(--navy);
+        font-family: var(--sans);
+      }
+      .brand {
+        position: absolute;
+        left: 28px;
+        top: 40px;
+        width: 206px;
+      }
+      .kicker {
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--yellow);
+      }
+      .name {
+        margin-top: 12px;
+        font-family: var(--serif);
+        font-size: 36px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.01em;
+        color: #ffffff;
+      }
+      .bar {
+        width: 36px;
+        height: 3px;
+        margin: 16px 0 14px;
+        background: var(--yellow);
+      }
+      .tagline {
+        font-size: 14.5px;
+        line-height: 1.4;
+        color: #e3e9f7;
+      }
+      .sources {
+        position: absolute;
+        left: 28px;
+        bottom: 24px;
+        width: 206px;
+        padding-top: 11px;
+        border-top: 1px solid #2c4685;
+        font-size: 8px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+        color: #9fb1dd;
+      }
+      .sources span + span::before {
+        content: '';
+        display: inline-block;
+        width: 1px;
+        height: 8px;
+        margin: 0 4px -1px;
+        background: #4d65a8;
+      }
+      /* The page under the lens: a real excerpt, styled like the Official Journal. */
+      /* The page bleeds 18px off the right edge: 151px of text, 15px of visible margin on each side. */
+      .page,
+      .zoom {
+        box-sizing: border-box;
+        width: 200px;
+        height: 262px;
+        padding: 11px 33px 0 16px;
+        background: #ffffff;
+        color: var(--ink);
+      }
+      .page {
+        position: absolute;
+        left: 258px;
+        top: 40px;
+        border-radius: 3px 0 0 0;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+      }
+      .running {
+        margin-bottom: 9px;
+        padding-bottom: 5px;
+        border-bottom: 1px solid #e1e4ea;
+        font-size: 6.5px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-align: center;
+        color: #6b7080;
+      }
+      .art {
+        font-family: var(--serif);
+        font-size: 10.5px;
+        font-style: italic;
+        text-align: center;
+        color: #3d4250;
+      }
+      .title {
+        margin-top: 3px;
+        font-family: var(--serif);
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+        color: var(--navy);
+      }
+      .page p,
+      .zoom p {
+        margin: 11px 0 0;
+        font-family: var(--serif);
+        font-size: 8.5px;
+        line-height: 1.6;
+      }
+      /* Cross-reference links exactly as src/content/linker.ts draws them; #focus is in its hover state. */
+      .ref {
+        border-radius: 2px;
+        text-decoration: underline dotted;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 2px;
+      }
+      #focus,
+      .zoom .ref.hover {
+        text-decoration-style: solid;
+        background: rgba(255, 204, 0, 0.28);
+      }
+      /* The lens: the same ring, handle and colours as the toolbar icon, magnifying the page beneath it. */
+      .lens {
+        position: absolute;
+        width: 92px;
+        height: 92px;
+        box-sizing: border-box;
+        border: 8px solid var(--yellow);
+        border-radius: 50%;
+        overflow: hidden;
+        background: #ffffff;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      }
+      .zoom {
+        position: absolute;
+        transform-origin: 0 0;
+        transform: scale(1.6);
+      }
+      .handle {
+        position: absolute;
+        width: 54px;
+        height: 13px;
+        border-radius: 7px;
+        background: var(--yellow);
+        transform-origin: 0 50%;
+        transform: rotate(45deg);
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="brand">
+      <div class="kicker">Browser extension</div>
+      <div class="name">ZeRegLens</div>
+      <div class="bar"></div>
+      <div class="tagline">Local-first reading assistant for EU&nbsp;regulatory texts.</div>
+    </div>
+    <div class="sources">
+      <span>EUR-LEX</span><span>CSSF</span><span>EBA</span><span>ENISA</span><span>ABBL</span><span>BIS</span>
+    </div>
+
+    <div class="page" id="page">
+      <div class="running">REGULATION (EU) 2022/2554</div>
+      <div class="art">Article 19</div>
+      <div class="title">
+        Reporting of major ICT-related incidents and voluntary notification of significant cyber threats
+      </div>
+      <p>
+        1. Financial entities shall report major ICT-related incidents to the relevant competent authority as referred
+        to in <span class="ref hover" id="focus">Article&nbsp;46</span> in accordance with
+        <span class="ref">paragraph&nbsp;4</span> of this Article. Where a financial entity is subject to supervision by
+        more than one national competent authority referred to in <span class="ref">Article&nbsp;46</span>, Member
+        States shall designate a single competent authority as the relevant competent authority responsible for carrying
+        out the functions and duties provided for in this Article.
+      </p>
+    </div>
+
+    <div class="handle"></div>
+    <div class="lens" id="lens"></div>
+
+    <script>
+      // Centre the lens on the #focus term, hang the handle at 45 degrees, and copy the page into the
+      // lens scaled around that point.
+      const SCALE = 1.6;
+      const RING = 8;
+      const page = document.getElementById('page');
+      const lens = document.getElementById('lens');
+      const handle = document.querySelector('.handle');
+      const focus = document.getElementById('focus').getBoundingClientRect();
+      const size = lens.offsetWidth;
+      const centreX = focus.left + focus.width / 2;
+      const centreY = focus.top + focus.height / 2;
+      lens.style.left = `${centreX - size / 2}px`;
+      lens.style.top = `${centreY - size / 2}px`;
+      const edge = (size / 2 - 2) * Math.SQRT1_2;
+      handle.style.left = `${centreX + edge}px`;
+      handle.style.top = `${centreY + edge - handle.offsetHeight / 2}px`;
+      const zoom = page.cloneNode(true);
+      zoom.removeAttribute('id');
+      zoom.querySelector('#focus').removeAttribute('id');
+      zoom.className = 'zoom';
+      lens.append(zoom);
+      const inner = size / 2 - RING;
+      zoom.style.left = `${inner - (centreX - page.offsetLeft) * SCALE}px`;
+      zoom.style.top = `${inner - (centreY - page.offsetTop) * SCALE}px`;
+    </script>
+  </body>
+</html>
