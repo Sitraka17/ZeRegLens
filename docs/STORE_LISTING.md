@@ -59,13 +59,23 @@ PRIVACY
 
 All processing runs in your browser. The extension makes zero network requests in its default configuration. It collects no personal data, no usage data, and sends no analytics or telemetry. The only possible network call is the optional remote AI endpoint that you configure yourself.
 
-Permissions are minimal: sidePanel (reading panel), storage (local settings and cache), scripting (content script on supported pages when you click the icon). The extension cannot see your other tabs.
+Permissions declared in the manifest: sidePanel (shows the reading panel), storage (keeps your settings and the summary cache in the browser's local storage, on your computer; nothing is synced), scripting (loads the content script into a tab of a supported site that was already open before the extension was installed or updated, when you open the panel there). Site access: read and change pages on six sites only, over HTTPS: eur-lex.europa.eu, www.cssf.lu, www.eba.europa.eu, www.enisa.europa.eu, www.abbl.lu and www.bis.org. On these six sites, the browser loads the extension's content script automatically with every page. The script waits for the panel: it reads nothing from the page until you have accepted the first-run notice and opened the panel, and the only changes it makes to the page are the cross-reference links (which you can switch off) and a brief frame around the section you jump to. The extension has no access to any other site and requests neither the tabs, history nor cookies permission.
 
 Open source under the MIT license. The full source code is published on GitHub.
 
 ### Category
 
 Productivity
+
+### Images
+
+| Asset                                 | File                                                                         | Size     |
+| ------------------------------------- | ---------------------------------------------------------------------------- | -------- |
+| Store icon                            | `public/icon/128.png`                                                        | 128x128  |
+| Screenshots (up to 5)                 | `store-screenshots/screenshot-1.png` to `store-screenshots/screenshot-5.png` | 1280x800 |
+| Small promo tile (required by Chrome) | `store-screenshots/promo-small-440x280.png`                                  | 440x280  |
+
+The promo tile is rendered from `assets/promo-small.html` with headless Chrome; the command is in the comment at the top of that file.
 
 ### Language
 
@@ -128,7 +138,7 @@ VIE PRIVEE
 
 Tout le traitement se fait dans votre navigateur. L'extension n'effectue aucune requete reseau dans sa configuration par defaut. Elle ne collecte aucune donnee personnelle, aucune donnee d'utilisation, et n'envoie ni analyse ni telemetrie. Le seul appel reseau possible est le serveur IA distant optionnel que vous configurez vous-meme.
 
-Les permissions sont minimales : sidePanel (panneau de lecture), storage (parametres locaux et cache), scripting (script de contenu sur les pages prises en charge quand vous cliquez sur l'icone). L'extension ne peut pas voir vos autres onglets.
+Permissions declarees dans le manifeste : sidePanel (affiche le panneau de lecture), storage (conserve vos parametres et le cache des resumes dans le stockage local du navigateur, sur votre ordinateur ; rien n'est synchronise), scripting (charge le script de contenu dans un onglet d'un site pris en charge deja ouvert avant l'installation ou la mise a jour de l'extension, quand vous y ouvrez le panneau). Acces aux sites : lire et modifier les pages de six sites seulement, en HTTPS : eur-lex.europa.eu, www.cssf.lu, www.eba.europa.eu, www.enisa.europa.eu, www.abbl.lu et www.bis.org. Sur ces six sites, le navigateur charge automatiquement le script de contenu de l'extension avec chaque page. Ce script attend le panneau : il ne lit rien dans la page tant que vous n'avez pas accepte l'avis de premiere utilisation et ouvert le panneau, et les seules modifications qu'il apporte a la page sont les liens de renvoi (desactivables) et un bref cadre autour de la section vers laquelle vous sautez. L'extension n'a acces a aucun autre site et ne demande ni la permission tabs, ni history, ni cookies.
 
 Open source sous licence MIT. Le code source complet est publie sur GitHub.
 
@@ -189,9 +199,38 @@ DATENSCHUTZ
 
 Die gesamte Verarbeitung laeuft in Ihrem Browser. Die Erweiterung stellt in ihrer Standardkonfiguration keine Netzwerkanfragen. Sie erhebt keine persoenlichen Daten, keine Nutzungsdaten und sendet weder Analysen noch Telemetrie. Der einzig moegliche Netzwerkaufruf ist der optionale Remote-KI-Endpunkt, den Sie selbst konfigurieren.
 
-Die Berechtigungen sind minimal: sidePanel (Lesepanel), storage (lokale Einstellungen und Cache), scripting (Content-Script auf unterstuetzten Seiten, wenn Sie auf das Symbol klicken). Die Erweiterung kann Ihre anderen Tabs nicht sehen.
+Im Manifest deklarierte Berechtigungen: sidePanel (zeigt das Lesepanel), storage (speichert Ihre Einstellungen und den Zusammenfassungs-Cache im lokalen Speicher des Browsers auf Ihrem Computer; nichts wird synchronisiert), scripting (laedt das Content-Script in einen Tab einer unterstuetzten Website, der schon vor der Installation oder dem Update der Erweiterung geoeffnet war, wenn Sie dort das Panel oeffnen). Website-Zugriff: Seiten auf nur sechs Websites lesen und aendern, ueber HTTPS: eur-lex.europa.eu, www.cssf.lu, www.eba.europa.eu, www.enisa.europa.eu, www.abbl.lu und www.bis.org. Auf diesen sechs Websites laedt der Browser das Content-Script der Erweiterung automatisch mit jeder Seite. Das Script wartet auf das Panel: Es liest nichts aus der Seite, bevor Sie den Hinweis beim ersten Start akzeptiert und das Panel geoeffnet haben, und die einzigen Aenderungen an der Seite sind die Querverweis-Links (abschaltbar) und ein kurzer Rahmen um den Abschnitt, zu dem Sie springen. Die Erweiterung hat keinen Zugriff auf andere Websites und fordert weder die Berechtigung tabs noch history noch cookies an.
 
 Open Source unter der MIT-Lizenz. Der vollstaendige Quellcode ist auf GitHub veroeffentlicht.
+
+---
+
+## Privacy practices (Chrome Web Store) / Privacy tab (Edge Add-ons)
+
+Each answer below matches the 0.1.1 manifest and `docs/PERMISSIONS.md`.
+
+### Single purpose
+
+Reading assistant for EU regulatory texts on six publisher sites: it shows the outline, cross-references, glossary definitions and optional summaries of the regulation open in the current tab, in a side panel.
+
+### Permission justifications
+
+- **sidePanel**: shows the reading panel (outline, cross-references, glossary, summary, export) next to the regulation being read. The panel is enabled only on the six supported sites.
+- **storage**: saves the user's settings, the first-run choice and the summary cache in `storage.local`. `storage.sync` is never used.
+- **scripting**: used in one case only. When the user opens the panel on a supported tab that was already open before the extension was installed or updated, the content script declared in the manifest is not there yet, so the packaged file is injected with `scripting.executeScript`. No code is built at run time.
+- **Host permissions** (`https://eur-lex.europa.eu/*`, `https://www.cssf.lu/*`, `https://www.eba.europa.eu/*`, `https://www.enisa.europa.eu/*`, `https://www.abbl.lu/*`, `https://www.bis.org/*`): these are the six sites the extension parses. The content script runs only there; it reads the text of the regulation once the user has accepted the first-run notice and opened the panel, and adds cross-reference links to the page. Host access also lets the service worker see the URL of tabs on these six sites only, to enable the toolbar button and the panel there without the `tabs` permission.
+
+### Remote code
+
+No. All JavaScript ships in the package. The optional remote AI mode sends article text to an API endpoint typed by the user and receives a text summary back; it never loads or runs code.
+
+### Data usage
+
+By default nothing leaves the browser. When the user turns on remote AI and accepts the consent screen, the text of the article is sent to the endpoint the user typed; the developer receives nothing. Declaring "Website content" covers that optional flow.
+
+### Privacy policy URL
+
+https://github.com/Sitraka17/ZeRegLens/blob/main/docs/PRIVACY.md
 
 ---
 

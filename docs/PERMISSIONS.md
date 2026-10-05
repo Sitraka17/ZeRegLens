@@ -6,11 +6,11 @@ here first.
 
 ## API permissions
 
-| Permission                     | Why                                                                                                                                                                                              |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sidePanel` (Chrome/Edge only) | Opens the reading panel next to the page. Firefox uses `sidebar_action` instead, which needs no extra permission.                                                                                |
-| `storage`                      | Saves user settings (AI mode, preferences) and the summary cache in `storage.local`. Nothing is written to `storage.sync`: an API key must not travel through the browser vendor's sync service. |
-| `scripting`                    | Injects the content script into supported pages on demand, only when the user clicks the toolbar icon.                                                                                           |
+| Permission                     | Why                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sidePanel` (Chrome/Edge only) | Opens the reading panel next to the page. Firefox uses `sidebar_action` instead, which needs no extra permission.                                                                                                                                                                                                            |
+| `storage`                      | Saves user settings (AI mode, preferences) and the summary cache in `storage.local`. Nothing is written to `storage.sync`: an API key must not travel through the browser vendor's sync service.                                                                                                                             |
+| `scripting`                    | Injects the packaged content script into a supported tab that was already open before the extension was installed or updated, when the user opens the panel there (`src/ui/panel-client.ts`). Every other page of the six sites gets the content script from the manifest's `content_scripts`, loaded by the browser itself. |
 
 ## Permissions NOT requested
 
@@ -24,9 +24,16 @@ here first.
 
 ## Host permissions
 
-Each domain corresponds to one site adapter (parser). The extension's
-content script is injected only into pages on these domains, only when the
-user activates the extension.
+Each domain corresponds to one site adapter (parser). The manifest
+declares the content script (`content_scripts`, `run_at: document_idle`) on
+these six domains and no other, so the browser loads it automatically with
+every page of these sites. It stays idle: it reads nothing from the page
+before the user has accepted the first-run notice and opened the panel, and
+the only changes it makes to the page are the cross-reference links (the
+"Page links" option turns them off) and a short frame around the section the
+user jumps to. Host access also gives the service worker the URL of tabs on
+these domains only: that is how it enables the toolbar button and the panel
+there without the `tabs` permission.
 
 | Host                            | Content parsed                                       |
 | ------------------------------- | ---------------------------------------------------- |

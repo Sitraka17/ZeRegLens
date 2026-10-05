@@ -1,7 +1,7 @@
 # Privacy policy / Politique de confidentialite
 
-_Last updated: 2026-09-18_
-_Derniere mise a jour : 18 septembre 2026_
+_Last updated: 2026-10-05_
+_Derniere mise a jour : 5 octobre 2026_
 
 ---
 
@@ -57,8 +57,10 @@ browser permission requested.
 
 ### Contact
 
-For questions about this policy, open an issue on the project's repository
-or write to the author.
+ZeRegLens is published by Sitraka Forler under the name Sitraka Labs. For
+any question about this policy or about your privacy, write to
+[hello@sitraka.lu](mailto:hello@sitraka.lu). You can also open an issue on
+the project's repository.
 
 ---
 
@@ -119,5 +121,7 @@ chaque permission demandee au navigateur.
 
 ### Contact
 
-Pour toute question sur cette politique, ouvrez un ticket sur le depot
-du projet ou ecrivez a l'auteur.
+ZeRegLens est publiee par Sitraka Forler sous le nom Sitraka Labs. Pour
+toute question sur cette politique ou sur vos donnees, ecrivez a
+[hello@sitraka.lu](mailto:hello@sitraka.lu). Vous pouvez aussi ouvrir un
+ticket sur le depot du projet.
