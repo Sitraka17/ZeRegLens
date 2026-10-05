@@ -14,13 +14,13 @@ here first.
 
 ## Permissions NOT requested
 
-| Permission                             | Why it is absent                                                                                 |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `tabs`                                 | The extension never enumerates or reads the user's tabs.                                         |
-| `activeTab`                            | Not needed: `scripting` with `host_permissions` is more explicit about which sites are accessed. |
-| `webRequest` / `declarativeNetRequest` | The extension never intercepts, blocks or modifies network traffic.                              |
-| `cookies`                              | The extension never reads or writes cookies.                                                     |
-| `history` / `bookmarks`                | Not relevant to the extension's purpose.                                                         |
+| Permission                             | Why it is absent                                                                                                                                                                                                                                                                                |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tabs`                                 | Not needed: without it the browser hides the URL and title of every tab outside the six hosts below. `tabs.query` serves only to switch the toolbar button and the panel on or off per tab (service worker) and to find the active tab (panel); both see the URL of tabs on the six hosts only. |
+| `activeTab`                            | Not needed: `scripting` with `host_permissions` is more explicit about which sites are accessed.                                                                                                                                                                                                |
+| `webRequest` / `declarativeNetRequest` | The extension never intercepts, blocks or modifies network traffic.                                                                                                                                                                                                                             |
+| `cookies`                              | The extension never reads or writes cookies.                                                                                                                                                                                                                                                    |
+| `history` / `bookmarks`                | Not relevant to the extension's purpose.                                                                                                                                                                                                                                                        |
 
 ## Host permissions
 

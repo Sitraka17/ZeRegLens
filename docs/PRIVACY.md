@@ -1,7 +1,7 @@
-# Privacy policy / Politique de confidentialite
+# Privacy policy / Politique de confidentialité
 
 _Last updated: 2026-10-05_
-_Derniere mise a jour : 5 octobre 2026_
+_Dernière mise à jour : 5 octobre 2026_
 
 ---
 
@@ -31,8 +31,11 @@ If you choose to enable remote AI:
 1. You must configure the endpoint URL and model yourself.
 2. You must explicitly grant consent on a warning screen that names the
    exact origin and model. Consent is invalidated if you change either.
-3. Only the article text is sent. The page URL, your browsing history,
-   your settings and your identity are never transmitted.
+3. Only the article you ask to summarise is sent: its text, its number
+   and heading, and the beginning of the document title, together with
+   the model name and the API key you entered for that endpoint. The page
+   URL, your browsing history, your other settings and your identity are
+   never transmitted.
 
 The extension does not control what the remote endpoint does with the data
 you send to it. Review the privacy policy of the service you configure.
@@ -64,64 +67,68 @@ the project's repository.
 
 ---
 
-## Francais
+## Français
 
-ZeRegLens est une extension de navigateur qui vous aide a lire les textes
-reglementaires financiers et cyber europeens. Elle fonctionne entierement
+ZeRegLens est une extension de navigateur qui vous aide à lire les textes
+réglementaires financiers et cyber européens. Elle fonctionne entièrement
 dans votre navigateur.
 
-### Quelles donnees sont collectees
+### Quelles données sont collectées
 
-**Aucune, par defaut.**
+**Aucune, par défaut.**
 
-L'extension traite le texte de la page que vous etes en train de lire.
-Par defaut, tout le traitement a lieu localement dans votre navigateur.
-Aucun contenu reglementaire n'est envoye vers des serveurs externes sauf
-si vous activez explicitement l'IA distante dans les Parametres.
+L'extension traite le texte de la page que vous êtes en train de lire.
+Par défaut, tout le traitement a lieu localement dans votre navigateur.
+Aucun contenu réglementaire n'est envoyé vers des serveurs externes, sauf
+si vous activez explicitement l'IA distante dans les Paramètres.
 
-### IA locale (mode par defaut)
+### IA locale (mode par défaut)
 
-Quand les resumes IA sont actives en mode local, ils sont generes par
+Quand les résumés IA sont activés en mode local, ils sont générés par
 Chrome Built-in AI (Gemini Nano), qui fonctionne sur votre appareil.
-Aucune donnee ne quitte votre navigateur.
+Aucune donnée ne quitte votre navigateur.
 
 ### IA distante (activation manuelle uniquement)
 
 Si vous choisissez d'activer l'IA distante :
 
-1. Vous devez configurer vous-meme l'URL du serveur et le modele.
-2. Vous devez donner votre consentement explicite sur un ecran
-   d'avertissement qui nomme l'origine et le modele exacts. Le
-   consentement est invalide si vous changez l'un ou l'autre.
-3. Seul le texte de l'article est envoye. L'URL de la page, votre
-   historique de navigation, vos parametres et votre identite ne sont
-   jamais transmis.
+1. Vous devez configurer vous-même l'URL du serveur et le modèle.
+2. Vous devez donner votre consentement explicite sur un écran
+   d'avertissement qui nomme l'origine et le modèle exacts. Le
+   consentement est invalidé si vous changez l'un ou l'autre.
+3. Seul l'article dont vous demandez le résumé est envoyé : son texte,
+   son numéro et son intitulé, et le début du titre du document, avec le
+   nom du modèle et la clé API que vous avez saisie pour ce serveur.
+   L'URL de la page, votre historique de navigation, vos autres paramètres
+   et votre identité ne sont jamais transmis.
 
-L'extension ne controle pas ce que le serveur distant fait des donnees
-que vous lui envoyez. Consultez la politique de confidentialite du service
+L'extension ne contrôle pas ce que le serveur distant fait des données
+que vous lui envoyez. Consultez la politique de confidentialité du service
 que vous configurez.
 
-### Cache des resumes
+### Cache des résumés
 
-Les resumes IA sont mis en cache localement dans `chrome.storage.local`.
-Les cles de cache sont des condensats SHA-256 qui ne permettent pas de
-retrouver l'URL ou le texte d'origine. Aucun horodatage n'est stocke.
-Vous pouvez vider le cache a tout moment depuis la page d'options.
+Les résumés IA sont mis en cache localement dans `chrome.storage.local`.
+Les clés de cache sont des condensats SHA-256 qui ne permettent pas de
+retrouver l'URL ou le texte d'origine. Aucun horodatage n'est stocké dans
+le cache. Vous pouvez vider le cache à tout moment depuis la page
+d'options.
 
-### Analyse et suivi
+### Mesure d'audience et suivi
 
-L'extension ne contient aucun outil d'analyse, aucune telemetrie, aucun
-pixel de suivi, aucun script tiers et aucun appel reseau sortant (sauf
-le serveur IA distant optionnel que vous configurez vous-meme).
+L'extension ne contient aucun outil de mesure d'audience, aucune
+télémétrie, aucun pixel de suivi, aucun script tiers et aucun appel réseau
+sortant (sauf le serveur IA distant facultatif que vous configurez
+vous-même).
 
 ### Permissions
 
-Voir [PERMISSIONS.md](PERMISSIONS.md) pour une justification complete de
-chaque permission demandee au navigateur.
+Voir [PERMISSIONS.md](PERMISSIONS.md) pour une justification complète de
+chaque permission demandée au navigateur.
 
 ### Contact
 
-ZeRegLens est publiee par Sitraka Forler sous le nom Sitraka Labs. Pour
-toute question sur cette politique ou sur vos donnees, ecrivez a
+ZeRegLens est publiée par Sitraka Forler sous le nom Sitraka Labs. Pour
+toute question sur cette politique ou sur vos données, écrivez à
 [hello@sitraka.lu](mailto:hello@sitraka.lu). Vous pouvez aussi ouvrir un
-ticket sur le depot du projet.
+ticket sur le dépôt du projet.
