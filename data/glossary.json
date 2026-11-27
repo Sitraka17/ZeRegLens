@@ -1,5 +1,4 @@
 {
-  "$schema": "./glossary-schema.json",
   "version": 1,
   "entries": [
     {
@@ -7,7 +6,7 @@
       "en": {
         "term": "ICT",
         "aliases": ["information and communication technology", "information and communication technologies"],
-        "definition": "Information and communication technology: any technology used to handle, process, store or transmit data in electronic form (DORA Art. 3(1))."
+        "definition": "Abbreviation of information and communication technology, which DORA uses without defining it; the full form appears in its first article (see DORA, Art. 1(1)(a)(i))."
       },
       "fr": {
         "term": "TIC",
@@ -15,391 +14,390 @@
           "technologies de l'information et de la communication",
           "technologie de l'information et de la communication"
         ],
-        "definition": "Technologie de l'information et de la communication : toute technologie utilisée pour traiter, stocker ou transmettre des données sous forme électronique (DORA art. 3, par. 1)."
+        "definition": "Abréviation de technologies de l’information et de la communication, que DORA emploie sans la définir ; la forme développée figure dans son premier article (voir DORA, art. 1er, par. 1, point a, sous-point i)."
       },
-      "source": "DORA Art. 3(1)"
+      "source": "DORA, Art. 1(1)(a)(i)"
     },
     {
       "id": "ict-risk",
       "en": {
         "term": "ICT risk",
-        "definition": "Any reasonably identifiable circumstance related to the use of ICT which, if materialised, may compromise the security of the network and information systems, of any technology-dependent tool or process, of the operations and processes, or of the provision of services, thereby adversely affecting the integrity or availability of data, software or other components of ICT systems, or the confidentiality of the data (DORA Art. 3(5))."
+        "definition": "Any reasonably identifiable circumstance in relation to the use of network and information systems which, if materialised, may compromise the security of the network and information systems, of any technology dependent tool or process, of operations and processes, or of the provision of services by producing adverse effects in the digital or physical environment (DORA, Art. 3(5))."
       },
       "fr": {
         "term": "risque lié aux TIC",
-        "definition": "Toute circonstance raisonnablement identifiable liée à l'utilisation des TIC qui, si elle se matérialisait, pourrait compromettre la sécurité des réseaux et des systèmes d'information (DORA art. 3, par. 5)."
+        "definition": "Toute circonstance raisonnablement identifiable liée à l’utilisation des réseaux et des systèmes d’information qui, si elle se concrétise, peut compromettre la sécurité des réseaux et des systèmes d’information, de tout outil ou processus dépendant de la technologie, du fonctionnement et des processus ou de la fourniture de services en produisant des effets préjudiciables dans l’environnement numérique ou physique (DORA, art. 3, point 5)."
       },
-      "source": "DORA Art. 3(5)"
+      "source": "DORA, Art. 3(5)"
     },
     {
       "id": "ict-third-party",
       "en": {
         "term": "ICT third-party service provider",
         "aliases": ["ICT third-party provider"],
-        "definition": "An undertaking providing ICT services (DORA Art. 3(19))."
+        "definition": "An undertaking providing ICT services (DORA, Art. 3(19))."
       },
       "fr": {
         "term": "prestataire tiers de services TIC",
         "aliases": ["prestataire de services TIC"],
-        "definition": "Une entreprise fournissant des services TIC (DORA art. 3, par. 19)."
+        "definition": "Une entreprise qui fournit des services TIC (DORA, art. 3, point 19)."
       },
-      "source": "DORA Art. 3(19)"
+      "source": "DORA, Art. 3(19)"
     },
     {
       "id": "critical-ict-third-party",
       "en": {
         "term": "critical ICT third-party service provider",
         "aliases": ["CTPP"],
-        "definition": "An ICT third-party service provider designated as critical in accordance with Article 31 (DORA Art. 3(23))."
+        "definition": "An ICT third-party service provider designated as critical in accordance with Article 31 (DORA, Art. 3(23))."
       },
       "fr": {
         "term": "prestataire tiers critique de services TIC",
-        "definition": "Un prestataire tiers de services TIC désigné comme critique conformément à l'article 31 (DORA art. 3, par. 23)."
+        "definition": "Un prestataire tiers de services TIC désigné comme étant critique conformément à l’article 31 (DORA, art. 3, point 23)."
       },
-      "source": "DORA Art. 3(23)"
+      "source": "DORA, Art. 3(23)"
     },
     {
       "id": "digital-operational-resilience",
       "en": {
         "term": "digital operational resilience",
-        "definition": "The ability of a financial entity to build, assure and review its operational integrity and reliability by ensuring, either directly or indirectly through the use of ICT third-party service providers, the full range of ICT-related capabilities needed to address the security of the network and information systems (DORA Art. 3(1) recital)."
+        "definition": "The ability of a financial entity to build, assure and review its operational integrity and reliability by ensuring, either directly or indirectly through the use of services provided by ICT third-party service providers, the full range of ICT-related capabilities needed to address the security of the network and information systems which a financial entity uses, and which support the continued provision of financial services and their quality, including throughout disruptions (DORA, Art. 3(1))."
       },
       "fr": {
         "term": "résilience opérationnelle numérique",
-        "definition": "La capacité d'une entité financière à développer, garantir et réexaminer son intégrité et sa fiabilité opérationnelles en assurant l'ensemble des capacités liées aux TIC nécessaires pour garantir la sécurité des réseaux et des systèmes d'information (DORA art. 3, par. 1)."
+        "definition": "La capacité d’une entité financière à développer, garantir et réévaluer son intégrité et sa fiabilité opérationnelles en assurant directement ou indirectement par le recours aux services fournis par des prestataires tiers de services TIC, l’intégralité des capacités liées aux TIC nécessaires pour garantir la sécurité des réseaux et des systèmes d’information qu’elle utilise, et qui sous-tendent la fourniture continue de services financiers et leur qualité, y compris en cas de perturbations (DORA, art. 3, point 1)."
       },
-      "source": "DORA Art. 3(1)"
+      "source": "DORA, Art. 3(1)"
     },
     {
       "id": "ict-incident",
       "en": {
         "term": "ICT-related incident",
         "aliases": ["ICT incident"],
-        "definition": "A single event or a series of linked events unplanned by the financial entity that compromises the security of the network and information systems, and has an adverse impact on the availability, authenticity, integrity or confidentiality of data, or on the services provided by the financial entity (DORA Art. 3(8))."
+        "definition": "A single event or a series of linked events unplanned by the financial entity that compromises the security of the network and information systems, and have an adverse impact on the availability, authenticity, integrity or confidentiality of data, or on the services provided by the financial entity (DORA, Art. 3(8))."
       },
       "fr": {
         "term": "incident lié aux TIC",
-        "definition": "Un événement unique ou une série d'événements liés non planifiés par l'entité financière qui compromet la sécurité des réseaux et des systèmes d'information (DORA art. 3, par. 8)."
+        "definition": "Un événement ou une série d’événements liés entre eux que l’entité financière n’a pas prévu qui compromet la sécurité des réseaux et des systèmes d’information, et a une incidence négative sur la disponibilité, l’authenticité, l’intégrité ou la confidentialité des données ou sur les services fournis par l’entité financière (DORA, art. 3, point 8)."
       },
-      "source": "DORA Art. 3(8)"
+      "source": "DORA, Art. 3(8)"
     },
     {
       "id": "major-ict-incident",
       "en": {
         "term": "major ICT-related incident",
         "aliases": ["major ICT incident"],
-        "definition": "An ICT-related incident that has a high adverse impact on the network and information systems that support critical or important functions of the financial entity (DORA Art. 3(10))."
+        "definition": "An ICT-related incident that has a high adverse impact on the network and information systems that support critical or important functions of the financial entity (DORA, Art. 3(10))."
       },
       "fr": {
         "term": "incident majeur lié aux TIC",
-        "definition": "Un incident lié aux TIC ayant une incidence négative élevée sur les réseaux et les systèmes d'information prenant en charge des fonctions critiques ou importantes de l'entité financière (DORA art. 3, par. 10)."
+        "definition": "Un incident lié aux TIC qui a une incidence négative élevée sur les réseaux et les systèmes d’information qui soutiennent les fonctions critiques ou importantes de l’entité financière (DORA, art. 3, point 10)."
       },
-      "source": "DORA Art. 3(10)"
+      "source": "DORA, Art. 3(10)"
     },
     {
       "id": "threat-led-penetration-testing",
       "en": {
         "term": "threat-led penetration testing",
         "aliases": ["TLPT"],
-        "definition": "A framework mimicking the tactics, techniques and procedures of real-life threat actors perceived as posing a genuine cyber threat, that delivers a controlled, bespoke, intelligence-led test of the financial entity's critical live production systems (DORA Art. 3(17))."
+        "definition": "A framework that mimics the tactics, techniques and procedures of real-life threat actors perceived as posing a genuine cyber threat, that delivers a controlled, bespoke, intelligence-led (red team) test of the financial entity’s critical live production systems (DORA, Art. 3(17))."
       },
       "fr": {
         "term": "test de pénétration fondé sur la menace",
-        "aliases": ["TLPT"],
-        "definition": "Un cadre reproduisant les tactiques, techniques et procédures d'acteurs de la menace réels perçus comme représentant une véritable cybermenace, qui fournit un test contrôlé, personnalisé et fondé sur le renseignement des systèmes de production critiques en direct (DORA art. 3, par. 17)."
+        "aliases": ["TLPT", "tests de pénétration fondés sur la menace"],
+        "definition": "Un cadre simulant les tactiques, les techniques et les procédures d’acteurs de la menace réels perçus comme représentant une véritable cybermenace, qui permet de tester de manière contrôlée, sur mesure et en fonction des renseignements (red team) les systèmes critiques en environnement de production de l’entité financière (DORA, art. 3, point 17)."
       },
-      "source": "DORA Art. 3(17)"
+      "source": "DORA, Art. 3(17)"
     },
     {
       "id": "concentration-risk",
       "en": {
-        "term": "concentration risk",
-        "aliases": ["ICT concentration risk"],
-        "definition": "An exposure to individual or multiple related critical ICT third-party service providers creating a degree of dependency on such providers so that the unavailability, failure or other type of shortfall of the provider may endanger the ability of a financial entity to deliver critical or important functions (DORA Art. 3(29))."
+        "term": "ICT concentration risk",
+        "definition": "An exposure to individual or multiple related critical ICT third-party service providers creating a degree of dependency on such providers so that the unavailability, failure or other type of shortfall of such provider may potentially endanger the ability of a financial entity to deliver critical or important functions, or cause it to suffer other types of adverse effects, including large losses, or endanger the financial stability of the Union as a whole (DORA, Art. 3(29))."
       },
       "fr": {
-        "term": "risque de concentration",
+        "term": "risque de concentration de TIC",
         "aliases": ["risque de concentration lié aux TIC"],
-        "definition": "Une exposition à un ou plusieurs prestataires tiers critiques de services TIC créant un degré de dépendance tel que l'indisponibilité, la défaillance ou tout autre type de manquement de ce prestataire pourrait compromettre la capacité d'une entité financière à exercer des fonctions critiques ou importantes (DORA art. 3, par. 29)."
+        "definition": "Une exposition à des prestataires tiers critiques de services TIC individuels ou multiples et liés, créant un degré de dépendance à l’égard de ces prestataires, de sorte que l’indisponibilité, la défaillance ou tout autre type d’insuffisance de ces derniers peut potentiellement mettre en péril la capacité d’une entité financière à assurer des fonctions critiques ou importantes, ou l’exposer à subir d’autres types d’effets préjudiciables, y compris des pertes importantes, ou mettre en péril la stabilité financière de l’Union dans son ensemble (DORA, art. 3, point 29)."
       },
-      "source": "DORA Art. 3(29)"
+      "source": "DORA, Art. 3(29)"
     },
     {
       "id": "personal-data",
       "en": {
         "term": "personal data",
-        "definition": "Any information relating to an identified or identifiable natural person; an identifiable natural person is one who can be identified, directly or indirectly (GDPR Art. 4(1))."
+        "definition": "Any information relating to an identified or identifiable natural person (‘data subject’); an identifiable natural person is one who can be identified, directly or indirectly, in particular by reference to an identifier such as a name, an identification number, location data, an online identifier or to one or more factors specific to the physical, physiological, genetic, mental, economic, cultural or social identity of that natural person (GDPR, Art. 4(1))."
       },
       "fr": {
         "term": "données à caractère personnel",
         "aliases": ["données personnelles"],
-        "definition": "Toute information se rapportant à une personne physique identifiée ou identifiable (RGPD art. 4, par. 1)."
+        "definition": "Toute information se rapportant à une personne physique identifiée ou identifiable (ci-après dénommée «personne concernée»); est réputée être une «personne physique identifiable» une personne physique qui peut être identifiée, directement ou indirectement, notamment par référence à un identifiant, tel qu'un nom, un numéro d'identification, des données de localisation, un identifiant en ligne, ou à un ou plusieurs éléments spécifiques propres à son identité physique, physiologique, génétique, psychique, économique, culturelle ou sociale (RGPD, art. 4, point 1)."
       },
-      "source": "GDPR Art. 4(1)"
+      "source": "GDPR, Art. 4(1)"
     },
     {
       "id": "controller",
       "en": {
         "term": "controller",
         "aliases": ["data controller"],
-        "definition": "The natural or legal person, public authority, agency or other body which, alone or jointly with others, determines the purposes and means of the processing of personal data (GDPR Art. 4(7))."
+        "definition": "The natural or legal person, public authority, agency or other body which, alone or jointly with others, determines the purposes and means of the processing of personal data; where the purposes and means of such processing are determined by Union or Member State law, the controller or the specific criteria for its nomination may be provided for by Union or Member State law (GDPR, Art. 4(7))."
       },
       "fr": {
         "term": "responsable du traitement",
-        "definition": "La personne physique ou morale, l'autorité publique, le service ou un autre organisme qui, seul ou conjointement avec d'autres, détermine les finalités et les moyens du traitement (RGPD art. 4, par. 7)."
+        "definition": "La personne physique ou morale, l'autorité publique, le service ou un autre organisme qui, seul ou conjointement avec d'autres, détermine les finalités et les moyens du traitement; lorsque les finalités et les moyens de ce traitement sont déterminés par le droit de l'Union ou le droit d'un État membre, le responsable du traitement peut être désigné ou les critères spécifiques applicables à sa désignation peuvent être prévus par le droit de l'Union ou par le droit d'un État membre (RGPD, art. 4, point 7)."
       },
-      "source": "GDPR Art. 4(7)"
+      "source": "GDPR, Art. 4(7)"
     },
     {
       "id": "processor",
       "en": {
         "term": "processor",
         "aliases": ["data processor"],
-        "definition": "A natural or legal person, public authority, agency or other body which processes personal data on behalf of the controller (GDPR Art. 4(8))."
+        "definition": "A natural or legal person, public authority, agency or other body which processes personal data on behalf of the controller (GDPR, Art. 4(8))."
       },
       "fr": {
         "term": "sous-traitant",
-        "definition": "La personne physique ou morale, l'autorité publique, le service ou un autre organisme qui traite des données à caractère personnel pour le compte du responsable du traitement (RGPD art. 4, par. 8)."
+        "definition": "La personne physique ou morale, l'autorité publique, le service ou un autre organisme qui traite des données à caractère personnel pour le compte du responsable du traitement (RGPD, art. 4, point 8)."
       },
-      "source": "GDPR Art. 4(8)"
+      "source": "GDPR, Art. 4(8)"
     },
     {
       "id": "data-subject",
       "en": {
         "term": "data subject",
-        "definition": "An identified or identifiable natural person whose personal data is processed (GDPR Art. 4(1))."
+        "definition": "The identified or identifiable natural person to whom personal data relates (summary of GDPR, Art. 4(1))."
       },
       "fr": {
         "term": "personne concernée",
-        "definition": "Une personne physique identifiée ou identifiable dont les données à caractère personnel font l'objet d'un traitement (RGPD art. 4, par. 1)."
+        "definition": "La personne physique identifiée ou identifiable à laquelle se rapportent les données à caractère personnel (d’après RGPD, art. 4, point 1)."
       },
-      "source": "GDPR Art. 4(1)"
+      "source": "GDPR, Art. 4(1)"
     },
     {
       "id": "processing",
       "en": {
         "term": "processing",
-        "definition": "Any operation or set of operations performed on personal data, whether or not by automated means, such as collection, recording, organisation, structuring, storage, adaptation or alteration, retrieval, consultation, use, disclosure by transmission, dissemination or otherwise making available, alignment or combination, restriction, erasure or destruction (GDPR Art. 4(2))."
+        "definition": "Any operation or set of operations which is performed on personal data or on sets of personal data, whether or not by automated means, such as collection, recording, organisation, structuring, storage, adaptation or alteration, retrieval, consultation, use, disclosure by transmission, dissemination or otherwise making available, alignment or combination, restriction, erasure or destruction (GDPR, Art. 4(2))."
       },
       "fr": {
         "term": "traitement",
-        "definition": "Toute opération ou tout ensemble d'opérations effectuées ou non à l'aide de procédés automatisés et appliquées à des données à caractère personnel, telles que la collecte, l'enregistrement, l'organisation, la structuration, la conservation, l'adaptation ou la modification, l'extraction, la consultation, l'utilisation (RGPD art. 4, par. 2)."
+        "definition": "Toute opération ou tout ensemble d'opérations effectuées ou non à l'aide de procédés automatisés et appliquées à des données ou des ensembles de données à caractère personnel, telles que la collecte, l'enregistrement, l'organisation, la structuration, la conservation, l'adaptation ou la modification, l'extraction, la consultation, l'utilisation, la communication par transmission, la diffusion ou toute autre forme de mise à disposition, le rapprochement ou l'interconnexion, la limitation, l'effacement ou la destruction (RGPD, art. 4, point 2)."
       },
-      "source": "GDPR Art. 4(2)"
+      "source": "GDPR, Art. 4(2)"
     },
     {
       "id": "dpia",
       "en": {
         "term": "data protection impact assessment",
         "aliases": ["DPIA"],
-        "definition": "An assessment of the impact of the envisaged processing operations on the protection of personal data, required where a type of processing is likely to result in a high risk to the rights and freedoms of natural persons (GDPR Art. 35)."
+        "definition": "The assessment of the impact of the envisaged processing operations on the protection of personal data that the controller carries out, prior to the processing, where a type of processing, in particular using new technologies, is likely to result in a high risk to the rights and freedoms of natural persons (summary of GDPR, Art. 35(1))."
       },
       "fr": {
         "term": "analyse d'impact relative à la protection des données",
         "aliases": ["AIPD"],
-        "definition": "Une analyse de l'impact des opérations de traitement envisagées sur la protection des données à caractère personnel, requise lorsqu'un type de traitement est susceptible d'engendrer un risque élevé pour les droits et libertés des personnes physiques (RGPD art. 35)."
+        "definition": "L’analyse de l’impact des opérations de traitement envisagées sur la protection des données à caractère personnel que le responsable du traitement effectue, avant le traitement, lorsqu’un type de traitement, en particulier par le recours à de nouvelles technologies, est susceptible d’engendrer un risque élevé pour les droits et libertés des personnes physiques (d’après RGPD, art. 35, par. 1)."
       },
-      "source": "GDPR Art. 35"
+      "source": "GDPR, Art. 35(1)"
     },
     {
       "id": "dpo",
       "en": {
         "term": "data protection officer",
         "aliases": ["DPO"],
-        "definition": "A person designated to inform and advise the controller or the processor and their employees of their obligations and to monitor compliance with the GDPR (GDPR Art. 37-39)."
+        "definition": "The person whom the controller and the processor designate, in particular where the processing is carried out by a public authority or where their core activities require regular and systematic monitoring of data subjects on a large scale or consist of processing special categories of data on a large scale, to inform and advise them and their employees of their obligations and to monitor compliance with the GDPR (summary of GDPR, Art. 37 to 39)."
       },
       "fr": {
         "term": "délégué à la protection des données",
         "aliases": ["DPO", "DPD"],
-        "definition": "Une personne désignée pour informer et conseiller le responsable du traitement ou le sous-traitant et leurs employés de leurs obligations et pour contrôler le respect du RGPD (RGPD art. 37-39)."
+        "definition": "La personne que le responsable du traitement et le sous-traitant désignent, notamment lorsque le traitement est effectué par une autorité publique ou que leurs activités de base exigent un suivi régulier et systématique à grande échelle des personnes concernées ou consistent en un traitement à grande échelle de catégories particulières de données, pour les informer et les conseiller, ainsi que leurs employés, sur leurs obligations et pour contrôler le respect du RGPD (d’après RGPD, art. 37 à 39)."
       },
-      "source": "GDPR Art. 37-39"
+      "source": "GDPR, Art. 37 to 39"
     },
     {
       "id": "nis2-essential-entity",
       "en": {
         "term": "essential entity",
-        "definition": "An entity in a sector of high criticality listed in Annex I of the NIS 2 Directive that exceeds the ceiling for medium-sized enterprises or is designated as essential by the Member State (NIS 2 Art. 3(1))."
+        "definition": "Mainly an entity of a type referred to in Annex I (sectors of high criticality) that exceeds the ceilings for medium-sized enterprises; the category also covers, among others, qualified trust service providers, top-level domain name registries and DNS service providers regardless of their size, certain public administration entities, critical entities and entities that a Member State identifies as essential (summary of NIS 2, Art. 3(1))."
       },
       "fr": {
         "term": "entité essentielle",
-        "definition": "Une entité relevant d'un secteur hautement critique énuméré à l'annexe I de la directive NIS 2 qui dépasse les plafonds de la catégorie des moyennes entreprises ou est désignée comme essentielle par l'État membre (NIS 2 art. 3, par. 1)."
+        "definition": "Principalement une entité d’un type visé à l’annexe I (secteurs hautement critiques) qui dépasse les plafonds applicables aux moyennes entreprises ; la catégorie comprend aussi, entre autres, les prestataires de services de confiance qualifiés, les registres de noms de domaine de premier niveau et les fournisseurs de services DNS quelle que soit leur taille, certaines entités de l’administration publique, les entités critiques et les entités qu’un État membre identifie comme essentielles (d’après NIS 2, art. 3, par. 1)."
       },
-      "source": "NIS 2 Art. 3(1)"
+      "source": "NIS 2, Art. 3(1)"
     },
     {
       "id": "nis2-important-entity",
       "en": {
         "term": "important entity",
-        "definition": "An entity in a sector listed in Annex I or II of the NIS 2 Directive that does not qualify as an essential entity (NIS 2 Art. 3(2))."
+        "definition": "An entity of a type referred to in Annex I or II that does not qualify as an essential entity under Art. 3(1), including entities identified by Member States as important entities (summary of NIS 2, Art. 3(2))."
       },
       "fr": {
         "term": "entité importante",
-        "definition": "Une entité relevant d'un secteur énuméré à l'annexe I ou II de la directive NIS 2 qui ne remplit pas les conditions d'une entité essentielle (NIS 2 art. 3, par. 2)."
+        "definition": "Une entité d’un type visé à l’annexe I ou II qui ne constitue pas une entité essentielle au sens de l’art. 3, par. 1, y compris les entités identifiées par un État membre en tant qu’entités importantes (d’après NIS 2, art. 3, par. 2)."
       },
-      "source": "NIS 2 Art. 3(2)"
+      "source": "NIS 2, Art. 3(2)"
     },
     {
       "id": "nis2-network-info-system",
       "en": {
         "term": "network and information system",
         "aliases": ["NIS", "network and information systems"],
-        "definition": "An electronic communications network, any device or group of interconnected or related devices carrying out automatic processing by means of a programme, or digital data stored, processed, retrieved or transmitted by the foregoing elements (NIS 2 Art. 6(1))."
+        "definition": "(a) an electronic communications network as defined in Article 2, point (1), of Directive (EU) 2018/1972; (b) any device or group of interconnected or related devices, one or more of which, pursuant to a programme, carry out automatic processing of digital data; or (c) digital data stored, processed, retrieved or transmitted by elements covered under points (a) and (b) for the purposes of their operation, use, protection and maintenance (NIS 2, Art. 6(1); DORA, Art. 3(2))."
       },
       "fr": {
         "term": "réseau et système d'information",
         "aliases": ["SRI", "réseaux et systèmes d'information"],
-        "definition": "Un réseau de communications électroniques, tout dispositif ou groupe de dispositifs interconnectés ou apparentés effectuant un traitement automatique au moyen d'un programme, ou des données numériques stockées, traitées, extraites ou transmises par ces éléments (NIS 2 art. 6, par. 1)."
+        "definition": "a) un réseau de communications électroniques au sens de l’article 2, point 1), de la directive (UE) 2018/1972; b) tout dispositif ou tout ensemble de dispositifs interconnectés ou apparentés, dont un ou plusieurs éléments assurent, en exécution d’un programme, un traitement automatisé de données numériques; ou c) les données numériques stockées, traitées, récupérées ou transmises par les éléments visés aux points a) et b) en vue de leur fonctionnement, utilisation, protection et maintenance (NIS 2, art. 6, point 1 ; DORA, art. 3, point 2)."
       },
-      "source": "NIS 2 Art. 6(1)"
+      "source": "NIS 2, Art. 6(1); DORA, Art. 3(2)"
     },
     {
       "id": "nis2-cybersecurity",
       "en": {
         "term": "cybersecurity",
-        "definition": "The activities necessary to protect network and information systems, the users of such systems, and other persons affected by cyber threats (NIS 2 Art. 2(1) of Regulation (EU) 2019/881)."
+        "definition": "The activities necessary to protect network and information systems, the users of such systems, and other persons affected by cyber threats (Regulation (EU) 2019/881, Art. 2(1); NIS 2, Art. 6(3))."
       },
       "fr": {
         "term": "cybersécurité",
-        "definition": "Les activités nécessaires pour protéger les réseaux et les systèmes d'information, les utilisateurs de ces systèmes et les autres personnes concernées par les cybermenaces (NIS 2, règlement (UE) 2019/881, art. 2, par. 1)."
+        "definition": "Les actions nécessaires pour protéger les réseaux et les systèmes d’information, les utilisateurs de ces systèmes et les autres personnes exposées aux cybermenaces (règlement (UE) 2019/881, art. 2, point 1 ; NIS 2, art. 6, point 3)."
       },
-      "source": "Regulation (EU) 2019/881 Art. 2(1)"
+      "source": "Regulation (EU) 2019/881, Art. 2(1); NIS 2, Art. 6(3)"
     },
     {
       "id": "nis2-incident",
       "en": {
         "term": "incident",
-        "definition": "An event compromising the availability, authenticity, integrity or confidentiality of stored, transmitted or processed data or of the services offered by, or accessible via, network and information systems (NIS 2 Art. 6(6))."
+        "definition": "An event compromising the availability, authenticity, integrity or confidentiality of stored, transmitted or processed data or of the services offered by, or accessible via, network and information systems (NIS 2, Art. 6(6))."
       },
       "fr": {
         "term": "incident",
-        "definition": "Un événement compromettant la disponibilité, l'authenticité, l'intégrité ou la confidentialité des données stockées, transmises ou traitées ou des services offerts par des réseaux et des systèmes d'information ou accessibles par leur intermédiaire (NIS 2 art. 6, par. 6)."
+        "definition": "Un événement compromettant la disponibilité, l’authenticité, l’intégrité ou la confidentialité des données stockées, transmises ou faisant l’objet d’un traitement, ou des services que les réseaux et systèmes d’information offrent ou rendent accessibles (NIS 2, art. 6, point 6)."
       },
-      "source": "NIS 2 Art. 6(6)"
+      "source": "NIS 2, Art. 6(6)"
     },
     {
       "id": "nis2-cyber-threat",
       "en": {
         "term": "cyber threat",
-        "definition": "Any potential circumstance, event or action that could damage, disrupt or otherwise adversely impact network and information systems, the users of such systems and other persons (NIS 2 Art. 2(8) of Regulation (EU) 2019/881)."
+        "definition": "Any potential circumstance, event or action that could damage, disrupt or otherwise adversely impact network and information systems, the users of such systems and other persons (Regulation (EU) 2019/881, Art. 2(8); NIS 2, Art. 6(10); DORA, Art. 3(12))."
       },
       "fr": {
         "term": "cybermenace",
-        "definition": "Toute circonstance, tout événement ou toute action potentiels susceptibles de nuire aux réseaux et aux systèmes d'information, aux utilisateurs de ces systèmes et à d'autres personnes, ou de perturber ces réseaux et systèmes (NIS 2, règlement (UE) 2019/881, art. 2, par. 8)."
+        "definition": "Toute circonstance, tout événement ou toute action potentiels susceptibles de nuire ou de porter autrement atteinte aux réseaux et systèmes d’information, aux utilisateurs de tels systèmes et à d’autres personnes, ou encore de provoquer des interruptions de ces réseaux et systèmes (règlement (UE) 2019/881, art. 2, point 8 ; NIS 2, art. 6, point 10 ; DORA, art. 3, point 12)."
       },
-      "source": "Regulation (EU) 2019/881 Art. 2(8)"
+      "source": "Regulation (EU) 2019/881, Art. 2(8); NIS 2, Art. 6(10); DORA, Art. 3(12)"
     },
     {
       "id": "nis2-vulnerability",
       "en": {
         "term": "vulnerability",
-        "definition": "A weakness, susceptibility or flaw of an ICT product or ICT service that can be exploited by a cyber threat (NIS 2 Art. 6(15))."
+        "definition": "A weakness, susceptibility or flaw of ICT products or ICT services that can be exploited by a cyber threat (NIS 2, Art. 6(15))."
       },
       "fr": {
         "term": "vulnérabilité",
-        "definition": "Une faiblesse, une susceptibilité ou une faille d'un produit TIC ou d'un service TIC pouvant être exploitée par une cybermenace (NIS 2 art. 6, par. 15)."
+        "definition": "Une faiblesse, susceptibilité ou faille de produits TIC ou de services TIC qui peut être exploitée par une cybermenace (NIS 2, art. 6, point 15)."
       },
-      "source": "NIS 2 Art. 6(15)"
+      "source": "NIS 2, Art. 6(15)"
     },
     {
       "id": "mifid2-investment-firm",
       "en": {
         "term": "investment firm",
-        "definition": "Any legal person whose regular occupation or business is the provision of one or more investment services to third parties and/or the performance of one or more investment activities on a professional basis (MiFID II Art. 4(1)(1))."
+        "definition": "Any legal person whose regular occupation or business is the provision of one or more investment services to third parties and/or the performance of one or more investment activities on a professional basis (MiFID II, Art. 4(1)(1), first subparagraph)."
       },
       "fr": {
         "term": "entreprise d'investissement",
-        "definition": "Toute personne morale dont l'occupation ou l'activité habituelle consiste à fournir un ou plusieurs services d'investissement à des tiers et/ou à exercer une ou plusieurs activités d'investissement à titre professionnel (MiFID II art. 4, par. 1, point 1)."
+        "definition": "Toute personne morale dont l’occupation ou l’activité habituelle consiste à fournir un ou plusieurs services d’investissement à des tiers et/ou à exercer une ou plusieurs activités d’investissement à titre professionnel (MiFID II, art. 4, par. 1, point 1, premier alinéa)."
       },
-      "source": "MiFID II Art. 4(1)(1)"
+      "source": "MiFID II, Art. 4(1)(1), first subparagraph"
     },
     {
       "id": "mifid2-financial-instrument",
       "en": {
         "term": "financial instrument",
         "aliases": ["financial instruments"],
-        "definition": "Those instruments specified in Section C of Annex I of MiFID II, including transferable securities, money-market instruments, units in collective investment undertakings, derivatives and emission allowances (MiFID II Art. 4(1)(15))."
+        "definition": "Those instruments specified in Section C of Annex I, including such instruments issued by means of distributed ledger technology (MiFID II, Art. 4(1)(15), as amended by Regulation (EU) 2022/858)."
       },
       "fr": {
         "term": "instrument financier",
         "aliases": ["instruments financiers"],
-        "definition": "Les instruments visés à la section C de l'annexe I de la MiFID II, y compris les valeurs mobilières, les instruments du marché monétaire, les parts d'organismes de placement collectif, les instruments dérivés et les quotas d'émission (MiFID II art. 4, par. 1, point 15)."
+        "definition": "Les instruments visés à la section C de l’annexe I, y compris lorsque de tels instruments sont émis au moyen de la technologie des registres distribués (MiFID II, art. 4, par. 1, point 15, tel que modifié par le règlement (UE) 2022/858)."
       },
-      "source": "MiFID II Art. 4(1)(15)"
+      "source": "MiFID II, Art. 4(1)(15), as amended by Regulation (EU) 2022/858"
     },
     {
       "id": "mifid2-client",
       "en": {
         "term": "client",
-        "definition": "Any natural or legal person to whom an investment firm provides investment or ancillary services (MiFID II Art. 4(1)(9))."
+        "definition": "Any natural or legal person to whom an investment firm provides investment or ancillary services (MiFID II, Art. 4(1)(9))."
       },
       "fr": {
         "term": "client",
-        "definition": "Toute personne physique ou morale à laquelle une entreprise d'investissement fournit des services d'investissement ou des services auxiliaires (MiFID II art. 4, par. 1, point 9)."
+        "definition": "Toute personne physique ou morale à qui une entreprise d’investissement fournit des services d’investissement ou des services auxiliaires (MiFID II, art. 4, par. 1, point 9)."
       },
-      "source": "MiFID II Art. 4(1)(9)"
+      "source": "MiFID II, Art. 4(1)(9)"
     },
     {
       "id": "mifid2-professional-client",
       "en": {
         "term": "professional client",
-        "definition": "A client meeting the criteria laid down in Annex II of MiFID II, possessing the experience, knowledge and expertise to make its own investment decisions and properly assess the risks that it incurs (MiFID II Art. 4(1)(10))."
+        "definition": "A client meeting the criteria laid down in Annex II (MiFID II, Art. 4(1)(10))."
       },
       "fr": {
         "term": "client professionnel",
-        "definition": "Un client satisfaisant aux critères prévus à l'annexe II de la MiFID II, possédant l'expérience, les connaissances et la compétence nécessaires pour prendre ses propres décisions d'investissement et évaluer correctement les risques encourus (MiFID II art. 4, par. 1, point 10)."
+        "definition": "Tout client respectant les critères prévus à l’annexe II (MiFID II, art. 4, par. 1, point 10)."
       },
-      "source": "MiFID II Art. 4(1)(10)"
+      "source": "MiFID II, Art. 4(1)(10)"
     },
     {
       "id": "mifid2-retail-client",
       "en": {
         "term": "retail client",
-        "definition": "A client who is not a professional client (MiFID II Art. 4(1)(11))."
+        "definition": "A client who is not a professional client (MiFID II, Art. 4(1)(11))."
       },
       "fr": {
         "term": "client de détail",
-        "definition": "Un client qui n'est pas un client professionnel (MiFID II art. 4, par. 1, point 11)."
+        "definition": "Un client qui n’est pas professionnel (MiFID II, art. 4, par. 1, point 11)."
       },
-      "source": "MiFID II Art. 4(1)(11)"
+      "source": "MiFID II, Art. 4(1)(11)"
     },
     {
       "id": "mifid2-best-execution",
       "en": {
         "term": "best execution",
-        "definition": "The obligation for investment firms to take all sufficient steps to obtain the best possible result for their clients when executing orders, taking into account price, costs, speed, likelihood of execution and settlement, size, nature or any other consideration relevant to the execution (MiFID II Art. 27)."
+        "definition": "The obligation for investment firms to take all sufficient steps to obtain, when executing orders, the best possible result for their clients, taking into account price, costs, speed, likelihood of execution and settlement, size, nature or any other consideration relevant to the execution of the order (summary of MiFID II, Art. 27(1))."
       },
       "fr": {
         "term": "meilleure exécution",
-        "definition": "L'obligation pour les entreprises d'investissement de prendre toutes les mesures suffisantes pour obtenir le meilleur résultat possible pour leurs clients lors de l'exécution des ordres, en tenant compte du prix, du coût, de la rapidité, de la probabilité d'exécution et de règlement, de la taille, de la nature ou de toute autre considération pertinente (MiFID II art. 27)."
+        "definition": "L’obligation pour les entreprises d’investissement de prendre toutes les mesures suffisantes pour obtenir, lors de l’exécution des ordres, le meilleur résultat possible pour leurs clients compte tenu du prix, du coût, de la rapidité, de la probabilité de l’exécution et du règlement, de la taille, de la nature de l’ordre ou de toute autre considération relative à l’exécution de l’ordre (d’après MiFID II, art. 27, par. 1)."
       },
-      "source": "MiFID II Art. 27"
+      "source": "MiFID II, Art. 27(1)"
     },
     {
       "id": "competent-authority",
       "en": {
         "term": "competent authority",
         "aliases": ["competent authorities", "national competent authority", "NCA"],
-        "definition": "The national authority designated by each Member State to carry out the supervision and enforcement of a given regulation or directive."
+        "definition": "General term for the authority that ensures compliance with a given act; each act designates its own, for example DORA lists the competent authority for each type of financial entity (see DORA, Art. 46)."
       },
       "fr": {
         "term": "autorité compétente",
         "aliases": ["autorités compétentes", "autorité compétente nationale"],
-        "definition": "L'autorité nationale désignée par chaque État membre pour exercer la surveillance et l'application d'un règlement ou d'une directive donné."
+        "definition": "Terme général désignant l’autorité chargée de veiller au respect d’un acte donné ; chaque acte désigne la sienne, par exemple DORA indique l’autorité compétente pour chaque type d’entité financière (voir DORA, art. 46)."
       },
-      "source": "multiple"
+      "source": "DORA, Art. 46"
     },
     {
       "id": "eba",
       "en": {
         "term": "European Banking Authority",
         "aliases": ["EBA"],
-        "definition": "EU agency established to ensure effective and consistent prudential regulation and supervision across the European banking sector (Regulation (EU) No 1093/2010)."
+        "definition": "EU supervisory authority for the banking sector, whose objective is to protect the public interest by contributing to the stability and effectiveness of the financial system, in particular through a sound, effective and consistent level of regulation and supervision (established by Regulation (EU) No 1093/2010)."
       },
       "fr": {
         "term": "Autorité bancaire européenne",
         "aliases": ["ABE", "EBA"],
-        "definition": "Agence de l'UE créée pour garantir une réglementation et une surveillance prudentielles efficaces et cohérentes dans l'ensemble du secteur bancaire européen (règlement (UE) n° 1093/2010)."
+        "definition": "Autorité européenne de surveillance du secteur bancaire, qui a pour objectif de protéger l’intérêt public en contribuant à la stabilité et à l’efficacité du système financier, notamment par un niveau de réglementation et de surveillance sain, efficace et cohérent (instituée par le règlement (UE) n° 1093/2010)."
       },
       "source": "Regulation (EU) No 1093/2010"
     },
@@ -408,12 +406,12 @@
       "en": {
         "term": "European Securities and Markets Authority",
         "aliases": ["ESMA"],
-        "definition": "EU agency ensuring the integrity, transparency, efficiency and orderly functioning of securities markets, as well as enhancing investor protection (Regulation (EU) No 1095/2010)."
+        "definition": "EU supervisory authority for securities and markets, whose objective is to protect the public interest by contributing to the stability and effectiveness of the financial system, in particular by ensuring the integrity, transparency, efficiency and orderly functioning of financial markets and by enhancing customer protection (established by Regulation (EU) No 1095/2010)."
       },
       "fr": {
         "term": "Autorité européenne des marchés financiers",
         "aliases": ["AEMF", "ESMA"],
-        "definition": "Agence de l'UE veillant à l'intégrité, à la transparence, à l'efficience et au bon fonctionnement des marchés des valeurs mobilières, ainsi qu'à l'amélioration de la protection des investisseurs (règlement (UE) n° 1095/2010)."
+        "definition": "Autorité européenne de surveillance des marchés financiers, qui a pour objectif de protéger l’intérêt public en contribuant à la stabilité et à l’efficacité du système financier, notamment en assurant l’intégrité, la transparence, l’efficience et le bon fonctionnement des marchés financiers et en renforçant la protection des consommateurs (instituée par le règlement (UE) n° 1095/2010)."
       },
       "source": "Regulation (EU) No 1095/2010"
     },
@@ -422,12 +420,12 @@
       "en": {
         "term": "European Insurance and Occupational Pensions Authority",
         "aliases": ["EIOPA"],
-        "definition": "EU agency contributing to the stability of the financial system by ensuring the integrity, transparency and orderly functioning of insurance and occupational pension markets (Regulation (EU) No 1094/2010)."
+        "definition": "EU supervisory authority for insurance, reinsurance and occupational pensions, whose objective is to protect the public interest by contributing to the stability and effectiveness of the financial system, in particular by ensuring that the taking of risks related to those activities is appropriately regulated and supervised and by enhancing customer protection (established by Regulation (EU) No 1094/2010)."
       },
       "fr": {
         "term": "Autorité européenne des assurances et des pensions professionnelles",
         "aliases": ["AEAPP", "EIOPA"],
-        "definition": "Agence de l'UE contribuant à la stabilité du système financier en veillant à l'intégrité, à la transparence et au bon fonctionnement des marchés de l'assurance et des pensions professionnelles (règlement (UE) n° 1094/2010)."
+        "definition": "Autorité européenne de surveillance de l’assurance, de la réassurance et des pensions professionnelles, qui a pour objectif de protéger l’intérêt public en contribuant à la stabilité et à l’efficacité du système financier, notamment en veillant à ce que la prise de risques liés à ces activités soit correctement réglementée et surveillée et en renforçant la protection des consommateurs (instituée par le règlement (UE) n° 1094/2010)."
       },
       "source": "Regulation (EU) No 1094/2010"
     },
@@ -436,366 +434,366 @@
       "en": {
         "term": "European Union Agency for Cybersecurity",
         "aliases": ["ENISA"],
-        "definition": "EU agency mandated to achieve a high common level of cybersecurity across the Union (Regulation (EU) 2019/881)."
+        "definition": "EU agency whose mandate is to achieve a high common level of cybersecurity across the Union, including by actively supporting Member States and Union institutions, bodies, offices and agencies in improving cybersecurity (summary of Regulation (EU) 2019/881, Art. 3(1))."
       },
       "fr": {
         "term": "Agence de l'Union européenne pour la cybersécurité",
         "aliases": ["ENISA"],
-        "definition": "Agence de l'UE chargée d'atteindre un niveau élevé commun de cybersécurité dans l'ensemble de l'Union (règlement (UE) 2019/881)."
+        "definition": "Agence de l’Union dont le mandat est de parvenir à un niveau commun élevé de cybersécurité dans l’ensemble de l’Union, y compris en aidant activement les États membres et les institutions, organes et organismes de l’Union à améliorer la cybersécurité (d’après règlement (UE) 2019/881, art. 3, par. 1)."
       },
-      "source": "Regulation (EU) 2019/881"
+      "source": "Regulation (EU) 2019/881, Art. 3(1)"
     },
     {
       "id": "cssf",
       "en": {
         "term": "Commission de Surveillance du Secteur Financier",
         "aliases": ["CSSF"],
-        "definition": "Luxembourg's financial supervisory authority, responsible for the prudential supervision of credit institutions, investment firms, payment institutions and other financial sector professionals."
+        "definition": "Luxembourg’s financial supervisory authority, responsible in particular for the prudential supervision of credit institutions, investment firms, payment institutions and other professionals of the financial sector (established by Law of 23 December 1998)."
       },
       "fr": {
         "term": "Commission de Surveillance du Secteur Financier",
         "aliases": ["CSSF"],
-        "definition": "L'autorité de surveillance du secteur financier du Luxembourg, responsable de la surveillance prudentielle des établissements de crédit, des entreprises d'investissement, des établissements de paiement et des autres professionnels du secteur financier."
+        "definition": "L’autorité de surveillance du secteur financier du Luxembourg, chargée notamment de la surveillance prudentielle des établissements de crédit, des entreprises d’investissement, des établissements de paiement et des autres professionnels du secteur financier (instituée par la loi du 23 décembre 1998)."
       },
-      "source": "Loi du 23 décembre 1998"
+      "source": "Law of 23 December 1998"
     },
     {
       "id": "rts",
       "en": {
         "term": "regulatory technical standards",
         "aliases": ["RTS"],
-        "definition": "Delegated acts specifying the conditions of application of a legislative act, adopted by the Commission based on ESA drafts (TFEU Art. 290)."
+        "definition": "Technical standards developed in draft by a European Supervisory Authority and adopted by the Commission by means of delegated acts under Article 290 TFEU; they are technical, do not imply strategic decisions or policy choices and their content is delimited by the legislative acts on which they are based (summary of Regulations (EU) No 1093/2010, 1094/2010 and 1095/2010, Art. 10(1))."
       },
       "fr": {
         "term": "normes techniques de réglementation",
         "aliases": ["RTS", "NTR"],
-        "definition": "Actes délégués précisant les conditions d'application d'un acte législatif, adoptés par la Commission sur la base de projets des AES (TFUE art. 290)."
+        "definition": "Normes techniques élaborées sous forme de projets par une autorité européenne de surveillance et adoptées par la Commission au moyen d’actes délégués en vertu de l’article 290 TFUE ; elles sont de caractère technique, n’impliquent aucune décision stratégique ni aucun choix politique et leur contenu est délimité par les actes législatifs sur lesquels elles sont basées (d’après les règlements (UE) n° 1093/2010, 1094/2010 et 1095/2010, art. 10, par. 1)."
       },
-      "source": "TFEU Art. 290"
+      "source": "Regulations (EU) No 1093/2010, 1094/2010 and 1095/2010, Art. 10(1)"
     },
     {
       "id": "its",
       "en": {
         "term": "implementing technical standards",
         "aliases": ["ITS"],
-        "definition": "Implementing acts establishing the conditions of uniform application of a legislative act, adopted by the Commission based on ESA drafts (TFEU Art. 291)."
+        "definition": "Technical standards developed in draft by a European Supervisory Authority and adopted by the Commission by means of implementing acts under Article 291 TFEU; they are technical, do not imply strategic decisions or policy choices and their content is to determine the conditions of application of the legislative acts concerned (summary of Regulations (EU) No 1093/2010, 1094/2010 and 1095/2010, Art. 15(1))."
       },
       "fr": {
         "term": "normes techniques d'exécution",
         "aliases": ["ITS", "NTE"],
-        "definition": "Actes d'exécution établissant les conditions d'application uniforme d'un acte législatif, adoptés par la Commission sur la base de projets des AES (TFUE art. 291)."
+        "definition": "Normes techniques élaborées sous forme de projets par une autorité européenne de surveillance et adoptées par la Commission au moyen d’actes d’exécution en vertu de l’article 291 TFUE ; elles n’impliquent aucune décision stratégique ni aucun choix politique et leur contenu détermine les conditions d’application des actes législatifs concernés (d’après les règlements (UE) n° 1093/2010, 1094/2010 et 1095/2010, art. 15, par. 1)."
       },
-      "source": "TFEU Art. 291"
+      "source": "Regulations (EU) No 1093/2010, 1094/2010 and 1095/2010, Art. 15(1)"
     },
     {
       "id": "outsourcing",
       "en": {
         "term": "outsourcing",
-        "definition": "An arrangement of any form between a financial entity and a service provider by which that service provider performs a process, a service or an activity that would otherwise be undertaken by the financial entity itself (EBA Guidelines on Outsourcing Arrangements)."
+        "definition": "An arrangement of any form between an institution, a payment institution or an electronic money institution and a service provider by which that service provider performs a process, a service or an activity that would otherwise be undertaken by the institution, the payment institution or the electronic money institution itself (EBA/GL/2019/02, para. 12)."
       },
       "fr": {
         "term": "externalisation",
-        "definition": "Un accord, sous quelque forme que ce soit, entre une entité financière et un prestataire de services en vertu duquel ce prestataire exécute un processus, un service ou une activité qui serait autrement entrepris par l'entité financière elle-même (lignes directrices de l'ABE sur l'externalisation)."
+        "definition": "Accord, de quelque forme que ce soit, conclu entre un établissement, un établissement de paiement ou un établissement de monnaie électronique et un prestataire de services, en vertu duquel ce prestataire de services prend en charge un processus ou exécute un service ou une activité qui autrement, serait exécuté par l’établissement, l’établissement de paiement ou l’établissement de monnaie électronique lui-même (EBA/GL/2019/02, par. 12)."
       },
-      "source": "EBA Guidelines on Outsourcing"
+      "source": "EBA/GL/2019/02, para. 12"
     },
     {
       "id": "financial-entity",
       "en": {
         "term": "financial entity",
         "aliases": ["financial entities"],
-        "definition": "An entity listed in Article 2(1) of DORA: credit institutions, payment institutions, investment firms, crypto-asset service providers, insurance undertakings and other entities subject to the regulation."
+        "definition": "Collective name for the entities listed in Art. 2(1), points (a) to (t), of DORA, such as credit institutions, payment institutions, electronic money institutions, investment firms, crypto-asset service providers, central counterparties, trading venues, insurance and reinsurance undertakings and credit rating agencies; ICT third-party service providers (point (u)) are not included in this name (summary of DORA, Art. 2(1) and (2))."
       },
       "fr": {
         "term": "entité financière",
         "aliases": ["entités financières"],
-        "definition": "Une entité énumérée à l'article 2, paragraphe 1, du règlement DORA : établissements de crédit, établissements de paiement, entreprises d'investissement, prestataires de services sur crypto-actifs, entreprises d'assurance et autres entités soumises au règlement."
+        "definition": "Désignation collective des entités énumérées à l’article 2, paragraphe 1, points a) à t), de DORA, telles que les établissements de crédit, les établissements de paiement, les établissements de monnaie électronique, les entreprises d’investissement, les prestataires de services sur crypto-actifs, les contreparties centrales, les plates-formes de négociation, les entreprises d’assurance et de réassurance et les agences de notation de crédit ; les prestataires tiers de services TIC (point u) n’entrent pas dans cette désignation (d’après DORA, art. 2, par. 1 et 2)."
       },
-      "source": "DORA Art. 2(1)"
+      "source": "DORA, Art. 2(1) and (2)"
     },
     {
       "id": "credit-institution",
       "en": {
         "term": "credit institution",
         "aliases": ["credit institutions"],
-        "definition": "An undertaking the business of which is to take deposits or other repayable funds from the public and to grant credits for its own account (CRR Art. 4(1)(1))."
+        "definition": "An undertaking the business of which consists of taking deposits or other repayable funds from the public and granting credits for its own account or, subject to asset thresholds of EUR 30 billion at the level of the undertaking or its group, of dealing on own account or underwriting or placing financial instruments on a firm commitment basis (summary of CRR, Art. 4(1)(1), as amended by Regulation (EU) 2019/2033)."
       },
       "fr": {
         "term": "établissement de crédit",
         "aliases": ["établissements de crédit"],
-        "definition": "Une entreprise dont l'activité consiste à recevoir du public des dépôts ou d'autres fonds remboursables et à octroyer des crédits pour son propre compte (CRR art. 4, par. 1, point 1)."
+        "definition": "Une entreprise dont l’activité consiste à recevoir du public des dépôts ou d’autres fonds remboursables et à octroyer des crédits pour son propre compte ou, sous réserve de seuils d’actifs de 30 milliards d’euros au niveau de l’entreprise ou de son groupe, à négocier pour compte propre ou à prendre ferme des instruments financiers ou à les placer avec engagement ferme (d’après CRR, art. 4, par. 1, point 1, tel que modifié par le règlement (UE) 2019/2033)."
       },
-      "source": "CRR Art. 4(1)(1)"
+      "source": "CRR, Art. 4(1)(1), as amended by Regulation (EU) 2019/2033"
     },
     {
       "id": "payment-institution",
       "en": {
         "term": "payment institution",
         "aliases": ["payment institutions"],
-        "definition": "A legal person that has been granted authorisation to provide and execute payment services throughout the Union (PSD2 Art. 4(4))."
+        "definition": "A legal person that has been granted authorisation in accordance with Article 11 to provide and execute payment services throughout the Union (PSD2, Art. 4(4))."
       },
       "fr": {
         "term": "établissement de paiement",
         "aliases": ["établissements de paiement"],
-        "definition": "Une personne morale qui a obtenu un agrément l'autorisant à fournir et à exécuter des services de paiement dans l'ensemble de l'Union (DSP2 art. 4, par. 4)."
+        "definition": "Une personne morale qui, conformément à l’article 11, a obtenu un agrément l’autorisant à fournir et à exécuter des services de paiement dans toute l’Union (DSP2, art. 4, point 4)."
       },
-      "source": "PSD2 Art. 4(4)"
+      "source": "PSD2, Art. 4(4)"
     },
     {
       "id": "ict-risk-management",
       "en": {
         "term": "ICT risk management framework",
         "aliases": ["ICT risk management"],
-        "definition": "The set of strategies, policies, procedures, ICT protocols and tools that a financial entity needs to duly and adequately manage ICT risk (DORA Art. 6)."
+        "definition": "The sound, comprehensive and well-documented framework, part of a financial entity’s overall risk management system, that enables it to address ICT risk quickly, efficiently and comprehensively; it includes at least the strategies, policies, procedures, ICT protocols and tools necessary to protect all information assets and ICT assets (summary of DORA, Art. 6(1) and (2))."
       },
       "fr": {
         "term": "cadre de gestion du risque lié aux TIC",
         "aliases": ["gestion du risque lié aux TIC"],
-        "definition": "L'ensemble des stratégies, politiques, procédures, protocoles et outils TIC dont une entité financière a besoin pour gérer dûment et adéquatement le risque lié aux TIC (DORA art. 6)."
+        "definition": "Le cadre solide, complet et bien documenté, faisant partie du système global de gestion des risques d’une entité financière, qui lui permet de parer au risque lié aux TIC de manière rapide, efficiente et exhaustive ; il englobe au moins les stratégies, politiques, procédures, protocoles et outils de TIC nécessaires pour protéger tous les actifs informationnels et les actifs de TIC (d’après DORA, art. 6, par. 1 et 2)."
       },
-      "source": "DORA Art. 6"
+      "source": "DORA, Art. 6(1) and (2)"
     },
     {
       "id": "register-of-information",
       "en": {
         "term": "register of information",
-        "definition": "A register, maintained by each financial entity, of all contractual arrangements on the use of ICT services provided by ICT third-party service providers (DORA Art. 28(3))."
+        "definition": "The register that financial entities maintain and update at entity level, and at sub-consolidated and consolidated levels, of all contractual arrangements on the use of ICT services provided by ICT third-party service providers, as part of their ICT risk management framework (summary of DORA, Art. 28(3))."
       },
       "fr": {
         "term": "registre d'informations",
-        "definition": "Un registre, tenu par chaque entité financière, de tous les accords contractuels relatifs à l'utilisation de services TIC fournis par des prestataires tiers de services TIC (DORA art. 28, par. 3)."
+        "definition": "Le registre que les entités financières tiennent et mettent à jour, au niveau de l’entité et aux niveaux sous-consolidé et consolidé, de tous les accords contractuels portant sur l’utilisation de services TIC fournis par des prestataires tiers de services TIC, au titre de leur cadre de gestion du risque lié aux TIC (d’après DORA, art. 28, par. 3)."
       },
-      "source": "DORA Art. 28(3)"
+      "source": "DORA, Art. 28(3)"
     },
     {
       "id": "lead-overseer",
       "en": {
         "term": "Lead Overseer",
-        "definition": "The European Supervisory Authority designated to conduct the oversight of a critical ICT third-party service provider (DORA Art. 31(1)(b))."
+        "definition": "The European Supervisory Authority appointed in accordance with Article 31(1), point (b) of this Regulation (DORA, Art. 3(61))."
       },
       "fr": {
         "term": "superviseur principal",
-        "definition": "L'autorité européenne de surveillance désignée pour mener la surveillance d'un prestataire tiers critique de services TIC (DORA art. 31, par. 1, point b)."
+        "definition": "L’autorité européenne de surveillance désignée conformément à l’article 31, paragraphe 1, point b), du présent règlement (DORA, art. 3, point 61)."
       },
-      "source": "DORA Art. 31(1)(b)"
+      "source": "DORA, Art. 3(61)"
     },
     {
       "id": "proportionality",
       "en": {
         "term": "proportionality",
         "aliases": ["principle of proportionality"],
-        "definition": "The principle that obligations are applied in a manner proportionate to the size, overall risk profile and the nature, scale and complexity of the entity's services, activities and operations (DORA Art. 4)."
+        "definition": "The principle under which financial entities implement the rules on ICT risk management (Chapter II) taking into account their size and overall risk profile, and the nature, scale and complexity of their services, activities and operations; Chapters III, IV and V, Section I, are applied in the same proportionate way where their rules so provide (summary of DORA, Art. 4)."
       },
       "fr": {
         "term": "proportionnalité",
         "aliases": ["principe de proportionnalité"],
-        "definition": "Le principe selon lequel les obligations sont appliquées de manière proportionnée à la taille, au profil de risque global et à la nature, à l'échelle et à la complexité des services, activités et opérations de l'entité (DORA art. 4)."
+        "definition": "Le principe selon lequel les entités financières mettent en œuvre les règles sur la gestion du risque lié aux TIC (chapitre II) en tenant compte de leur taille et de leur profil de risque global ainsi que de la nature, de l’ampleur et de la complexité de leurs services, activités et opérations ; les chapitres III et IV et le chapitre V, section I, s’appliquent de la même manière proportionnée lorsque leurs règles le prévoient (d’après DORA, art. 4)."
       },
-      "source": "DORA Art. 4"
+      "source": "DORA, Art. 4"
     },
     {
       "id": "business-continuity",
       "en": {
         "term": "business continuity",
         "aliases": ["business continuity plan", "BCP", "ICT business continuity"],
-        "definition": "The capability to continue delivery of products or services at acceptable predefined levels following a disruptive incident, including the policies, plans and procedures for ensuring this capability."
+        "definition": "General term for the capability to continue delivering products or services at acceptable predefined levels following a disruptive incident; under DORA, financial entities put in place a comprehensive ICT business continuity policy as part of their ICT risk management framework (see DORA, Art. 11)."
       },
       "fr": {
         "term": "continuité des activités",
         "aliases": ["plan de continuité des activités", "PCA", "continuité des activités TIC"],
-        "definition": "La capacité de poursuivre la fourniture de produits ou de services à des niveaux prédéfinis acceptables à la suite d'un incident perturbateur, y compris les politiques, plans et procédures pour garantir cette capacité."
+        "definition": "Terme général désignant la capacité à poursuivre la fourniture de produits ou de services à des niveaux prédéfinis acceptables à la suite d’un incident perturbateur ; dans DORA, les entités financières se dotent d’une politique de continuité des activités de TIC complète, intégrée à leur cadre de gestion du risque lié aux TIC (voir DORA, art. 11)."
       },
-      "source": "DORA Art. 11"
+      "source": "DORA, Art. 11"
     },
     {
       "id": "sub-outsourcing",
       "en": {
         "term": "sub-outsourcing",
         "aliases": ["subcontracting", "ICT sub-outsourcing"],
-        "definition": "A situation in which an ICT third-party service provider delegates to another ICT third-party service provider the performance of an ICT service or a material part thereof that it provides to a financial entity (DORA Art. 29(2))."
+        "definition": "A situation where the service provider under an outsourcing arrangement further transfers an outsourced function to another service provider (EBA/GL/2019/02, para. 12)."
       },
       "fr": {
-        "term": "sous-traitance en chaîne",
-        "aliases": ["sous-externalisation", "sous-traitance TIC"],
-        "definition": "Situation dans laquelle un prestataire tiers de services TIC délègue à un autre prestataire tiers de services TIC l'exécution d'un service TIC ou d'une partie substantielle de celui-ci qu'il fournit à une entité financière (DORA art. 29, par. 2)."
+        "term": "sous-externalisation",
+        "aliases": ["sous-traitance en chaîne", "externalisation en chaîne", "sous-traitance TIC"],
+        "definition": "Situation dans laquelle le prestataire de services relevant d’un accord d’externalisation transfère lui-même à un autre fournisseur de services une fonction externalisée (EBA/GL/2019/02, par. 12)."
       },
-      "source": "DORA Art. 29(2)"
+      "source": "EBA/GL/2019/02, para. 12"
     },
     {
       "id": "exit-strategy",
       "en": {
         "term": "exit strategy",
         "aliases": ["exit plan"],
-        "definition": "A documented plan for orderly termination of an ICT service arrangement without disrupting the financial entity's business activities, limiting compliance, or prejudicing the continuity and quality of services provided to clients (DORA Art. 28(8))."
+        "definition": "The strategy that financial entities put in place for ICT services supporting critical or important functions, so that they can exit contractual arrangements without disruption to their business activities, without limiting compliance with regulatory requirements and without detriment to the continuity and quality of services provided to clients; exit plans are comprehensive, documented, sufficiently tested and reviewed periodically (summary of DORA, Art. 28(8))."
       },
       "fr": {
         "term": "stratégie de sortie",
         "aliases": ["plan de sortie"],
-        "definition": "Un plan documenté pour la résiliation ordonnée d'un accord de services TIC sans perturber les activités de l'entité financière, limiter la conformité ou porter atteinte à la continuité et à la qualité des services fournis aux clients (DORA art. 28, par. 8)."
+        "definition": "La stratégie que les entités financières mettent en place pour les services TIC qui soutiennent des fonctions critiques ou importantes, afin de pouvoir se retirer des accords contractuels sans perturber leurs activités, sans restreindre le respect des exigences réglementaires et sans porter atteinte à la continuité et à la qualité des services fournis aux clients ; les plans de sortie sont complets, documentés, soumis à des tests suffisants et réexaminés périodiquement (d’après DORA, art. 28, par. 8)."
       },
-      "source": "DORA Art. 28(8)"
+      "source": "DORA, Art. 28(8)"
     },
     {
       "id": "operational-risk",
       "en": {
         "term": "operational risk",
-        "definition": "The risk of loss resulting from inadequate or failed internal processes, people and systems or from external events (Basel Committee on Banking Supervision)."
+        "definition": "The risk of loss resulting from inadequate or failed internal processes, people and systems or from external events, including, but not limited to, legal risk, model risk or information and communication technology (ICT) risk, but excluding strategic and reputational risk (CRR, Art. 4(1)(52), as amended by Regulation (EU) 2024/1623)."
       },
       "fr": {
         "term": "risque opérationnel",
-        "definition": "Le risque de perte résultant de processus internes inadéquats ou défaillants, de personnes et de systèmes ou d'événements extérieurs (Comité de Bâle sur le contrôle bancaire)."
+        "definition": "Le risque de perte découlant d’une inadéquation ou d’une défaillance des processus, du personnel et des systèmes internes ou d’événements extérieurs, y compris, mais sans s’y limiter, le risque juridique, le risque de modèle ou le risque lié aux technologies de l’information et de la communication (TIC), à l’exclusion toutefois du risque stratégique et pour la réputation (CRR, art. 4, par. 1, point 52, tel que modifié par le règlement (UE) 2024/1623)."
       },
-      "source": "Basel II"
+      "source": "CRR, Art. 4(1)(52), as amended by Regulation (EU) 2024/1623"
     },
     {
       "id": "supervisory-authority",
       "en": {
         "term": "supervisory authority",
         "aliases": ["supervisory authorities", "SA"],
-        "definition": "An independent public authority established by a Member State pursuant to Article 51 of the GDPR to monitor the application of the Regulation (GDPR Art. 4(21))."
+        "definition": "An independent public authority which is established by a Member State pursuant to Article 51 (GDPR, Art. 4(21))."
       },
       "fr": {
         "term": "autorité de contrôle",
         "aliases": ["autorités de contrôle"],
-        "definition": "Une autorité publique indépendante établie par un État membre conformément à l'article 51 du RGPD pour surveiller l'application du règlement (RGPD art. 4, par. 21)."
+        "definition": "Une autorité publique indépendante qui est instituée par un État membre en vertu de l'article 51 (RGPD, art. 4, point 21)."
       },
-      "source": "GDPR Art. 4(21)"
+      "source": "GDPR, Art. 4(21)"
     },
     {
       "id": "gdpr-consent",
       "en": {
         "term": "consent",
-        "definition": "Any freely given, specific, informed and unambiguous indication of the data subject's wishes by which they, by a statement or by a clear affirmative action, signify agreement to the processing of personal data relating to them (GDPR Art. 4(11))."
+        "definition": "Any freely given, specific, informed and unambiguous indication of the data subject's wishes by which he or she, by a statement or by a clear affirmative action, signifies agreement to the processing of personal data relating to him or her (GDPR, Art. 4(11))."
       },
       "fr": {
         "term": "consentement",
-        "definition": "Toute manifestation de volonté, libre, spécifique, éclairée et univoque par laquelle la personne concernée accepte, par une déclaration ou par un acte positif clair, que des données à caractère personnel la concernant fassent l'objet d'un traitement (RGPD art. 4, par. 11)."
+        "definition": "Toute manifestation de volonté, libre, spécifique, éclairée et univoque par laquelle la personne concernée accepte, par une déclaration ou par un acte positif clair, que des données à caractère personnel la concernant fassent l'objet d'un traitement (RGPD, art. 4, point 11)."
       },
-      "source": "GDPR Art. 4(11)"
+      "source": "GDPR, Art. 4(11)"
     },
     {
       "id": "personal-data-breach",
       "en": {
         "term": "personal data breach",
         "aliases": ["data breach"],
-        "definition": "A breach of security leading to the accidental or unlawful destruction, loss, alteration, unauthorised disclosure of, or access to, personal data transmitted, stored or otherwise processed (GDPR Art. 4(12))."
+        "definition": "A breach of security leading to the accidental or unlawful destruction, loss, alteration, unauthorised disclosure of, or access to, personal data transmitted, stored or otherwise processed (GDPR, Art. 4(12))."
       },
       "fr": {
         "term": "violation de données à caractère personnel",
         "aliases": ["violation de données"],
-        "definition": "Une violation de la sécurité entraînant, de manière accidentelle ou illicite, la destruction, la perte, l'altération, la divulgation non autorisée de données à caractère personnel transmises, conservées ou traitées d'une autre manière, ou l'accès non autorisé à de telles données (RGPD art. 4, par. 12)."
+        "definition": "Une violation de la sécurité entraînant, de manière accidentelle ou illicite, la destruction, la perte, l'altération, la divulgation non autorisée de données à caractère personnel transmises, conservées ou traitées d'une autre manière, ou l'accès non autorisé à de telles données (RGPD, art. 4, point 12)."
       },
-      "source": "GDPR Art. 4(12)"
+      "source": "GDPR, Art. 4(12)"
     },
     {
       "id": "aml",
       "en": {
         "term": "anti-money laundering",
         "aliases": ["AML", "AML/CFT"],
-        "definition": "The set of laws, regulations and procedures intended to prevent criminals from disguising illegally obtained funds as legitimate income."
+        "definition": "General term for the rules and procedures intended to prevent the use of the financial system for money laundering and terrorist financing; money laundering covers, among others, the conversion, transfer, concealment or use of property knowing that it is derived from criminal activity (see Directive (EU) 2015/849, Art. 1)."
       },
       "fr": {
         "term": "lutte contre le blanchiment de capitaux",
         "aliases": ["LBC", "LBC/FT", "LAB"],
-        "definition": "L'ensemble des lois, réglementations et procédures destinées à empêcher les criminels de présenter des fonds obtenus illégalement comme des revenus légitimes."
+        "definition": "Terme général désignant les règles et procédures destinées à prévenir l’utilisation du système financier aux fins du blanchiment de capitaux et du financement du terrorisme ; le blanchiment de capitaux couvre notamment la conversion, le transfert, la dissimulation ou l’utilisation de biens dont on sait qu’ils proviennent d’une activité criminelle (voir directive (UE) 2015/849, art. 1er)."
       },
-      "source": "Directive (EU) 2015/849"
+      "source": "Directive (EU) 2015/849, Art. 1"
     },
     {
       "id": "esas",
       "en": {
         "term": "European Supervisory Authorities",
         "aliases": ["ESAs"],
-        "definition": "The EBA, ESMA and EIOPA, collectively responsible for ensuring the consistent and coherent functioning of the European system of financial supervision."
+        "definition": "The three European Supervisory Authorities: the European Banking Authority (EBA), the European Insurance and Occupational Pensions Authority (EIOPA) and the European Securities and Markets Authority (ESMA); with the European Systemic Risk Board, their Joint Committee and the national supervisory authorities, they form the European System of Financial Supervision (summary of Regulations (EU) No 1093/2010, 1094/2010 and 1095/2010, Art. 2(2))."
       },
       "fr": {
         "term": "autorités européennes de surveillance",
         "aliases": ["AES"],
-        "definition": "L'ABE, l'AEMF et l'AEAPP, collectivement responsables du fonctionnement cohérent du système européen de surveillance financière."
+        "definition": "Les trois autorités européennes de surveillance : l’Autorité bancaire européenne (ABE), l’Autorité européenne des assurances et des pensions professionnelles (AEAPP) et l’Autorité européenne des marchés financiers (AEMF) ; avec le Comité européen du risque systémique, leur comité mixte et les autorités nationales de surveillance, elles forment le système européen de surveillance financière (d’après les règlements (UE) n° 1093/2010, 1094/2010 et 1095/2010, art. 2, par. 2)."
       },
-      "source": "DORA Art. 1"
+      "source": "Regulations (EU) No 1093/2010, 1094/2010 and 1095/2010, Art. 2(2)"
     },
     {
       "id": "cloud-computing",
       "en": {
-        "term": "cloud computing",
-        "aliases": ["cloud services", "cloud"],
-        "definition": "ICT services provided using cloud computing, which is a model for enabling ubiquitous, convenient, on-demand network access to a shared pool of configurable computing resources that can be rapidly provisioned and released with minimal management effort."
+        "term": "cloud services",
+        "aliases": ["cloud computing", "cloud"],
+        "definition": "Services provided using cloud computing, that is, a model for enabling ubiquitous, convenient, on-demand network access to a shared pool of configurable computing resources (e.g. networks, servers, storage, applications and services) that can be rapidly provisioned and released with minimal management effort or service provider interaction (EBA/GL/2019/02, para. 12)."
       },
       "fr": {
-        "term": "informatique en nuage",
-        "aliases": ["services en nuage", "cloud"],
-        "definition": "Services TIC fournis au moyen de l'informatique en nuage, qui est un modèle permettant un accès réseau omniprésent, commode et à la demande à un ensemble partagé de ressources informatiques configurables."
+        "term": "services en nuage",
+        "aliases": ["informatique en nuage", "cloud"],
+        "definition": "Services fournis au moyen de l’informatique en nuage, à savoir un modèle permettant d’accéder partout, aisément et à la demande, par le réseau, à des ressources informatiques configurables mutualisées (réseaux, serveurs, stockage, applications et services par exemple) qui peuvent être rapidement mobilisées et libérées avec un minimum d’effort ou d’intervention d’un prestataire de services (EBA/GL/2019/02, par. 12)."
       },
-      "source": "EBA Guidelines on outsourcing"
+      "source": "EBA/GL/2019/02, para. 12"
     },
     {
       "id": "critical-important-function",
       "en": {
         "term": "critical or important function",
         "aliases": ["critical function", "important function", "critical or important functions"],
-        "definition": "A function whose disruption would materially impair the financial performance of a financial entity, or the soundness or continuity of its services and activities, or whose discontinued, defective or failed performance would materially impair the continuing compliance of a financial entity with its authorisation conditions and obligations (DORA Art. 3(22))."
+        "definition": "A function, the disruption of which would materially impair the financial performance of a financial entity, or the soundness or continuity of its services and activities, or the discontinued, defective or failed performance of that function would materially impair the continuing compliance of a financial entity with the conditions and obligations of its authorisation, or with its other obligations under applicable financial services law (DORA, Art. 3(22))."
       },
       "fr": {
         "term": "fonction critique ou importante",
         "aliases": ["fonction critique", "fonction importante", "fonctions critiques ou importantes"],
-        "definition": "Une fonction dont la perturbation compromettrait sensiblement les performances financières d'une entité financière, ou la solidité ou la continuité de ses services et activités, ou dont l'exécution arrêtée, défectueuse ou défaillante compromettrait sensiblement le respect continu par une entité financière de ses conditions d'agrément et de ses obligations (DORA art. 3, par. 22)."
+        "definition": "Une fonction dont la perturbation est susceptible de nuire sérieusement à la performance financière d’une entité financière, ou à la solidité ou à la continuité de ses services et activités, ou une interruption, une anomalie ou une défaillance de l’exécution de cette fonction est susceptible de nuire sérieusement à la capacité d’une entité financière de respecter en permanence les conditions et obligations de son agrément, ou ses autres obligations découlant des dispositions applicables du droit relatif aux services financiers (DORA, art. 3, point 22)."
       },
-      "source": "DORA Art. 3(22)"
+      "source": "DORA, Art. 3(22)"
     },
     {
       "id": "digital-operational-resilience-testing",
       "en": {
         "term": "digital operational resilience testing",
         "aliases": ["DORA testing"],
-        "definition": "The range of tests that financial entities are required to establish, maintain and review, including vulnerability assessments and scans, open-source analyses, network security assessments, gap analyses, physical security reviews, questionnaires and scanning software solutions, source code reviews, scenario-based tests, compatibility testing, performance testing, end-to-end testing and penetration testing (DORA Art. 24-25)."
+        "definition": "The testing programme that financial entities, other than microenterprises, establish, maintain and review as part of their ICT risk management framework; it provides for appropriate tests, such as vulnerability assessments and scans, open source analyses, network security assessments, gap analyses, physical security reviews, questionnaires and scanning software solutions, source code reviews where feasible, scenario-based tests, compatibility testing, performance testing, end-to-end testing and penetration testing (summary of DORA, Art. 24(1) and 25(1))."
       },
       "fr": {
         "term": "tests de résilience opérationnelle numérique",
         "aliases": ["tests DORA"],
-        "definition": "L'ensemble des tests que les entités financières sont tenues d'établir, de maintenir et de réexaminer, y compris les évaluations et analyses de vulnérabilité, les analyses de code source ouvert, les évaluations de la sécurité des réseaux, les analyses des lacunes, les tests de pénétration (DORA art. 24-25)."
+        "definition": "Le programme de tests que les entités financières, autres que les microentreprises, établissent, maintiennent et réexaminent dans le cadre de leur gestion du risque lié aux TIC ; il prévoit l’exécution de tests appropriés, tels que des évaluations et des analyses de vulnérabilité, des analyses de sources ouvertes, des évaluations de la sécurité des réseaux, des analyses des écarts, des examens de la sécurité physique, des questionnaires et des solutions logicielles de balayage, des examens du code source lorsque cela est possible, des tests fondés sur des scénarios, des tests de compatibilité, des tests de performance, des tests de bout en bout et des tests de pénétration (d’après DORA, art. 24, par. 1, et art. 25, par. 1)."
       },
-      "source": "DORA Art. 24-25"
+      "source": "DORA, Art. 24(1) and 25(1)"
     },
     {
       "id": "bcbs239",
       "en": {
         "term": "BCBS 239",
         "aliases": ["Principles for effective risk data aggregation and risk reporting"],
-        "definition": "Basel Committee on Banking Supervision standard setting fourteen principles for effective risk data aggregation and risk reporting capabilities, applicable to global systemically important banks (G-SIBs) and recommended for domestic systemically important banks (D-SIBs)."
+        "definition": "Basel Committee on Banking Supervision standard setting fourteen principles for effective risk data aggregation and risk reporting, addressed first to global systemically important banks (G-SIBs) and recommended for domestic systemically important banks (D-SIBs) (see BCBS 239, January 2013)."
       },
       "fr": {
         "term": "BCBS 239",
         "aliases": ["Principes aux fins de l'agrégation des données sur les risques et de la notification des risques"],
-        "definition": "Norme du Comité de Bâle sur le contrôle bancaire établissant quatorze principes pour une agrégation efficace des données sur les risques et des capacités de notification des risques, applicable aux banques d'importance systémique mondiale (EBISm) et recommandée pour les banques d'importance systémique nationale (EBISn)."
+        "definition": "Norme du Comité de Bâle sur le contrôle bancaire établissant quatorze principes pour une agrégation efficace des données sur les risques et la notification des risques, destinée d’abord aux banques d’importance systémique mondiale (EBISm) et recommandée pour les banques d’importance systémique nationale (EBISn) (voir BCBS 239, janvier 2013)."
       },
-      "source": "BCBS 239 (January 2013)"
+      "source": "BCBS 239, January 2013"
     },
     {
       "id": "management-body",
       "en": {
         "term": "management body",
-        "definition": "The body or bodies of a financial entity, appointed in accordance with national law, which are empowered to set the entity's strategy, objectives and overall direction, and which oversee and monitor management decision-making (DORA Art. 3(30))."
+        "definition": "The body or bodies of a financial entity that are empowered to set its strategy, objectives and overall direction and that oversee and monitor management decision-making, as defined in the sectoral acts to which DORA refers (such as MiFID II, Art. 4(1)(36), and Directive 2013/36/EU, Art. 3(1)(7)), or the equivalent persons who effectively run the entity or have key functions (summary of DORA, Art. 3(30))."
       },
       "fr": {
         "term": "organe de direction",
-        "definition": "Le ou les organes d'une entité financière, désignés conformément au droit national, qui sont habilités à définir la stratégie, les objectifs et l'orientation générale de l'entité, et qui supervisent et contrôlent les décisions de gestion (DORA art. 3, par. 30)."
+        "definition": "Le ou les organes d’une entité financière habilités à définir sa stratégie, ses objectifs et son orientation générale et qui assurent la surveillance et le suivi des décisions prises en matière de gestion, au sens des actes sectoriels auxquels DORA renvoie (tels que MiFID II, art. 4, par. 1, point 36, et la directive 2013/36/UE, art. 3, par. 1, point 7), ou les personnes assimilées qui dirigent effectivement l’entité ou qui exercent des fonctions clés (d’après DORA, art. 3, point 30)."
       },
-      "source": "DORA Art. 3(30)"
+      "source": "DORA, Art. 3(30)"
     },
     {
       "id": "information-sharing",
       "en": {
         "term": "information sharing",
         "aliases": ["information sharing arrangements"],
-        "definition": "Voluntary arrangements for the exchange of cyber threat intelligence and information among financial entities, including indicators of compromise, tactics, techniques and procedures, cybersecurity alerts and configuration tools, to the extent that such sharing enhances digital operational resilience (DORA Art. 45)."
+        "definition": "Arrangements under which financial entities may exchange amongst themselves cyber threat information and intelligence, including indicators of compromise, tactics, techniques and procedures, cyber security alerts and configuration tools, where the sharing aims to enhance digital operational resilience, takes place within trusted communities of financial entities and protects the potentially sensitive nature of the information shared (summary of DORA, Art. 45(1))."
       },
       "fr": {
         "term": "partage d'informations",
         "aliases": ["accords de partage d'informations"],
-        "definition": "Accords volontaires d'échange de renseignements sur les cybermenaces et d'informations entre entités financières, y compris les indicateurs de compromission, les tactiques, techniques et procédures, les alertes de cybersécurité et les outils de configuration, dans la mesure où ce partage renforce la résilience opérationnelle numérique (DORA art. 45)."
+        "definition": "Dispositifs par lesquels les entités financières peuvent échanger entre elles des informations et des renseignements sur les cybermenaces, notamment des indicateurs de compromis, des tactiques, des techniques et des procédures, des alertes de cybersécurité et des outils de configuration, lorsque ce partage vise à améliorer la résilience opérationnelle numérique, se déroule au sein de communautés d’entités financières de confiance et protège la nature potentiellement sensible des informations partagées (d’après DORA, art. 45, par. 1)."
       },
-      "source": "DORA Art. 45"
+      "source": "DORA, Art. 45(1)"
     },
     {
       "id": "dora",
@@ -807,7 +805,7 @@
       "fr": {
         "term": "DORA",
         "aliases": ["règlement sur la résilience opérationnelle numérique"],
-        "definition": "Règlement (UE) 2022/2554 sur la résilience opérationnelle numérique du secteur financier, établissant des exigences uniformes relatives à la sécurité des réseaux et des systèmes d'information des entités financières."
+        "definition": "Règlement (UE) 2022/2554 sur la résilience opérationnelle numérique du secteur financier, établissant des exigences uniformes relatives à la sécurité des réseaux et des systèmes d’information des entités financières."
       },
       "source": "Regulation (EU) 2022/2554"
     },
@@ -816,12 +814,12 @@
       "en": {
         "term": "NIS 2",
         "aliases": ["NIS 2 Directive", "NIS2"],
-        "definition": "Directive (EU) 2022/2555 on measures for a high common level of cybersecurity across the Union, replacing Directive (EU) 2016/1148."
+        "definition": "Directive (EU) 2022/2555 on measures for a high common level of cybersecurity across the Union, repealing Directive (EU) 2016/1148."
       },
       "fr": {
         "term": "NIS 2",
-        "aliases": ["directive NIS 2", "NIS2"],
-        "definition": "Directive (UE) 2022/2555 relative à des mesures destinées à assurer un niveau élevé commun de cybersécurité dans l'ensemble de l'Union, remplaçant la directive (UE) 2016/1148."
+        "aliases": ["directive NIS 2", "NIS2", "directive SRI 2"],
+        "definition": "Directive (UE) 2022/2555 concernant des mesures destinées à assurer un niveau élevé commun de cybersécurité dans l’ensemble de l’Union, abrogeant la directive (UE) 2016/1148."
       },
       "source": "Directive (EU) 2022/2555"
     },
@@ -835,7 +833,7 @@
       "fr": {
         "term": "RGPD",
         "aliases": ["règlement général sur la protection des données"],
-        "definition": "Règlement (UE) 2016/679 relatif à la protection des personnes physiques à l'égard du traitement des données à caractère personnel et à la libre circulation de ces données."
+        "definition": "Règlement (UE) 2016/679 relatif à la protection des personnes physiques à l’égard du traitement des données à caractère personnel et à la libre circulation de ces données."
       },
       "source": "Regulation (EU) 2016/679"
     },
@@ -849,7 +847,7 @@
       "fr": {
         "term": "MiFID II",
         "aliases": ["directive sur les marchés d'instruments financiers"],
-        "definition": "Directive 2014/65/UE concernant les marchés d'instruments financiers, établissant le cadre réglementaire pour les entreprises d'investissement, les plates-formes de négociation et les services de communication de données dans l'UE."
+        "definition": "Directive 2014/65/UE concernant les marchés d’instruments financiers, établissant le cadre réglementaire pour les entreprises d’investissement, les plates-formes de négociation et les services de communication de données dans l’UE."
       },
       "source": "Directive 2014/65/EU"
     },
@@ -863,7 +861,7 @@
       "fr": {
         "term": "CRR",
         "aliases": ["règlement sur les exigences de fonds propres"],
-        "definition": "Règlement (UE) n° 575/2013 concernant les exigences prudentielles applicables aux établissements de crédit, fixant les règles relatives aux fonds propres, aux grands risques, à la liquidité, au levier et à la publication d'informations."
+        "definition": "Règlement (UE) n° 575/2013 concernant les exigences prudentielles applicables aux établissements de crédit, fixant les règles relatives aux fonds propres, aux grands risques, à la liquidité, au levier et à la publication d’informations."
       },
       "source": "Regulation (EU) No 575/2013"
     },
@@ -877,7 +875,7 @@
       "fr": {
         "term": "DSP2",
         "aliases": ["directive sur les services de paiement"],
-        "definition": "Directive (UE) 2015/2366 concernant les services de paiement dans le marché intérieur, établissant le cadre juridique des services de paiement et des prestataires de services de paiement dans l'UE."
+        "definition": "Directive (UE) 2015/2366 concernant les services de paiement dans le marché intérieur, établissant le cadre juridique des services de paiement et des prestataires de services de paiement dans l’UE."
       },
       "source": "Directive (EU) 2015/2366"
     },
@@ -885,27 +883,28 @@
       "id": "oversight-framework",
       "en": {
         "term": "oversight framework",
-        "definition": "The framework established by DORA for the oversight of critical ICT third-party service providers by the European Supervisory Authorities (DORA Chapter V, Section II)."
+        "definition": "The framework under which the European Supervisory Authorities designate the ICT third-party service providers that are critical for financial entities and appoint a Lead Overseer for each of them, which assesses their ICT risk management and has powers to request information, conduct general investigations and inspections and issue recommendations (summary of DORA, Art. 31 to 44)."
       },
       "fr": {
-        "term": "cadre de surveillance",
-        "definition": "Le cadre établi par DORA pour la surveillance des prestataires tiers critiques de services TIC par les autorités européennes de surveillance (DORA chapitre V, section II)."
+        "term": "cadre de supervision",
+        "definition": "Le cadre dans lequel les autorités européennes de surveillance désignent les prestataires tiers de services TIC critiques pour les entités financières et désignent pour chacun d’eux un superviseur principal, qui évalue leur gestion du risque lié aux TIC et dispose de pouvoirs pour demander des informations, mener des enquêtes et des inspections générales et formuler des recommandations (d’après DORA, art. 31 à 44).",
+        "aliases": ["cadre de surveillance"]
       },
-      "source": "DORA Chapter V, Section II"
+      "source": "DORA, Art. 31 to 44"
     },
     {
       "id": "ict-security",
       "en": {
-        "term": "ICT security",
-        "aliases": ["network and information system security"],
-        "definition": "The ability of network and information systems to resist, at a given level of confidence, any action that compromises the availability, authenticity, integrity or confidentiality of stored or transmitted or processed data or the related services offered by, or accessible via, those network and information systems (NIS 2 Art. 6(2))."
+        "term": "security of network and information systems",
+        "aliases": ["network and information system security", "ICT security"],
+        "definition": "The ability of network and information systems to resist, at a given level of confidence, any event that may compromise the availability, authenticity, integrity or confidentiality of stored, transmitted or processed data or of the services offered by, or accessible via, those network and information systems (NIS 2, Art. 6(2); DORA, Art. 3(4))."
       },
       "fr": {
-        "term": "sécurité des TIC",
-        "aliases": ["sécurité des réseaux et des systèmes d'information"],
-        "definition": "La capacité des réseaux et des systèmes d'information de résister, à un niveau de confiance donné, à toute action compromettant la disponibilité, l'authenticité, l'intégrité ou la confidentialité des données stockées, transmises ou traitées (NIS 2 art. 6, par. 2)."
+        "term": "sécurité des réseaux et des systèmes d'information",
+        "aliases": ["sécurité des TIC"],
+        "definition": "La capacité des réseaux et des systèmes d’information de résister, à un niveau de confiance donné, à tout événement susceptible de compromettre la disponibilité, l’authenticité, l’intégrité ou la confidentialité de données stockées, transmises ou faisant l’objet d’un traitement, ou des services que ces réseaux et systèmes d’information offrent ou rendent accessibles (NIS 2, art. 6, point 2 ; DORA, art. 3, point 4)."
       },
-      "source": "NIS 2 Art. 6(2)"
+      "source": "NIS 2, Art. 6(2); DORA, Art. 3(4)"
     }
   ]
 }

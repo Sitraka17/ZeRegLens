@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PERF_TEST, describeMeasurement, expectWithin, measure } from '../helpers/perf';
 import {
   EURLEX_SHORT_TITLES,
   baseCelex,
@@ -1142,6 +1143,20 @@ describe('pages that are not a legal text', () => {
     expect(doc.attachments).toEqual([]);
   });
 
+  it('keeps no short title and no consolidated notice on the error page of a consolidated CELEX', () => {
+    const error =
+      '<html lang="en"><head><title>EUR-Lex - 02022R2554-20221227 - EN</title></head><body>' +
+      '<div id="docHtml"><div class="alert alert-warning">The requested document does not exist.</div></div>' +
+      '</body></html>';
+    const doc = eurlexAdapter.parseDocument(parseHtml(error), {
+      url: 'https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02022R2554-20221227',
+    });
+    expect(doc).toMatchObject({ pageKind: 'unknown', title: '', notices: [] });
+    expect(doc.shortTitle).toBeUndefined();
+    expect(doc.consolidated).toBeUndefined();
+    expect(doc.articles).toEqual([]);
+  });
+
   it('reports a PDF as such', () => {
     const doc = eurlexAdapter.parseDocument(parseHtml('<html><body><embed type="application/pdf"></body></html>'), {
       url: 'https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32022R2554',
@@ -1226,19 +1241,21 @@ describe('pages that are not a legal text', () => {
 });
 
 describe('performance', () => {
-  it('parses the largest fixture (1 MB) well under 500 ms', () => {
-    const { dom } = load(MIFID2);
-    const timings: number[] = [];
-    for (let run = 0; run < 3; run++) {
-      const start = performance.now();
-      const doc = eurlexAdapter.parseDocument(dom, { url: fixtureUrl(MIFID2), sink: new Map() });
-      timings.push(performance.now() - start);
-      expect(doc.articles).toHaveLength(93);
-    }
-    const best = Math.min(...timings);
-    console.info(
-      `eurlex: ${MIFID2} parsed in ${best.toFixed(0)} ms (runs: ${timings.map((ms) => ms.toFixed(0)).join(', ')})`,
+  // About five times the serial median on a developer machine (see tests/helpers/perf.ts).
+  const LARGEST_BUDGET_MS = 500;
+
+  it(`parses the largest fixture (1 MB) in under ${LARGEST_BUDGET_MS} ms`, PERF_TEST, () => {
+    // A fresh DOM for every run (not the cached one from load()): happy-dom caches queries.
+    const html = readFileSync(resolve(FIXTURES, MIFID2), 'utf8');
+    const url = fixtureUrl(MIFID2);
+    const timing = measure(
+      3,
+      () => parseHtml(html),
+      (dom) => {
+        expect(eurlexAdapter.parseDocument(dom, { url, sink: new Map() }).articles).toHaveLength(93);
+      },
     );
-    expect(best).toBeLessThan(500);
+    console.info(describeMeasurement(`eurlex: ${MIFID2}`, timing));
+    expectWithin(timing.median, LARGEST_BUDGET_MS, MIFID2);
   });
 });

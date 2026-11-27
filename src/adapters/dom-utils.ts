@@ -54,6 +54,32 @@ const SKIPPED_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG', 
 /** A line holding nothing but a list label: "(a)", "a)", "1.", "(iv)", a dash or a bullet. */
 const LABEL_ONLY = /^(?:\(?[0-9a-zA-Z]{1,4}\)|[0-9]{1,3}\.|[\u2013\u2014\u2022\u00b7-])$/;
 
+/** Ordinal sign that replaces the superscript "o" of the French "numéro" (see `isNumeroSuperscript`). */
+export const NUMERO_SIGN = '\u00ba';
+
+/**
+ * French "numéro": EUR-Lex writes n<span class="oj-super">o</span>, in its consolidated texts
+ * N <span class="superscript">o</span> (with a space), other sites n<sup>o</sup>. Flattened, it would read
+ * "no" or "N o" (a typo to a French reader); the ordinal sign keeps it "nº", which the reference
+ * patterns of src/core/refs.ts accept (n[o°º]). `before` is the text that precedes the element.
+ */
+export function isNumeroSuperscript(element: Element, before: string | undefined): boolean {
+  return (
+    (element.tagName.toUpperCase() === 'SUP' ||
+      element.classList.contains('oj-super') ||
+      element.classList.contains('superscript')) &&
+    element.textContent === 'o' &&
+    /(?:^|\P{L})n\s*$/iu.test(before ?? '')
+  );
+}
+
+/** Appends the ordinal sign of a "numéro" to `parts`, without the space that may precede it. */
+export function pushNumeroSign(parts: string[]): void {
+  const last = parts.length - 1;
+  if (last >= 0) parts[last] = (parts[last] ?? '').replace(/\s+$/u, '');
+  parts.push(NUMERO_SIGN);
+}
+
 export interface TextOptions {
   /** Descendants matching this selector are left out (footnote calls, amendment markers, navigation...). */
   exclude?: string;
@@ -76,6 +102,10 @@ export function blockText(root: Element, options: TextOptions = {}): string {
     const tag = element.tagName.toUpperCase();
     if (SKIPPED_TAGS.has(tag)) return;
     if (options.exclude && element !== root && element.matches(options.exclude)) return;
+    if (isNumeroSuperscript(element, parts[parts.length - 1])) {
+      pushNumeroSign(parts);
+      return;
+    }
     const isBlock = BLOCK_TAGS.has(tag);
     if (isBlock) parts.push('\n');
     else if (tag === 'TD' || tag === 'TH') parts.push(' ');

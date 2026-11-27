@@ -8,9 +8,11 @@
  * - Full terms are case insensitive: "personal data" matches "Personal Data".
  * - A term is matched only at word boundaries, so "processing" does not match inside "reprocessing".
  * - Aliases (plural, long form, abbreviation) are tried alongside the canonical term.
+ * - Apostrophes are interchangeable (', ’ and ʼ), so French elisions match: "l’autorité compétente".
  * - A term is reported at most once per call, at its first occurrence.
  */
 import type { OutputLanguage } from '@/ai/provider';
+import type { RegDocument } from '@/core/model';
 
 export interface GlossaryEntry {
   id: string;
@@ -97,10 +99,21 @@ function buildIndex(language: OutputLanguage): IndexEntry[] {
 
 const ACRONYM = /^[A-Z][A-Z0-9/]{1,7}$/;
 
+/**
+ * Apostrophes met in regulatory text: ASCII, typographic (U+2019, what EUR-Lex prints in French) and the
+ * modifier letter (U+02BC). Any of them matches any other, before a term and inside it: "l’autorité
+ * compétente" and "entreprise d’investissement" match the glossary forms, which are written with "'".
+ */
+const APOSTROPHES = "'\u2019\u02bc";
+const APOSTROPHE = /['\u2019\u02bc]/g;
+
 function termPattern(form: string): RegExp {
-  const escaped = form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escaped = form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(APOSTROPHE, `[${APOSTROPHES}]`);
   const flags = ACRONYM.test(form) ? 'g' : 'gi';
-  return new RegExp(`(?<=^|[\\s(/"'«‘“])${escaped}(?=$|[\\s).,;:!?/"'»’”])`, flags);
+  // Before a term: start, white space, an opening bracket, slash or quote, or an elision (l’, d’, qu’).
+  const before = `(?<=^|[\\s(/"\u00ab\u2018\u201c${APOSTROPHES}])`;
+  const after = `(?=$|[\\s).,;:!?/"\u00bb\u201d${APOSTROPHES}])`;
+  return new RegExp(`${before}${escaped}${after}`, flags);
 }
 
 /**
@@ -140,6 +153,34 @@ export function findGlossaryTerms(text: string, language: OutputLanguage): Gloss
 
 function overlaps(ranges: readonly [number, number][], start: number, end: number): boolean {
   return ranges.some(([a, b]) => start < b && end > a);
+}
+
+/**
+ * Glossary language for a document language ("fr", "fr-LU", "de"...): French and German texts use their
+ * own forms, anything else the English ones. The glossary has no German entries yet, so German falls
+ * back to the English forms entry by entry.
+ */
+export function glossaryLanguage(documentLanguage: string): OutputLanguage {
+  const language = documentLanguage.toLowerCase();
+  if (language.startsWith('de')) return 'de';
+  if (language.startsWith('fr')) return 'fr';
+  return 'en';
+}
+
+/**
+ * Glossary terms found in each unit of a document, keyed by unit id, in order of first occurrence and in
+ * the glossary language of the document: what the export writes in its key terms column. Every unit has
+ * an entry, empty when no term was found. Recitals and annexes are not units, so they are not scanned.
+ */
+export function keyTermsByUnit(
+  document: Pick<RegDocument, 'articles' | 'language'>,
+  language: OutputLanguage = glossaryLanguage(document.language),
+): Record<string, string[]> {
+  const terms: Record<string, string[]> = {};
+  for (const unit of document.articles) {
+    terms[unit.id] = findGlossaryTerms(unit.text, language).map((match) => match.term);
+  }
+  return terms;
 }
 
 /** All entries for a language, for the options page glossary browser. */

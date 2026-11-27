@@ -2,8 +2,11 @@
  * Summary cache, in `browser.storage.local`.
  *
  * PRIVACY DESIGN (store policy): the cache must not amount to a browsing history.
- * - The storage key is a truncated SHA-256 of (url, unit id, output language, hash of the text):
- *   it cannot be read back into a URL, and it changes when a consolidated version changes the text.
+ * - The storage key is a truncated SHA-256 of (url, unit id, output language, hash of the text and,
+ *   when the caller names it, the provider, plus the endpoint origin and model for the remote one):
+ *   the URL is not stored in readable form (the key is unsalted, so a known article can still be
+ *   matched to it), it changes when a consolidated version changes the text, and a summary written
+ *   by one provider or model is never served for another.
  * - The stored value holds the bullets and how they were produced. NO URL, NO title, NO unit label,
  *   NO timestamp. Eviction order comes from a plain counter kept under `sum-meta`, not from a clock.
  * - The disclaimer is not stored: it is attached again by code when an entry is read.
@@ -12,7 +15,9 @@
  */
 import { browser } from 'wxt/browser';
 import { DISCLAIMER } from '@/ai/prompts';
-import type { OutputLanguage, SummaryResult } from '@/ai/provider';
+import { type OutputLanguage, type SummaryResult, isOutputLanguage } from '@/ai/provider';
+import { stripWatermark } from '@/ai/summarize';
+import { type Settings, remoteOrigin } from '@/core/settings';
 
 export const MAX_ENTRIES = 400;
 export const CACHE_KEY_PREFIX = 'sum:';
@@ -28,6 +33,34 @@ export interface SummaryCacheKeyInput {
   /** Text that was summarised: a new consolidated version gives a new key. */
   text: string;
   outputLanguage: OutputLanguage;
+  /**
+   * Provider that will write the summary. Omitted: the key of version 0.1.1, shared by every
+   * provider. Use summarySource(settings) to fill this and the two fields below.
+   */
+  provider?: SummaryResult['provider'];
+  /** Remote only: origin of the configured endpoint. */
+  remoteOrigin?: string;
+  /** Remote only: the configured model name. */
+  remoteModel?: string;
+}
+
+/** The part of a cache key that names who writes the summary. */
+export type SummarySource = Pick<SummaryCacheKeyInput, 'provider' | 'remoteOrigin' | 'remoteModel'>;
+
+/**
+ * What the cache key needs to know about the provider the settings select, known before the call:
+ * the provider id and, for the remote one, the endpoint origin and the configured model. The local
+ * model label is only known after the call (Summarizer or Prompt API), so it is not part of the key.
+ * Null when AI is off.
+ */
+export function summarySource(settings: Settings): SummarySource | null {
+  if (settings.aiMode === 'off') return null;
+  if (settings.aiMode === 'local') return { provider: 'local' };
+  return {
+    provider: 'remote',
+    remoteOrigin: remoteOrigin(settings.remote) ?? '',
+    remoteModel: settings.remote.model,
+  };
 }
 
 /** What sits in storage. Deliberately nothing that identifies a page or a moment. */
@@ -44,7 +77,13 @@ interface StoredSummary {
 export async function summaryCacheKey(input: SummaryCacheKeyInput): Promise<string> {
   const url = input.url.split('#', 1)[0] ?? '';
   const textHash = await sha256Hex(input.text);
-  const digest = await sha256Hex([url, input.unitId, input.outputLanguage, textHash].join('\n'));
+  const fields = [url, input.unitId, input.outputLanguage, textHash];
+  if (input.provider === 'local') fields.push('local');
+  if (input.provider === 'remote') {
+    // Hashed apart: a model name typed by the user cannot bleed into the origin field.
+    fields.push('remote', await sha256Hex(JSON.stringify([input.remoteOrigin ?? '', input.remoteModel ?? ''])));
+  }
+  const digest = await sha256Hex(fields.join('\n'));
   return CACHE_KEY_PREFIX + digest.slice(0, KEY_HEX_LENGTH);
 }
 
@@ -147,7 +186,8 @@ function isCacheKey(key: string): boolean {
 
 function toResult(stored: StoredSummary): SummaryResult {
   return {
-    bullets: [...stored.bullets],
+    // Entries written before 0.1.2 on Edge 158+ may still hold the invisible watermark of its model.
+    bullets: stored.bullets.map(stripWatermark),
     disclaimer: DISCLAIMER[stored.outputLanguage],
     outputLanguage: stored.outputLanguage,
     provider: stored.provider,
@@ -163,7 +203,7 @@ function asStored(value: unknown): StoredSummary | undefined {
   if (!Array.isArray(bullets) || bullets.length === 0 || !bullets.every((bullet) => typeof bullet === 'string')) {
     return undefined;
   }
-  if (outputLanguage !== 'en' && outputLanguage !== 'fr') return undefined;
+  if (!isOutputLanguage(outputLanguage)) return undefined;
   if (provider !== 'local' && provider !== 'remote') return undefined;
   if (typeof model !== 'string' || typeof chunks !== 'number' || typeof seq !== 'number') return undefined;
   return { bullets, outputLanguage, provider, model, chunks, seq };

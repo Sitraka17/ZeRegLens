@@ -1,101 +1,210 @@
 # Architecture
 
 ZeRegLens is a Manifest V3 browser extension built with
-[WXT](https://wxt.dev) (Preact, TypeScript strict, Vitest).
+[WXT](https://wxt.dev) (Preact, TypeScript strict, Vitest). One code base
+builds three targets: Chrome (140+), Edge (140+) and Firefox (142+).
 
 ## Extension entry points
 
 ```
-background.ts       Service worker. Enables the toolbar button and
-                    the side panel on supported tabs only.
+background.ts       Service worker. Restricts storage.local to trusted
+                    contexts (each time the worker starts, on install and
+                    on startup). Enables the toolbar button and the side
+                    panel on supported tabs only, and follows site access
+                    changes (permissions.onAdded / onRemoved). On Firefox
+                    without site access, keeps the button enabled so the
+                    sidebar can ask for it.
 
-content.ts          Declared in the manifest on the six supported
-                    sites, loaded with every page, idle until the
-                    panel connects. Parses the DOM
-                    via the adapter registry, tracks the visible
-                    article, injects cross-reference links inside
-                    a shadow DOM.
+content.ts          Declared in the manifest on the six supported sites,
+                    loaded with every page, idle until the panel asks.
+                    Reads no extension storage. Hands each request to a
+                    PageSession (src/content/session.ts), which parses the
+                    DOM through the adapter registry, tracks the visible
+                    unit and injects cross-reference links inside closed
+                    shadow roots.
 
-sidepanel/          Preact app: outline, article detail, summary,
-                    glossary, references, export controls.
+sidepanel/          Preact app (Chrome/Edge side panel, Firefox sidebar):
+                    outline with recitals and annexes groups, article
+                    detail, AI summary, glossary, references, export
+                    controls, first-run notice, rating prompt (Chrome
+                    build only).
 
-options/            Preact app: AI provider selector, remote
-                    consent screen, preferences, cache management.
+options/            Preact app: AI mode, remote endpoint and its activation
+                    screen, preferences (summary language, CSV separator,
+                    page links), cache management, About (version, source
+                    code and privacy policy links).
 ```
 
 ## Data flow
 
 ```
   Page DOM
-    |
-    v
-  content.ts ---[adapter.parse()]--> RegDocument
-    |                                     |
-    | (chrome.runtime messages)           |
-    v                                     v
-  sidepanel/main.tsx <--- usePanel() <--- PanelClient
-    |                        |
-    | render                 | AI provider (local or remote)
-    v                        v
-  outline / detail /    summary cache
-  glossary / refs /     (storage.local,
-  export controls        SHA-256 keyed)
+     |
+     | adapter.parseDocument()
+     v
+  content.ts / PageSession                       PanelClient
+  (reads no extension storage)                   (src/ui/panel-client.ts)
+     |                                                |
+     |<--- reglens:get-document {disclosureAccepted} -|
+     |---------------- RegDocument ------------------>|
+     |<--- port: scroll-to, set-page-links -----------|
+     |---- port: visible-unit, reference-clicked, --->|
+     |           document-changed                     v
+                                                 usePanel()
+                                                 (src/ui/use-panel.ts)
+                                                  |            |
+                                                  v            v
+                                    sidepanel/main.tsx     AI provider
+                                    outline, detail,       (local or remote)
+                                    glossary, refs,            |
+                                    export controls            v
+                                                           summary cache
+                                                           (storage.local,
+                                                            SHA-256 keyed)
 ```
+
+The protocol (`src/core/messages.ts`):
+
+- `reglens:get-document` (runtime message, panel to content script) asks for
+  the parsed document. It carries `disclosureAccepted`, read by the panel
+  from storage. Only an explicit `true` lets the page be read: a request
+  without it is answered `consent-required` and withdraws the links and the
+  parsed document of an earlier positive request.
+- A port opened with `tabs.connect` carries the rest. Panel to content:
+  `scroll-to` and `set-page-links`. The panel sends `set-page-links` right
+  after the port opens, and again on every toggle and settings change; no
+  link is injected before it arrives, and the choice is forgotten when the
+  last port disconnects. Content to panel: `visible-unit`,
+  `reference-clicked` and `document-changed`. Malformed messages are
+  dropped (`isPanelToContent`, `isGetDocumentRequest`).
+
+The panel keeps summaries and the unit in view per document identity (tab
+id and URL without the fragment): a summary that arrives after the reader
+moved to another document is dropped.
 
 ## Core modules (src/core/)
 
-| Module            | Responsibility                                                                            |
-| ----------------- | ----------------------------------------------------------------------------------------- |
-| model.ts          | `RegDocument`, `Article`, `Paragraph`, `OutlineNode`, `Reference`, `RefGraph`, `PageKind` |
-| refs.ts           | Cross-reference detection (EN/FR lexicons), graph builder                                 |
-| glossary.ts       | Term matching against `data/glossary.json`                                                |
-| export.ts         | CSV, TSV, Markdown, JSON with OWASP formula injection protection                          |
-| settings.ts       | `AiMode`, `RemoteConfig`, `RemoteConsent`, normalisation                                  |
-| storage.ts        | Load/save/watch over `chrome.storage.local`                                               |
-| consent.ts        | Disclosure version, acceptance check                                                      |
-| messages.ts       | Typed message protocol between content and panel                                          |
-| urls.ts           | URL utilities                                                                             |
-| browser-compat.ts | Feature detection for cross-browser differences                                           |
+| Module            | Responsibility                                                                                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| model.ts          | `RegDocument`, `Article`, `Paragraph`, `Recital`, `Annex`, `OutlineNode`, `Reference`, `RefGraph`, `PageKind`                                        |
+| refs.ts           | Cross-reference detection (EN/FR lexicons), ranges, resolution, graph builder, `referenceTargets`                                                    |
+| glossary.ts       | Term matching against `data/glossary.json` (EN/FR, elided French forms), `keyTermsByUnit` for exports                                                |
+| export.ts         | CSV, TSV, Markdown, JSON (schema version 2) with OWASP formula injection protection, CSV separator rules, export notices                             |
+| settings.ts       | `AiMode`, `RemoteConfig`, `RemoteConsent` (the activation record), normalisation, loopback and plain-http checks, `aiModePatch`, `forgetApiKeyPatch` |
+| storage.ts        | Load/save/watch over `storage.local`, `restrictStorageToTrustedContexts`. Not imported by the content script                                         |
+| consent.ts        | First-run disclosure version and acceptance check                                                                                                    |
+| messages.ts       | Typed message protocol between content script and panel, with runtime guards                                                                         |
+| review.ts         | Rating prompt: Chrome build only, counts days of use, snooze and end                                                                                 |
+| urls.ts           | URL utilities                                                                                                                                        |
+| browser-compat.ts | Feature detection for cross-browser differences (Firefox `sidebarAction`)                                                                            |
 
 ## Adapter registry (src/adapters/)
 
-Each adapter implements:
+Each adapter implements (`src/adapters/types.ts`):
 
 ```ts
 interface SiteAdapter {
-  canParse(url: URL, document: Document): boolean;
-  parse(url: URL, document: Document): RegDocument;
+  readonly id: SourceId;
+  /** Exact host names served by this adapter. Must be a subset of SUPPORTED_HOSTS. */
+  readonly hosts: readonly string[];
+  /** True when the legal text is injected client-side after load: parsed again on change. */
+  readonly clientRendered?: boolean;
+  /** Cheap URL check, must not touch the DOM. */
+  matches(url: URL): boolean;
+  /** Parses the page into a RegDocument, from the DOM only. Must not throw or modify the DOM. */
+  parseDocument(dom: Document, context?: ParseContext): RegDocument;
 }
 ```
 
-The registry tries each adapter in order. Adapters are pure functions over
-the DOM; they never fetch, never store state, and never modify the page.
+`ParseContext` carries the page URL and an optional `ElementSink` (a map
+from item id to its DOM element) that the content script uses to scroll to
+units, recitals, annexes and outline nodes, and to inject links. The
+returned `RegDocument` holds no DOM nodes.
+
+`index.ts` holds the registry and `findAdapter(url)`; `hosts.ts` is the
+single list of supported hosts, which feeds `host_permissions`, the content
+script `matches` and the registry. `dom-utils.ts` and `generic.ts` (a
+heading-driven parser for landing pages and guidelines) are shared helpers.
+Adapters are pure functions over the DOM: they do not fetch, store state or
+modify the page. Recitals and annexes are parsed by the EUR-Lex adapter.
+
+## Content script (src/content/)
+
+| Module       | Responsibility                                                                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| session.ts   | `PageSession`: the disclosure gate, parse on request, ports, page links preference, teardown when the last panel leaves |
+| linker.ts    | Wraps printed references in a host element whose closed shadow root holds the link; `remove()` restores every text node |
+| tracker.ts   | `VisibleUnitTracker`: IntersectionObserver that reports the unit in view                                                |
+| highlight.ts | Scrolls to an element and flashes a frame in its own closed shadow root                                                 |
 
 ## AI layer (src/ai/)
 
 ```
-index.ts       createAi(settings) -> Ai object
-provider.ts    AiProvider interface, ProviderAvailability
-local.ts       Chrome Built-in AI (Summarizer + LanguageModel/Gemini Nano)
-remote.ts      OpenAI-compatible and Anthropic (ONLY network call site)
-prompts.ts     System and user prompts, chunking for context windows
-cache.ts       SHA-256 keyed summary cache in storage.local
+index.ts            createAi(settings) -> Ai object; output language, availability
+                    and download for the same language pair as the summary
+provider.ts         AiProvider interface, ProviderAvailability, AiError codes and
+                    reasons, OUTPUT_LANGUAGES (en, fr, de)
+local.ts            Built-in browser AI: Summarizer and Prompt API (Gemini Nano on
+                    Chrome 138+; Edge 158+ developer preview behind edge://flags)
+remote.ts           OpenAI-compatible and Anthropic endpoints (the ONLY network
+                    call site); the activation gate runs before every request,
+                    redirects are not followed
+data-collection.ts  Firefox websiteContent data collection permission: request
+                    and check
+prompts.ts          System and user prompts, fixed AI disclaimer per language
+chunking.ts         Splits long units on paragraph, sentence and list boundaries
+summarize.ts        Provider-independent pipeline: split, map, reduce, clean up,
+                    strip model disclaimers and the Edge invisible watermark
+cache.ts            SHA-256 keyed summary cache in storage.local
 ```
 
 The ESLint config bans `fetch`, `XMLHttpRequest`, `WebSocket` and
-`EventSource` in every file except `src/ai/remote.ts`.
+`EventSource` in every file except `src/ai/remote.ts`. The build smoke test
+(`tests/build/smoke.test.ts`) checks the built bundles of the three targets:
+exactly one chunk may contain a network primitive, the one that bundles
+`src/ai/remote.ts`.
+
+Edge 158+ inserts an invisible watermark (U+200B U+034F U+2060 U+200B) into
+the output of its built-in model. `summarize.ts` and `export.ts` remove it;
+the visible notice shown with every summary marks the text as AI-generated
+instead.
+
+## UI glue (src/ui/)
+
+| Module          | Responsibility                                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------------------------- |
+| panel-client.ts | Finds the active tab, injects the content script when needed, sends document requests, holds the port          |
+| use-panel.ts    | Preact hook: view model of the panel (document identity, summaries, AI availability and download, export data) |
 
 ## i18n
 
-`chrome.i18n.getMessage` with a typed `t(key)` wrapper generated by WXT.
-Two locales: EN (default) and FR. Tests enforce key parity and placeholder
-consistency.
+`browser.i18n.getMessage` with a typed `t(key)` wrapper over the
+`MessageKey` type that WXT generates from the English catalogue. Three
+locales: EN (default), FR and DE. `tests/i18n/locales.test.ts` enforces key
+parity, placeholders, store length limits (in code points), French spacing,
+accents, the canonical disclaimers and a deny-list of wording the legal
+review ruled out.
 
 ## Privacy invariants
 
-1. No data leaves the device unless the user explicitly enables remote AI,
-   configures an endpoint, and grants per-origin/per-model consent.
-2. The summary cache is keyed by `SHA-256(URL + unitId + textHash)` with no
-   URL or timestamp stored in the cache entry.
-3. No `tabs` permission: the extension cannot enumerate the user's tabs.
+1. By default, processing happens locally in the browser. Text reaches the
+   network only through `src/ai/remote.ts`, and only when the user has
+   chosen remote AI, configured an endpoint and a model, activated that
+   exact origin and model and, on Firefox, granted the `websiteContent`
+   data collection permission. Leaving remote mode ends the activation. The
+   gate runs again before every request, so a summary in progress stops at
+   its next request once the activation ends.
+2. The summary cache key is `sum:` followed by the first 32 hex characters
+   of SHA-256 over (URL without fragment, unit id, output language,
+   SHA-256 of the text, and the provider: `local`, or `remote` with a
+   SHA-256 of the endpoint origin and model). The stored entry holds the
+   bullets, the output language, the provider, the model, the number of
+   parts and an eviction counter: no URL, title or timestamp. At most 400
+   entries, least recently used first out.
+3. No `tabs` permission: the browser hides the URL and title of tabs outside
+   the six hosts.
 4. Host permissions are limited to the six supported domains.
+5. The content script reads no extension storage. On Chrome and Edge (140
+   or later, the manifest minimum), `storage.local` is also restricted to
+   trusted contexts (extension pages and the service worker); Firefox does
+   not support that restriction on `storage.local`.

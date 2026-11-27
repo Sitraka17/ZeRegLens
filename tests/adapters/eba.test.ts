@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PERF_TEST, describeMeasurement, expectWithin, measure } from '../helpers/perf';
 import { celexFromUrl, ebaAdapter, parseIsrbLabel, productDocType } from '@/adapters/eba';
 import type { ElementSink } from '@/adapters/types';
 import type { OutlineNode, RegDocument } from '@/core/model';
@@ -447,17 +448,20 @@ describe('Interactive Single Rulebook, table of contents', () => {
     expect(sink.get('anx-IV')?.textContent).toContain('ANNEX IV: Correlation table');
   });
 
-  it('parses the largest fixture well under the 500 ms budget', () => {
-    const dom = load(CRR_TOC);
-    const timings: number[] = [];
-    for (let run = 0; run < 5; run++) {
-      const start = performance.now();
-      ebaAdapter.parseDocument(dom, { url: urlOf(CRR_TOC), sink: new Map() });
-      timings.push(performance.now() - start);
-    }
-    const median = [...timings].sort((a, b) => a - b)[2] ?? Number.POSITIVE_INFINITY;
-    console.info(`eba: ${CRR_TOC} parsed in ${median.toFixed(1)} ms (median of 5)`);
-    expect(median).toBeLessThan(500);
+  // About five times the serial median on a developer machine (see tests/helpers/perf.ts).
+  const LARGEST_BUDGET_MS = 100;
+
+  it(`parses the largest fixture in under ${LARGEST_BUDGET_MS} ms`, PERF_TEST, () => {
+    // A fresh DOM for every run (not the shared one from load()): happy-dom caches queries.
+    const html = readFileSync(resolve(FIXTURES, 'eba', CRR_TOC), 'utf8');
+    const url = urlOf(CRR_TOC);
+    const timing = measure(
+      5,
+      () => parseHtml(html),
+      (dom) => ebaAdapter.parseDocument(dom, { url, sink: new Map() }),
+    );
+    console.info(describeMeasurement(`eba: ${CRR_TOC}`, timing));
+    expectWithin(timing.median, LARGEST_BUDGET_MS, CRR_TOC);
   });
 });
 
@@ -631,6 +635,18 @@ describe('Single Rulebook Q&A', () => {
     expect(answer.paragraphs[2]?.text.endsWith('Article 8(2)(b), and Recital 10.')).toBe(true);
     expect(answer.text).toBe(answer.paragraphs.map((paragraph) => paragraph.text).join('\n\n'));
     expect(unit(doc, 'sec-4').text.startsWith('The Q&A refers to the provisions in force')).toBe(true);
+  });
+
+  it('places the details on their first term, so that the panel can follow the page to the answer', () => {
+    const sink: ElementSink = new Map();
+    parse(QA, sink);
+    const intro = sink.get('sec-intro');
+    expect(intro?.tagName).toBe('DT');
+    expect(intro?.textContent.trim()).toBe('Question ID');
+    // The units after it are not inside it: the first unit in view can be the question or the answer.
+    for (const id of ['sec-1', 'sec-2', 'sec-3', 'sec-4'])
+      expect(intro?.contains(sink.get(id) ?? null), id).toBe(false);
+    expect(sink.get('sec-3')?.textContent.trim()).toBe('Final answer');
   });
 });
 

@@ -1,6 +1,9 @@
 /**
- * Local provider: Chrome built-in AI (Gemini Nano). Nothing leaves the browser, and this module
- * makes no network call of its own (the model download is done by Chrome, on a user gesture).
+ * Local provider: the AI built into the browser. Gemini Nano on Chrome 138+. On Edge 158+, the
+ * Aion Instruct model, through the same Summarizer and Prompt APIs, behind edge://flags (developer
+ * preview, not on by default in any channel). Firefox has neither. The text is processed in the
+ * browser, and this module makes no network call of its own (the browser downloads the model, on a
+ * user gesture).
  *
  * Strategy:
  * - summaries prefer the Summarizer API (key points, markdown, medium: up to 5 bullets) and fall back
@@ -66,7 +69,10 @@ type ApiKind = 'summarizer' | 'prompt';
 type LanguageModelUse = 'prompt' | 'define';
 type UsableState = Exclude<Availability, 'unavailable'>;
 
-/** Both globals are missing outside Chrome 138+, and Edge stable only has the Summarizer. */
+/**
+ * Both globals are missing on Firefox and before Chrome 138. Edge 158+ exposes both (Summarizer and
+ * Prompt API, Aion Instruct model) once enabled in edge://flags: a developer preview.
+ */
 interface AiGlobals {
   Summarizer?: typeof Summarizer;
   LanguageModel?: typeof LanguageModel;
@@ -142,13 +148,7 @@ export class LocalProvider implements AiProvider {
       return { status: plan.state };
     }
     this.plans.delete(pairKey(outputLanguage, inputLanguage));
-
-    const detail = describe(probe);
-    // Same device, same policy, other language: when English works, only the language is refused.
-    if (outputLanguage !== 'en' && bestPlans(await this.probe('en', 'en')).length > 0) {
-      return { status: 'unavailable', reason: 'unsupported-language', detail };
-    }
-    return { status: 'unavailable', reason: 'device-or-policy', detail };
+    return { status: 'unavailable', reason: await this.refusalReason(outputLanguage), detail: describe(probe) };
   }
 
   /**
@@ -190,7 +190,7 @@ export class LocalProvider implements AiProvider {
     try {
       throwIfAborted(scope.signal);
       const plans = bestPlans(await this.probe(request.outputLanguage, request.inputLanguage));
-      if (plans.length === 0) throw notAvailable();
+      if (plans.length === 0) throw await this.refusal(request.outputLanguage);
 
       const { api, engine, release } = await this.openEngine(plans, request, scope.signal);
       try {
@@ -214,10 +214,12 @@ export class LocalProvider implements AiProvider {
       throwIfAborted(scope.signal);
       const api = aiGlobals().LanguageModel;
       if (!api) {
-        throw new AiError('unavailable', 'Definitions need the Prompt API, which this browser does not expose.');
+        throw new AiError('unavailable', 'Definitions need the Prompt API, which this browser does not expose.', {
+          reason: 'unsupported-browser',
+        });
       }
       const probe = await this.probeLanguageModel(api, request.outputLanguage, request.inputLanguage);
-      if (probe.state === 'unavailable') throw notAvailable();
+      if (probe.state === 'unavailable') throw await this.refusal(request.outputLanguage);
 
       const { outputLanguage } = request;
       const base = await this.openLanguageModel('define', outputLanguage, probe.declaredInput, scope.signal).catch(
@@ -251,6 +253,19 @@ export class LocalProvider implements AiProvider {
   }
 
   // Availability.
+
+  /** Why no API is usable for this output language. Same device, same policy: when English works, only the language is refused. */
+  private async refusalReason(outputLanguage: OutputLanguage): Promise<'unsupported-language' | 'device-or-policy'> {
+    if (outputLanguage !== 'en' && bestPlans(await this.probe('en', 'en')).length > 0) return 'unsupported-language';
+    return 'device-or-policy';
+  }
+
+  /** The error of a run that found no usable API, with the same reason availability() would give. */
+  private async refusal(outputLanguage: OutputLanguage): Promise<AiError> {
+    const apis = aiGlobals();
+    if (!apis.Summarizer && !apis.LanguageModel) return unsupportedBrowser();
+    return notAvailable(await this.refusalReason(outputLanguage));
+  }
 
   private async probe(outputLanguage: OutputLanguage, inputLanguage: string): Promise<Probe> {
     const apis = aiGlobals();
@@ -562,9 +577,10 @@ function sessionKey(kind: ApiKind | LanguageModelUse, output: OutputLanguage, de
 }
 
 function modelLabel(api: ApiKind): string {
-  // Edge exposes the same globals on its own model (Phi family), and the name cannot be read from the API.
+  // Edge 158+ exposes the same globals on its own model, Aion Instruct (Microsoft documentation,
+  // November 2026). The name cannot be read from the API: it is inferred from the browser.
   const edge = typeof navigator !== 'undefined' && /\bEdg\//.test(navigator.userAgent);
-  return `${edge ? 'edge-on-device-model' : 'gemini-nano'} (${api === 'summarizer' ? 'Summarizer API' : 'Prompt API'})`;
+  return `${edge ? 'aion-instruct' : 'gemini-nano'} (${api === 'summarizer' ? 'Summarizer API' : 'Prompt API'})`;
 }
 
 function progressMonitor(onProgress: ((fraction: number) => void) | undefined): CreateMonitorCallback | undefined {
@@ -584,13 +600,18 @@ function aborted(cause?: unknown): AiError {
 }
 
 function unsupportedBrowser(): AiError {
-  return new AiError('unavailable', 'This browser does not expose the built-in AI APIs (Summarizer, LanguageModel).');
+  return new AiError('unavailable', 'This browser does not expose the built-in AI APIs (Summarizer, LanguageModel).', {
+    reason: 'unsupported-browser',
+  });
 }
 
-function notAvailable(): AiError {
+function notAvailable(reason: 'unsupported-language' | 'device-or-policy' = 'device-or-policy'): AiError {
   return new AiError(
     'unavailable',
-    'The on-device model is not available for this language on this device (hardware, disk space, policy or setting).',
+    reason === 'unsupported-language'
+      ? 'The on-device model does not write in this language on this device: choose English as the summary language in Settings.'
+      : 'The on-device model is not available on this device (hardware, disk space, enterprise policy or the browser AI setting).',
+    { reason },
   );
 }
 
@@ -615,19 +636,23 @@ export function toAiError(error: unknown, phase: 'create' | 'run', signal?: Abor
       return new AiError('filtered', `The on-device model withheld its answer (safety filter). ${message}`, options);
     case 'NotSupportedError':
       return phase === 'create' || /language/i.test(message)
-        ? new AiError('unavailable', `The on-device model does not support this language. ${message}`, options)
+        ? new AiError('unavailable', `The on-device model does not support this language. ${message}`, {
+            ...options,
+            reason: 'unsupported-language',
+          })
         : new AiError('filtered', `The on-device model withheld its answer (quality filter). ${message}`, options);
     case 'NotAllowedError':
       return new AiError(
         'unavailable',
-        'The on-device model has to be downloaded first, and Chrome only allows that from a click: use the download button of the panel.',
-        options,
+        'The on-device model has to be downloaded first, and the browser only allows that from a click: ' +
+          'click "Download model" in the panel header.',
+        { ...options, reason: 'download-required' },
       );
     case 'NetworkError':
       return new AiError(
         'unavailable',
-        'The download of the on-device model failed. Chrome does not download it on a metered or offline connection.',
-        options,
+        'The download of the on-device model failed. The browser does not download it on a metered or offline connection.',
+        { ...options, reason: 'download-failed' },
       );
     default:
       return new AiError('unavailable', `The on-device model failed. ${message}`, options);

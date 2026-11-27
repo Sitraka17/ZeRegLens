@@ -26,24 +26,59 @@ export default defineConfig({
   },
   vite: () => ({
     plugins: [preact()],
+    build: {
+      // Every supported browser has native modulepreload. Vite's polyfill would only add dead code with
+      // a fetch() call outside src/ai/remote.ts (tests/build/smoke.test.ts checks every bundle for that).
+      modulePreload: { polyfill: false },
+    },
   }),
   zip: {
     name: 'zereglens',
-    // The sources archive lets a Mozilla reviewer rebuild the extension. Fixtures are third-party pages
-    // that are only needed by the tests, and they weigh 15 MB.
-    excludeSources: ['tests/fixtures/**', 'coverage/**', 'docs/img/**'],
+    // The sources archive lets a Mozilla reviewer rebuild the extension (npm ci, then npm run build:firefox).
+    // An allowlist, because WXT globs the file system, not git: an untracked file at the root would ship too.
+    // WXT also leaves out dotfiles, test files, node_modules and .output/.
+    includeSources: [
+      'src/**',
+      'public/**',
+      'data/**',
+      'scripts/**',
+      // make-icons.mjs renders the PNG icons from it.
+      'assets/icon.svg',
+      'docs/**',
+      'package.json',
+      'package-lock.json',
+      'tsconfig.json',
+      'wxt.config.ts',
+      'eslint.config.js',
+      'vitest.config.ts',
+      'README.md',
+      'LICENSE',
+      'CHANGELOG.md',
+    ],
+    // Never in the archive, even if the allowlist grows: internal notes, store mock-ups, test fixtures
+    // (third-party pages, 15 MB) and coverage reports.
+    excludeSources: [
+      'research_notes/**',
+      'reports/**',
+      'store-screenshots/**',
+      'assets/promo-small.html',
+      'tests/fixtures/**',
+      'coverage/**',
+    ],
   },
   hooks: {
-    // WXT derives the Firefox sidebar title from the <title> of the HTML entrypoint. Localise it.
+    // WXT derives the Firefox sidebar title from the <title> of the HTML entrypoint. Localise it, with the
+    // short name: the long Chrome name does not fit the Firefox sidebar header.
     'build:manifestGenerated': (_wxt, manifest) => {
       const sidebar = (manifest as { sidebar_action?: { default_title?: string } }).sidebar_action;
-      if (sidebar) sidebar.default_title = '__MSG_extName__';
+      if (sidebar) sidebar.default_title = '__MSG_extNameShort__';
     },
   },
   manifest: ({ browser }) => {
     const isFirefox = browser === 'firefox';
     return {
-      name: '__MSG_extName__',
+      // AMO and Edge Add-ons accept at most 45 characters: the long, keyword-rich name is for Chrome only.
+      name: browser === 'chrome' ? '__MSG_extName__' : '__MSG_extNameShort__',
       short_name: 'ZeRegLens',
       description: '__MSG_extDescription__',
       default_locale: 'en',
@@ -63,8 +98,9 @@ export default defineConfig({
                 // data_collection_permissions needs Firefox 140 on desktop and 142 on Android.
                 strict_min_version: '142.0',
                 data_collection_permissions: {
-                  // Nothing is ever transmitted by default. The optional remote AI provider sends page
-                  // excerpts to the endpoint typed by the user: Firefox asks for that consent at runtime.
+                  // By default, everything is processed locally. The optional remote AI provider sends the
+                  // text of the summarized article to the endpoint the user typed: the activation click
+                  // requests websiteContent at runtime, and the provider refuses to send without it.
                   required: ['none'],
                   optional: ['websiteContent'],
                 },
@@ -72,9 +108,10 @@ export default defineConfig({
             },
           }
         : {
-            // sidePanel.open() needs 116. The built-in AI APIs (138+) are feature-detected at runtime,
-            // so an older Chrome still gets every non-AI feature.
-            minimum_chrome_version: '116',
+            // Two floors: sidePanel.open() needs 116, and storage.local.setAccessLevel (TRUSTED_CONTEXTS)
+            // needs 140, the first version that accepts it on storage.local; the privacy docs rely on
+            // that restriction. The built-in AI APIs (138+) are feature-detected at runtime.
+            minimum_chrome_version: '140',
           }),
     };
   },

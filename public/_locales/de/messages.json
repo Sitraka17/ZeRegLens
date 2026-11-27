@@ -1,11 +1,15 @@
 {
   "extName": {
-    "message": "ZeRegLens: DORA, NIS2 und CSSF-Texte mit lokaler KI lesen",
-    "description": "Name of the extension in the store and in the browser (75 characters max)."
+    "message": "ZeRegLens: DORA, NIS2 und CSSF-Texte lesen, lokale KI falls verfügbar",
+    "description": "Extension name on the Chrome Web Store and in Chrome (75 characters max: Chrome Web Store limit). The Firefox and Edge builds use extNameShort instead."
+  },
+  "extNameShort": {
+    "message": "ZeRegLens: DORA, NIS2 und CSSF-Texte lesen",
+    "description": "Short extension name used by the Firefox and Edge builds (45 characters max: Firefox Add-ons and Edge Add-ons limit)."
   },
   "extDescription": {
-    "message": "Lokaler Leseassistent für EU-Finanz- und Cyberregulierung: Gliederung, Querverweise, Glossar, Export. KI bleibt auf dem Gerät.",
-    "description": "Store summary (132 characters max)."
+    "message": "Navigations- und Lesehilfe für EU-Regulierungstexte: Gliederung, Querverweise, Glossar, Export. Standardmäßig lokal verarbeitet.",
+    "description": "Manifest description, also the store summary (132 characters max, counted in Unicode code points). No absolute privacy claim."
   },
   "actionTitle": {
     "message": "ZeRegLens öffnen",
@@ -71,6 +75,10 @@
     "message": "Glossar",
     "description": "Title of the glossary section."
   },
+  "glossaryEnglishOnly": {
+    "message": "Definitionen auf Englisch (noch kein deutsches Glossar).",
+    "description": "Note above the glossary list when a German document falls back to the English entries."
+  },
   "refsTitle": {
     "message": "Querverweise",
     "description": "Title of the references section."
@@ -112,16 +120,12 @@
     "description": "Shown when the AI mode is off."
   },
   "aiLocal": {
-    "message": "KI auf dem Gerät",
-    "description": "Label for local AI mode."
+    "message": "Lokale KI",
+    "description": "Label for the local AI mode (AI built into the browser)."
   },
   "aiRemote": {
     "message": "Externe KI",
     "description": "Label for remote AI mode."
-  },
-  "aiUnavailable": {
-    "message": "KI in diesem Browser nicht verfügbar",
-    "description": "Shown when the local AI is not available."
   },
   "aiDownload": {
     "message": "Modell herunterladen",
@@ -144,7 +148,7 @@
     "description": "Toggle label for injecting cross-reference links."
   },
   "reviewPrompt": {
-    "message": "Finden Sie ZeRegLens nutzlich? Eine kurze Bewertung hilft anderen bei der Suche.",
+    "message": "Finden Sie ZeRegLens nützlich? Eine kurze Bewertung hilft anderen bei der Suche.",
     "description": "Prompt asking the user to leave a review on the store."
   },
   "reviewAction": {
@@ -159,12 +163,16 @@
     "message": "Nur Navigations- und Lesehilfe. Keine Rechtsberatung. Überprüfen Sie alle Inhalte anhand offizieller Quellen.",
     "description": "Persistent footer disclaimer in the side panel."
   },
+  "panelShortcutsHint": {
+    "message": "j / k oder ↓ / ↑: nächster oder vorheriger Artikel",
+    "description": "Side panel hint for the article navigation keys, shown in the footer while an article is in view."
+  },
   "optionsAboutTitle": {
     "message": "Über ZeRegLens",
     "description": "Title of the About section on the options page."
   },
   "optionsAboutDescription": {
-    "message": "ZeRegLens ist ein kostenloses, quelloffenes Navigations- und Lesehilfetool für EU-Regulierungstexte. Es bietet keine Rechtsberatung, Compliance-Bewertung oder offizielle Auslegung einer Verordnung.",
+    "message": "ZeRegLens ist ein kostenloses, quelloffenes Navigations- und Lesehilfetool für EU-Regulierungstexte. Es bietet keine Rechtsberatung, Compliance-Bewertung oder offizielle Auslegung eines Regulierungstextes.",
     "description": "Description in the About section."
   },
   "optionsAboutOpenSource": {
@@ -172,11 +180,11 @@
     "description": "Open source notice."
   },
   "optionsAiLocalDesc": {
-    "message": "Chrome Built-in AI (Gemini Nano). Standardmäßig erfolgt die gesamte Verarbeitung lokal in Ihrem Browser.",
+    "message": "Im Browser integrierte KI, etwa Gemini Nano in Chrome, sofern verfügbar. Standardmäßig erfolgt die gesamte Verarbeitung lokal in Ihrem Browser.",
     "description": "Description for local AI mode in options."
   },
   "optionsAiRemoteDesc": {
-    "message": "Artikelauszüge an einen von Ihnen konfigurierten Endpunkt senden. Erfordert eine ausdrückliche Aktivierung.",
+    "message": "Sendet den Text der Artikel, die Sie zusammenfassen, an einen von Ihnen konfigurierten Endpunkt. Erfordert eine ausdrückliche Aktivierung.",
     "description": "Description for remote AI mode in options."
   },
   "optionsAiOffDesc": {
@@ -185,18 +193,378 @@
   },
   "remoteConsentWarning": {
     "message": "Regulierungstext verlässt Ihren Browser",
-    "description": "Title of the remote AI consent warning."
+    "description": "Title of the remote AI activation warning."
   },
   "remoteConsentBody": {
-    "message": "Wenn Sie einen Artikel zusammenfassen, wird der Text dieses Artikels an $1 mit dem Modell $2 gesendet. Keine anderen Daten werden übermittelt: die URL der Seite, Ihr Browserverlauf und Ihre Einstellungen werden niemals gesendet. Sie können diese Aktivierung jederzeit widerrufen, indem Sie zur lokalen KI zurückkehren oder die KI deaktivieren.",
-    "description": "Body of the remote AI consent warning. $1 = origin, $2 = model."
+    "message": "Wenn Sie einen Artikel zusammenfassen, sendet ZeRegLens an $1: den Text des Artikels (bei langen Artikeln in mehreren Anfragen), seine Nummer und Überschrift, den Anfang des Dokumenttitels, die Anweisungen für die Zusammenfassung, den Modellnamen ($2) und im Header der Anfrage den eingegebenen API-Schlüssel (falls vorhanden). ZeRegLens fügt weder die URL der Seite noch Ihren Browserverlauf hinzu. Wie jeder Webdienst erhält dieser Server außerdem Verbindungsdaten wie Ihre IP-Adresse, und es gilt seine eigene Datenschutzerklärung. Wenn Sie zur lokalen KI zurückkehren oder die KI deaktivieren, endet diese Aktivierung.",
+    "description": "Body of the remote AI activation warning: lists what is sent. $1 = origin of the endpoint, $2 = model."
+  },
+  "remoteHttpWarning": {
+    "message": "Dieser Endpunkt nutzt eine unverschlüsselte Verbindung (http). Ihr API-Schlüssel und der Artikeltext können im Netzwerk von Dritten mitgelesen werden. Verwenden Sie https, sofern sich dieser Server nicht in einem vertrauenswürdigen Netzwerk befindet.",
+    "description": "Extra line of the remote AI activation warning, shown when the endpoint uses plain http on a host other than this computer."
   },
   "remoteConsentButton": {
     "message": "Verstanden, externe KI aktivieren",
     "description": "Button to accept remote AI activation."
   },
   "remoteConsentGranted": {
-    "message": "Externe KI aktiv für $1 / $2. Sie können dies jederzeit ändern.",
-    "description": "Status when remote AI consent is granted. $1 = origin, $2 = model."
+    "message": "Externe KI aktiv für $1 (Modell $2). Wenn Sie zur lokalen KI zurückkehren oder die KI deaktivieren, endet diese Aktivierung.",
+    "description": "Status shown once remote AI is activated. $1 = origin of the endpoint, $2 = model."
+  },
+  "summaryTitle": {
+    "message": "KI-Zusammenfassung",
+    "description": "Title of the AI summary section of the unit detail. The button inside keeps unitSummarize."
+  },
+  "summaryRegenerate": {
+    "message": "Neu erstellen",
+    "description": "Button under a summary: writes it again with the current AI, bypassing the summary cache."
+  },
+  "summaryGeneratedLocal": {
+    "message": "Erstellt von $1, lokale KI in Ihrem Browser.",
+    "description": "Line under a summary written by the AI built into the browser. $1 = model name, e.g. gemini-nano (Summarizer API)."
+  },
+  "summaryGeneratedRemote": {
+    "message": "Erstellt von $1, externe KI.",
+    "description": "Line under a summary written by the remote endpoint configured in Settings. $1 = model name."
+  },
+  "summaryGeneratedRemoteAt": {
+    "message": "Erstellt von $1 über $2, externe KI.",
+    "description": "Line under a summary written by the remote endpoint configured in Settings. $1 = model name, $2 = origin of the endpoint that received the text, e.g. https://api.mistral.ai."
+  },
+  "summaryCached": {
+    "message": "Aus dem lokalen Zusammenfassungs-Cache geladen.",
+    "description": "Added to the line under a summary when it was read from the summary cache instead of being written just now."
+  },
+  "summaryReady": {
+    "message": "Zusammenfassung fertig: $1",
+    "description": "Announced to screen readers when a summary arrives. $1 = unit label, e.g. Article 5."
+  },
+  "summaryFailed": {
+    "message": "Die Zusammenfassung konnte nicht erstellt werden.",
+    "description": "Summary error whose cause is unknown."
+  },
+  "actionRetry": {
+    "message": "Erneut versuchen",
+    "description": "Button that tries a failed action again (reading the page, a summary)."
+  },
+  "technicalDetails": {
+    "message": "Technische Details",
+    "description": "Collapsed line that reveals the raw technical error message (in English)."
+  },
+  "aiChecking": {
+    "message": "KI wird geprüft…",
+    "description": "AI badge and summary section while the availability of the AI is being checked."
+  },
+  "aiDownloadingNoProgress": {
+    "message": "Modell wird heruntergeladen…",
+    "description": "Shown while the model downloads when the progress is not known (download started elsewhere)."
+  },
+  "aiBadgeDownloading": {
+    "message": "Modell: $1 %",
+    "description": "Short header badge label while the model downloads, with the progress. $1 = percent, e.g. 42. Kept short so that the document title stays readable at 320 px; the long text (aiDownloading) is the tooltip."
+  },
+  "aiBadgeDownloadingNoProgress": {
+    "message": "Modell…",
+    "description": "Short header badge label while the model downloads and the progress is not known."
+  },
+  "aiBadgeUnavailable": {
+    "message": "KI nicht verfügbar",
+    "description": "Short AI badge label when the local AI cannot be used. The reason is in the tooltip and in the summary section."
+  },
+  "aiBadgeRemoteUnavailable": {
+    "message": "Externe KI nicht bereit",
+    "description": "Short AI badge label when remote AI is selected but cannot be used yet (setup or activation missing)."
+  },
+  "aiModelReady": {
+    "message": "Modell heruntergeladen. Zusammenfassungen sind verfügbar.",
+    "description": "Announced to screen readers when the local model download has finished."
+  },
+  "aiOpenSettings": {
+    "message": "Einstellungen öffnen",
+    "description": "Button that opens the Settings page, next to an explanation of what to change there."
+  },
+  "aiReasonOff": {
+    "message": "Die KI ist deaktiviert. Gliederung, Querverweise, Glossar und Export funktionieren weiterhin. Sie können die KI in den Einstellungen aktivieren.",
+    "description": "Summary section when the AI mode is off."
+  },
+  "aiReasonBrowser": {
+    "message": "Dieser Browser bietet keine integrierte KI. Sie können in den Einstellungen einen externen Endpunkt einrichten oder die KI deaktivieren.",
+    "description": "Why summaries are unavailable: the browser has no built-in AI (Firefox, older Chrome, Edge without the preview)."
+  },
+  "aiReasonLanguage": {
+    "message": "Die integrierte KI unterstützt diese Sprache nicht. Wählen Sie in den Einstellungen Englisch als Sprache der Zusammenfassungen.",
+    "description": "Why summaries are unavailable: the built-in AI refuses this language pair."
+  },
+  "aiReasonDevice": {
+    "message": "Die integrierte KI kann hier nicht ausgeführt werden. Das Gerät erfüllt möglicherweise die Anforderungen an Hardware oder Speicherplatz nicht, oder die Funktion ist im Browser oder durch eine Administratorrichtlinie deaktiviert. Sie können in den Einstellungen einen externen Endpunkt einrichten.",
+    "description": "Why summaries are unavailable: the device is not eligible, or a browser setting or policy turns the built-in AI off."
+  },
+  "aiReasonNotConfigured": {
+    "message": "Die externe KI ist noch nicht eingerichtet. Geben Sie in den Einstellungen die URL des Endpunkts und das Modell ein.",
+    "description": "Why summaries are unavailable: remote AI is selected but the endpoint or model is missing."
+  },
+  "aiReasonActivation": {
+    "message": "Die externe KI ist für diesen Endpunkt und dieses Modell nicht aktiviert. Aktivieren Sie sie in den Einstellungen.",
+    "description": "Why summaries are unavailable: remote AI has not been activated for this endpoint and model. Say activation, not consent (legal review)."
+  },
+  "aiReasonActivationFirefox": {
+    "message": "Die externe KI ist für diesen Endpunkt und dieses Modell nicht aktiviert, oder die Datenerhebung „Website-Inhalt“ ist in Firefox nicht erlaubt. Aktivieren Sie die externe KI in den Einstellungen und klicken Sie auf „Erlauben“, wenn Firefox danach fragt.",
+    "description": "Firefox build: remote AI not activated, or the optional website content data collection permission not granted."
+  },
+  "aiReasonDownload": {
+    "message": "Das lokale KI-Modell muss vor der ersten Zusammenfassung einmal heruntergeladen werden. Der Download kann einige Minuten dauern.",
+    "description": "The local model must be downloaded first; shown next to the Download model button."
+  },
+  "aiReasonDownloadFailed": {
+    "message": "Das Modell konnte nicht heruntergeladen werden. Prüfen Sie, ob Sie online sind und keine getaktete Verbindung nutzen, und versuchen Sie es dann erneut.",
+    "description": "The browser could not download the local model; shown next to the Download model button."
+  },
+  "aiErrorUnavailable": {
+    "message": "Die KI konnte diesmal keine Zusammenfassung erstellen. Versuchen Sie es erneut.",
+    "description": "Summary error: the AI failed without a more precise reason."
+  },
+  "aiErrorAborted": {
+    "message": "Die Zusammenfassung wurde abgebrochen.",
+    "description": "Summary error: the request was cancelled."
+  },
+  "aiErrorTooLong": {
+    "message": "Dieser Text ist für das Modell zu lang, auch in Teile aufgeteilt. Sie können es erneut versuchen oder in den Einstellungen den KI-Modus oder das Modell wechseln.",
+    "description": "Summary error: the text does not fit in the context window of the model, even after splitting."
+  },
+  "aiErrorFiltered": {
+    "message": "Das Modell hat für diesen Text keine Antwort geliefert (Inhalts- oder Qualitätsfilter). Versuchen Sie es erneut oder verwenden Sie ein anderes Modell.",
+    "description": "Summary error: the model withheld its answer (safety or quality filter)."
+  },
+  "aiErrorNetwork": {
+    "message": "Der KI-Endpunkt ist nicht erreichbar. Prüfen Sie Ihre Verbindung und die URL des Endpunkts in den Einstellungen.",
+    "description": "Summary error: the remote endpoint could not be reached."
+  },
+  "aiErrorCors": {
+    "message": "Der Endpunkt nimmt keine Anfragen aus dem Browser an (CORS). Der Server muss sie zulassen oder über einen Proxy erreicht werden.",
+    "description": "Summary error: the browser blocked the request because the server sends no CORS headers."
+  },
+  "aiErrorAuth": {
+    "message": "Der Endpunkt hat den API-Schlüssel abgelehnt (401 oder 403). Prüfen Sie den Schlüssel in den Einstellungen.",
+    "description": "Summary error: HTTP 401 or 403 from the remote endpoint."
+  },
+  "aiErrorRateLimited": {
+    "message": "Zu viele Anfragen (429). Warten Sie einen Moment und versuchen Sie es dann erneut.",
+    "description": "Summary error: HTTP 429 from the remote endpoint."
+  },
+  "aiErrorBadResponse": {
+    "message": "Die KI hat eine leere oder unerwartete Antwort geliefert. Versuchen Sie es erneut.",
+    "description": "Summary error: empty or malformed answer, or an unexpected HTTP error."
+  },
+  "aiErrorRedirect": {
+    "message": "Der Endpunkt hat mit einer Weiterleitung geantwortet, der ZeRegLens nicht folgt. Geben Sie in den Einstellungen die endgültige URL ein.",
+    "description": "Summary error: the remote endpoint answered with a redirect, which is never followed."
+  },
+  "noticeConsolidated": {
+    "message": "Konsolidierter Text, nur zu Informationszwecken, ohne Rechtswirkung.",
+    "description": "Banner on EUR-Lex consolidated texts. Same wording as the consolidated line of the exports."
+  },
+  "noticeMultilingual": {
+    "message": "Mehrsprachige Ansicht: Die Struktur wird nur teilweise erkannt.",
+    "description": "Banner on EUR-Lex multilingual (side by side) views, whose structure cannot be fully recovered."
+  },
+  "noticeLandingPage": {
+    "message": "Übersichtsseite: Das Dokument selbst ist nur als PDF veröffentlicht.",
+    "description": "Banner on pages that describe a document published only as PDF."
+  },
+  "noticePartial": {
+    "message": "Einige Teile der Seite konnten nicht erkannt werden.",
+    "description": "Banner when some parts of the page could not be recognized."
+  },
+  "refsExternal": {
+    "message": "Andere Rechtsakte",
+    "description": "Side panel: title of the group of references to other acts (the labels under it end with \"(other act)\" when the act is not named)."
+  },
+  "exportCopyFailed": {
+    "message": "Kopieren fehlgeschlagen",
+    "description": "Toast when the TSV could not be copied to the clipboard."
+  },
+  "panelErrorHint": {
+    "message": "Laden Sie die Seite neu, wenn das Problem weiterhin besteht.",
+    "description": "Hint under the error screen of the panel, next to the Retry button."
+  },
+  "panelPrivacyLink": {
+    "message": "Datenschutzerklärung",
+    "description": "Link to the privacy policy, under the first-run notice of the panel."
+  },
+  "outlineRecitals": {
+    "message": "Erwägungsgründe",
+    "description": "Collapsible group at the end of the outline: the recitals of the act."
+  },
+  "outlineAnnexes": {
+    "message": "Anhänge",
+    "description": "Collapsible group at the end of the outline: the annexes of the act."
+  },
+  "optionsPageTitle": {
+    "message": "ZeRegLens-Einstellungen",
+    "description": "Title of the settings page: browser tab and main heading."
+  },
+  "optionsSaved": {
+    "message": "Gespeichert",
+    "description": "Short status shown next to a settings section once a change is saved. Also read by screen readers."
+  },
+  "optionsSaveFailed": {
+    "message": "Die Änderung konnte nicht gespeichert werden. Versuchen Sie es erneut.",
+    "description": "Status shown next to a settings section when the browser could not store a change."
+  },
+  "optionsAiTitle": {
+    "message": "KI-Anbieter",
+    "description": "Settings page: heading and group name of the AI mode choice (local AI, remote AI, AI off)."
+  },
+  "optionsRemoteTitle": {
+    "message": "Externer Endpunkt",
+    "description": "Settings page: heading of the remote endpoint section, shown when remote AI is selected."
+  },
+  "optionsProviderType": {
+    "message": "Anbietertyp",
+    "description": "Settings page: label of the select that picks the API format of the remote endpoint."
+  },
+  "optionsProviderOpenAi": {
+    "message": "OpenAI-kompatibel (Mistral, Ollama, vLLM…)",
+    "description": "Settings page: option for endpoints that follow the OpenAI chat completions format. Keep the product names."
+  },
+  "optionsBaseUrl": {
+    "message": "URL des Endpunkts",
+    "description": "Settings page: label of the remote endpoint URL field. Same word as the panel explanations (endpoint)."
+  },
+  "optionsBaseUrlHintOpenAi": {
+    "message": "Zum Beispiel https://api.mistral.ai/v1 oder http://localhost:11434. ZeRegLens ergänzt den Pfad bis /v1/chat/completions.",
+    "description": "Settings page: hint under the endpoint URL for OpenAI-compatible endpoints. Keep the URLs and paths as they are."
+  },
+  "optionsBaseUrlHintAnthropic": {
+    "message": "Für Anthropic: https://api.anthropic.com oder ein Proxy. ZeRegLens ergänzt den Pfad bis /v1/messages.",
+    "description": "Settings page: hint under the endpoint URL for the Anthropic format. Keep the URL and path as they are."
+  },
+  "optionsBaseUrlInvalid": {
+    "message": "Geben Sie eine vollständige http- oder https-URL ein, zum Beispiel https://api.mistral.ai/v1.",
+    "description": "Settings page: error under the endpoint URL field when the text is not an http or https URL."
+  },
+  "optionsModel": {
+    "message": "Modell",
+    "description": "Settings page: label of the model name field of the remote endpoint."
+  },
+  "optionsApiKey": {
+    "message": "API-Schlüssel",
+    "description": "Settings page: label of the API key field (Anthropic format, where the key is required)."
+  },
+  "optionsApiKeyOptional": {
+    "message": "API-Schlüssel (optional für lokale Server)",
+    "description": "Settings page: label of the API key field for OpenAI-compatible endpoints, where self-hosted servers often need no key."
+  },
+  "optionsApiKeyHint": {
+    "message": "Wird im Erweiterungsspeicher dieses Browsers aufbewahrt, ohne Synchronisierung. Die Schaltfläche „API-Schlüssel löschen“ entfernt ihn und beendet die Aktivierung.",
+    "description": "Settings page: hint under the API key field. The quoted words are the label of optionsForgetApiKey."
+  },
+  "optionsForgetApiKey": {
+    "message": "API-Schlüssel löschen",
+    "description": "Settings page: button that erases the stored API key and ends the remote AI activation."
+  },
+  "optionsApiKeyForgotten": {
+    "message": "API-Schlüssel gelöscht.",
+    "description": "Settings page: status shown after the Forget API key button erased the key."
+  },
+  "optionsRemoteIncomplete": {
+    "message": "Geben Sie die URL des Endpunkts und das Modell ein, um die externe KI einzurichten.",
+    "description": "Settings page: shown while the remote endpoint is not set up (OpenAI-compatible format)."
+  },
+  "optionsRemoteIncompleteAnthropic": {
+    "message": "Geben Sie die URL des Endpunkts, das Modell und den API-Schlüssel ein, um die externe KI einzurichten.",
+    "description": "Settings page: shown while the remote endpoint is not set up (Anthropic format, where the key is required)."
+  },
+  "optionsFirefoxPermissionNote": {
+    "message": "Firefox bittet Sie anschließend, die Datenerhebung „Website-Inhalt“ zu erlauben.",
+    "description": "Settings page, Firefox only: line in the remote AI activation box, before the activation button."
+  },
+  "optionsFirefoxPermissionRefused": {
+    "message": "Die Datenerhebung „Website-Inhalt“ wurde in Firefox nicht erlaubt, daher wurde die externe KI nicht aktiviert. Klicken Sie erneut auf die Schaltfläche und dann auf „Erlauben“, wenn Firefox danach fragt.",
+    "description": "Settings page, Firefox only: shown when the user did not allow the website content permission after clicking the activation button."
+  },
+  "optionsFirefoxPermissionMissing": {
+    "message": "Die Datenerhebung „Website-Inhalt“ ist in Firefox nicht mehr erlaubt, daher ist die externe KI blockiert. Aktivieren Sie die externe KI erneut und klicken Sie auf „Erlauben“, wenn Firefox danach fragt.",
+    "description": "Settings page, Firefox only: shown when remote AI was activated but the website content permission was later removed (about:addons)."
+  },
+  "optionsPrefsTitle": {
+    "message": "Voreinstellungen",
+    "description": "Settings page: heading of the preferences section (summary language, CSV separator, page links)."
+  },
+  "optionsSummaryLanguage": {
+    "message": "Sprache der Zusammenfassungen",
+    "description": "Settings page: label of the select that picks the language of AI summaries."
+  },
+  "optionsLangAuto": {
+    "message": "Automatisch (Sprache des Dokuments)",
+    "description": "Settings page: summary language option that follows the language of the document."
+  },
+  "optionsLangEn": {
+    "message": "Englisch",
+    "description": "Settings page: summary language option, the English language."
+  },
+  "optionsLangFr": {
+    "message": "Französisch",
+    "description": "Settings page: summary language option, the French language."
+  },
+  "optionsLangDe": {
+    "message": "Deutsch",
+    "description": "Settings page: summary language option, the German language."
+  },
+  "optionsCsvSeparator": {
+    "message": "CSV-Trennzeichen",
+    "description": "Settings page: label of the select that picks the CSV column separator."
+  },
+  "optionsCsvAuto": {
+    "message": "Automatisch ($1)",
+    "description": "Settings page: automatic CSV separator option. $1 is optionsCsvNameComma or optionsCsvNameSemicolon, the separator used for the language of the browser."
+  },
+  "optionsCsvNameComma": {
+    "message": "Komma",
+    "description": "Settings page: name of the comma, inserted in optionsCsvAuto."
+  },
+  "optionsCsvNameSemicolon": {
+    "message": "Semikolon",
+    "description": "Settings page: name of the semicolon, inserted in optionsCsvAuto."
+  },
+  "optionsCsvComma": {
+    "message": "Komma (,)",
+    "description": "Settings page: CSV separator option, the comma. Keep the character in brackets."
+  },
+  "optionsCsvSemicolon": {
+    "message": "Semikolon (;)",
+    "description": "Settings page: CSV separator option, the semicolon. Keep the character in brackets."
+  },
+  "optionsPageLinksDesc": {
+    "message": "Wandelt die Querverweise der Seite in anklickbare Links um, solange die Seitenleiste geöffnet ist.",
+    "description": "Description of the page links checkbox (label pageLinksToggle): on the Settings page, and in the side panel as the tooltip and screen reader description of its toggle."
+  },
+  "optionsCacheTitle": {
+    "message": "Zusammenfassungs-Cache",
+    "description": "Settings page: heading of the summary cache section."
+  },
+  "optionsCacheDesc": {
+    "message": "Zusammenfassungen werden im Erweiterungsspeicher dieses Browsers aufbewahrt, damit derselbe Artikel nicht zweimal zusammengefasst wird.",
+    "description": "Settings page: what the summary cache is for."
+  },
+  "optionsCacheCount": {
+    "message": "Lokal zwischengespeicherte Zusammenfassungen: $1",
+    "description": "Settings page: number of cached summaries. $1 is the number. Worded so that it reads well for 0, 1 and more (no plural forms in browser i18n)."
+  },
+  "optionsCacheClear": {
+    "message": "Cache leeren",
+    "description": "Settings page: button that removes every cached summary."
+  },
+  "optionsCacheCleared": {
+    "message": "Cache geleert.",
+    "description": "Settings page: status shown after the cache was cleared."
+  },
+  "optionsAboutVersion": {
+    "message": "Version $1",
+    "description": "Settings page, About section: version of the installed extension. $1 is the version number, e.g. 0.1.2."
+  },
+  "optionsAboutSource": {
+    "message": "Quellcode auf GitHub",
+    "description": "Settings page, About section: link to the source code repository (opens in a new tab)."
   }
 }

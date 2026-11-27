@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { PERF_TEST, describeMeasurement, expectWithin, measure } from '../helpers/perf';
 import { enisaAdapter, isPseudoHeading } from '@/adapters/enisa';
 import { SUPPORTED_HOSTS } from '@/adapters/hosts';
 import type { ElementSink } from '@/adapters/types';
@@ -648,22 +649,21 @@ describe('markup that no fixture shows', () => {
 });
 
 describe('performance', () => {
-  /** Best of three: the first run pays for the JIT warm-up of the selector engine. */
-  function bestOf3(dom: Document, url: string): number {
-    let best = Number.POSITIVE_INFINITY;
-    for (let run = 0; run < 3; run++) {
-      const start = performance.now();
-      enisaAdapter.parseDocument(dom, { url, sink: new Map() });
-      best = Math.min(best, performance.now() - start);
-    }
-    return best;
-  }
+  // About five times the serial median on a developer machine (see tests/helpers/perf.ts). The
+  // fixtures parse in 1 to 2 ms, so their budget has a 25 ms floor against timer and GC noise.
+  const LARGEST_BUDGET_MS = 25;
+  const INFLATED_BUDGET_MS = 1000;
 
-  it('parses the largest fixtures in a few milliseconds', () => {
+  it(`parses the largest fixtures in under ${LARGEST_BUDGET_MS} ms`, PERF_TEST, () => {
     // The listing is the largest file (78 kB), the press release the largest document (61 kB).
     for (const name of [LISTING, NEWS]) {
-      const { dom, url } = load(name);
-      expect(bestOf3(dom, url)).toBeLessThan(100);
+      const timing = measure(
+        5,
+        () => load(name),
+        ({ dom, url }) => enisaAdapter.parseDocument(dom, { url, sink: new Map() }),
+      );
+      console.info(describeMeasurement(`enisa: ${name}`, timing));
+      expectWithin(timing.median, LARGEST_BUDGET_MS, name);
     }
   });
 
@@ -671,7 +671,7 @@ describe('performance', () => {
     // Far too many bold paragraphs to be headings: the press release stays one unit.
     ['news', NEWS, '<ul class="further-info">', 'News'],
     ['publication', PUBLICATION_NIS2, '<p><strong>Additional materials</strong></p>', 'Publication details'],
-  ])('parses a 1 MB %s page well under 500 ms', (_kind, name, marker, lastTitle) => {
+  ])(`parses a 1 MB %s page in under ${INFLATED_BUDGET_MS} ms`, PERF_TEST, (_kind, name, marker, lastTitle) => {
     let filler = '';
     for (let n = 1; filler.length < 1_000_000; n++) {
       filler +=
@@ -692,6 +692,13 @@ describe('performance', () => {
     // The blocks that follow the long body are still found.
     expect(doc.attachments).toEqual(parseFixture(name).attachments);
     expect(doc.articles.at(-1)!.title).toBe(lastTitle);
-    expect(bestOf3(dom, url)).toBeLessThan(500);
+
+    const timing = measure(
+      3,
+      () => toDom(html),
+      (fresh) => enisaAdapter.parseDocument(fresh, { url, sink: new Map() }),
+    );
+    console.info(describeMeasurement(`enisa: 1 MB ${name}`, timing));
+    expectWithin(timing.median, INFLATED_BUDGET_MS, `1 MB ${name}`);
   });
 });

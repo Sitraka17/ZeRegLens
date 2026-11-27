@@ -2,11 +2,21 @@
  * Everything the content script does on one page: parse on request, follow the reader, link the
  * cross-references while a side panel is connected, and leave no trace when it goes away.
  *
- * Nothing is read from the page before the user has accepted the first-run disclosure.
+ * The session never reads extension storage. The side panel tells it two things:
+ *   - whether the first-run disclosure was accepted, in every document request. Until a request says
+ *     so, nothing is read from the page and nothing is injected (fail-closed);
+ *   - whether the cross-reference links are wanted, with a `set-page-links` message right after the
+ *     port opens. Until it does, no link is injected.
  */
 import type { SiteAdapter } from '../adapters/types';
-import type { ContentToPanel, GetDocumentResponse, PanelToContent } from '../core/messages';
-import { emptyDocument, findOutlineNode, type RegDocument } from '../core/model';
+import {
+  requestHasDisclosure,
+  type ContentToPanel,
+  type GetDocumentRequest,
+  type GetDocumentResponse,
+  type PanelToContent,
+} from '../core/messages';
+import { emptyDocument, findOutlineNode, labelSeparator, type RegDocument } from '../core/model';
 import { scrollToElement, removeOverlays } from './highlight';
 import { PageLinker, type LinkTarget } from './linker';
 import { VisibleUnitTracker } from './tracker';
@@ -18,8 +28,6 @@ export interface PanelPort {
 export interface PageSessionDeps {
   adapter: SiteAdapter | undefined;
   dom: Document;
-  isDisclosureAccepted(): Promise<boolean>;
-  arePageLinksEnabled(): Promise<boolean>;
 }
 
 const REPARSE_DEBOUNCE_MS = 600;
@@ -32,15 +40,34 @@ export class PageSession {
   private mutationObserver: MutationObserver | undefined;
   private reparseTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly ports = new Set<PanelPort>();
-  private linksWanted = true;
+  /** Set by the panel's document requests only. False until a request says the disclosure was accepted. */
+  private disclosureAccepted = false;
+  /**
+   * The page links preference, as last sent by a panel. Unknown (undefined) until a panel sends it after
+   * connecting, and again once the last panel has gone: no link is injected while it is unknown.
+   */
+  private linksWanted: boolean | undefined;
 
   constructor(private readonly deps: PageSessionDeps) {}
 
-  /** Answers the side panel. Parses again on every request: the page may have changed since the last one. */
-  async getDocument(): Promise<GetDocumentResponse> {
+  /** True while the page has been read and is followed for at least one panel. For tests and diagnostics. */
+  get active(): boolean {
+    return this.tracker !== undefined || (this.linker?.active ?? false);
+  }
+
+  /**
+   * Answers the side panel. Parses again on every request: the page may have changed since the last one.
+   * The request carries the disclosure state: a request without a positive flag is answered
+   * 'consent-required', and withdraws what an earlier positive request had started.
+   */
+  getDocument(request?: Pick<GetDocumentRequest, 'disclosureAccepted'>): GetDocumentResponse {
     const { adapter } = this.deps;
     if (!adapter) return { ok: false, reason: 'unsupported' };
-    if (!(await this.deps.isDisclosureAccepted())) return { ok: false, reason: 'consent-required' };
+    if (!requestHasDisclosure(request)) {
+      this.revokeDisclosure();
+      return { ok: false, reason: 'consent-required' };
+    }
+    this.disclosureAccepted = true;
     try {
       return { ok: true, document: this.parse() };
     } catch (error) {
@@ -48,11 +75,13 @@ export class PageSession {
     }
   }
 
-  async connect(port: PanelPort): Promise<void> {
+  /**
+   * A panel opened its port. The page is followed only once a document request has carried the
+   * disclosure flag; a port that connects before that waits, and is activated by that request.
+   */
+  connect(port: PanelPort): void {
     this.ports.add(port);
-    if (!this.deps.adapter || !(await this.deps.isDisclosureAccepted())) return;
-    if (!this.ports.has(port)) return; // disconnected while we were waiting
-    this.linksWanted = await this.deps.arePageLinksEnabled();
+    if (!this.deps.adapter || !this.disclosureAccepted) return;
     if (!this.regDocument) this.parse();
     this.activate();
   }
@@ -83,11 +112,29 @@ export class PageSession {
     if (this.reparseTimer !== undefined) clearTimeout(this.reparseTimer);
     this.reparseTimer = undefined;
     removeOverlays(this.deps.dom);
+    // The next panel says again whether it wants the links.
+    this.linksWanted = undefined;
+  }
+
+  /** A panel says the disclosure is not (or no longer) accepted: stop and forget what was read. */
+  private revokeDisclosure(): void {
+    const wasAccepted = this.disclosureAccepted;
+    this.disclosureAccepted = false;
+    if (!wasAccepted && !this.regDocument) return;
+    const linksWanted = this.linksWanted;
+    this.teardown();
+    // The ports stay open: keep their preference for when the disclosure is accepted again.
+    if (this.ports.size > 0) this.linksWanted = linksWanted;
+    this.regDocument = undefined;
+    this.sink = new Map();
   }
 
   private parse(): RegDocument {
     const { adapter, dom } = this.deps;
-    if (!adapter) return emptyDocument({ source: 'eurlex', url: dom.location.href });
+    // Never reached without both (see getDocument and connect): a guard, in case a new caller forgets.
+    if (!adapter || !this.disclosureAccepted) {
+      return emptyDocument({ source: adapter?.id ?? 'eurlex', url: dom.location.href });
+    }
     // Our own link hosts keep the text in place, but parsing a pristine page is simpler to reason about.
     const hadLinks = this.linker?.active ?? false;
     this.linker?.remove();
@@ -103,7 +150,7 @@ export class PageSession {
   /** Starts what only makes sense while a panel is listening. */
   private activate(): void {
     const regDocument = this.regDocument;
-    if (!regDocument || this.ports.size === 0) return;
+    if (!regDocument || !this.disclosureAccepted || this.ports.size === 0) return;
 
     this.tracker?.stop();
     const units = regDocument.articles.flatMap((unit) => {
@@ -115,13 +162,13 @@ export class PageSession {
     });
     this.tracker.start();
 
-    if (this.linksWanted) this.injectLinks();
+    if (this.linksWanted === true) this.injectLinks();
     if (this.deps.adapter?.clientRendered && regDocument.articles.length === 0) this.watchForContent();
   }
 
   private injectLinks(): void {
     const regDocument = this.regDocument;
-    if (!regDocument || this.ports.size === 0) return;
+    if (!regDocument || !this.disclosureAccepted || this.linksWanted !== true || this.ports.size === 0) return;
     this.linker ??= new PageLinker({
       document: regDocument,
       sink: this.sink,
@@ -174,13 +221,14 @@ export class PageSession {
 
 /** "Article 30: Key contractual provisions", used as the tooltip of a cross-reference link. */
 export function describeTarget(regDocument: RegDocument, targetId: string): string {
+  const separator = labelSeparator(regDocument.language);
   const unit = regDocument.articles.find((candidate) => candidate.id === targetId);
-  if (unit) return unit.title ? `${unit.label}: ${unit.title}` : unit.label;
+  if (unit) return unit.title ? `${unit.label}${separator}${unit.title}` : unit.label;
   const annex = regDocument.annexes.find((candidate) => candidate.id === targetId);
-  if (annex) return annex.title ? `${annex.label}: ${annex.title}` : annex.label;
+  if (annex) return annex.title ? `${annex.label}${separator}${annex.title}` : annex.label;
   const recital = regDocument.recitals.find((candidate) => candidate.id === targetId);
   if (recital) return `(${recital.number})`;
   const node = findOutlineNode(regDocument.outline, targetId);
-  if (node) return node.title ? `${node.label}: ${node.title}` : node.label;
+  if (node) return node.title ? `${node.label}${separator}${node.title}` : node.label;
   return targetId;
 }

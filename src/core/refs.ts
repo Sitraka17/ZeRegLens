@@ -21,6 +21,13 @@ export type DetectedReference = Reference & {
    * inside an article ("Article 28(1) to (3)").
    */
   rangeTo?: string;
+  /**
+   * Set on the reference that opens a range of points or paragraphs inside one unit: "Article 2(1),
+   * points (a) to (d)" gives `subRangeTo: "d"` and `subRangeKind: "point"` on the reference to point (a)
+   * (the reference to point (d) follows). The units covered are the same, the label is not.
+   */
+  subRangeTo?: string;
+  subRangeKind?: 'paragraph' | 'point';
   /** Enclosing divisions named with the reference, as an id suffix: "Chapter V, Section II" gives "cpt-V". */
   within?: string;
 };
@@ -787,6 +794,14 @@ function toReference(text: string, draft: Draft): DetectedReference {
   if (draft.scope === 'external' && draft.externalAct !== undefined) reference.externalAct = draft.externalAct;
   // A range of paragraphs inside an article is not a range of units.
   if (draft.rangeEnd !== undefined && draft.partKind === kind) reference.rangeTo = draft.rangeEnd;
+  else if (
+    draft.rangeEnd !== undefined &&
+    (draft.partKind === 'point' || draft.partKind === 'paragraph') &&
+    values[draft.partKind] !== undefined
+  ) {
+    reference.subRangeTo = draft.rangeEnd;
+    reference.subRangeKind = draft.partKind;
+  }
   if (within !== undefined) reference.within = within;
   return reference;
 }
@@ -1178,7 +1193,7 @@ function between(order: readonly string[], from: string, to: string | undefined)
 }
 
 /** Every id a resolved reference stands for: a range counts for each unit in between. */
-function expandTargets(reference: DetectedReference, index: DocumentIndex, unit: Article): string[] {
+function expandTargets(reference: DetectedReference, index: DocumentIndex, unit: Article | undefined): string[] {
   const { targetId, rangeTo } = reference;
   if (targetId === undefined) return [];
   if (rangeTo === undefined) return [targetId];
@@ -1189,9 +1204,17 @@ function expandTargets(reference: DetectedReference, index: DocumentIndex, unit:
       return between(index.recitalOrder, targetId, index.recitals.get(numberKey(rangeTo)));
     case 'annex':
       return between(index.annexOrder, targetId, index.annexes.get(numberKey(rangeTo)));
+    case 'paragraph':
+      // Guidelines numbered by paragraph: "paragraphs 25 to 30" are units. A relative range stays one unit.
+      if (!index.hasParagraphUnits || !index.units.has(targetId)) return [targetId];
+      return between(index.unitOrder, targetId, findUnit(index, 'paragraph', rangeTo));
     case 'title':
     case 'chapter':
     case 'section': {
+      // Guidelines and standards whose units are sections: "sections 3 to 5" is a range of units.
+      if (reference.kind === 'section' && index.units.has(targetId)) {
+        return between(index.unitOrder, targetId, findUnit(index, 'section', rangeTo));
+      }
       const first = index.nodes.find((candidate) => candidate.node.id === targetId);
       const last = findDivision({ ...reference, number: rangeTo }, index, unit);
       const siblings = first?.parent?.node.children ?? index.nodes.filter((n) => !n.parent).map((n) => n.node);
@@ -1204,6 +1227,18 @@ function expandTargets(reference: DetectedReference, index: DocumentIndex, unit:
     default:
       return [targetId];
   }
+}
+
+/**
+ * Every id a resolved reference stands for, exactly as `buildRefGraph` counts it on the incoming side: the
+ * target alone for a plain reference, each unit in between for a range ("Articles 5 to 14" gives art-5 to
+ * art-14), nothing when the reference did not resolve. A range whose end is not in the document counts for
+ * its start only. `unitId` is the unit the reference was found in: it picks the right "Section 3" when
+ * several chapters have one. Self citations are kept: filtering them out is up to the caller.
+ */
+export function referenceTargets(reference: DetectedReference, document: RegDocument, unitId?: string): string[] {
+  const index = indexDocument(document);
+  return expandTargets(reference, index, unitId === undefined ? undefined : index.units.get(unitId));
 }
 
 /**

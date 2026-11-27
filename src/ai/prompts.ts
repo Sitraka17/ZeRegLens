@@ -14,11 +14,20 @@
  */
 import type { DefinitionRequest, OutputLanguage, SummaryRequest } from '@/ai/provider';
 
-/** Fixed last line of every summary, in the output language. */
+/**
+ * Fixed last line of every summary, in the output language. Word for word the `summaryDisclaimer`
+ * message of public/_locales (approved wording; a test keeps the two identical), so that a summary
+ * carries the same notice in the panel and in every export.
+ */
 export const DISCLAIMER: Record<OutputLanguage, string> = {
-  en: 'This summary is generated automatically and does not constitute legal advice.',
-  fr: 'Ce r\u00e9sum\u00e9 est g\u00e9n\u00e9r\u00e9 automatiquement et ne constitue pas un avis juridique.',
-  de: 'Diese Zusammenfassung wird automatisch erstellt und stellt keine Rechtsberatung dar.',
+  en: 'AI-generated summary for reading assistance only. Always verify against the original text. This does not constitute legal advice or an official interpretation.',
+  fr:
+    'R\u00e9sum\u00e9 g\u00e9n\u00e9r\u00e9 par IA, fourni uniquement comme aide \u00e0 la lecture. ' +
+    'V\u00e9rifiez toujours avec le texte original. ' +
+    'Ceci ne constitue ni un avis juridique ni une interpr\u00e9tation officielle.',
+  de:
+    'KI-generierte Zusammenfassung, nur als Lesehilfe. \u00dcberpr\u00fcfen Sie immer den Originaltext. ' +
+    'Dies stellt keine Rechtsberatung oder offizielle Auslegung dar.',
 };
 
 /** What the model must answer when the excerpt does not allow a definition. The UI can compare against it. */

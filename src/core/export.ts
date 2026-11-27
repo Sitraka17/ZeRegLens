@@ -3,12 +3,24 @@
  *
  * The CSV is pasted into controls matrices by compliance officers and auditors, so the encoders are
  * strict: RFC 4180 quoting, OWASP formula neutralisation, UTF-8 BOM. Everything here is pure and
- * synchronous (no DOM, no browser API, no clock): the caller passes the export date in.
+ * synchronous (no DOM, no browser API, no clock): the caller passes the export date and the
+ * extension version in.
  * The source stays ASCII: accents and typographic characters are written as \u escapes.
  */
-import type { Article, OutlineNode, RefGraph, RefKind, Reference, RegDocument } from '@/core/model';
+import type { Article, DocNotice, OutlineNode, RefGraph, RefKind, Reference, RegDocument } from '@/core/model';
+import { referenceTargets, type DetectedReference } from '@/core/refs';
 
 export type ExportLocale = 'en' | 'fr' | 'de';
+
+/** Where a summary comes from, so that an export says which AI wrote it. */
+export interface ExportSummaryMeta {
+  /** `local` (AI built into the browser) or `remote` (the endpoint the user configured). */
+  provider: string;
+  /** Model name as the provider reports it: "gemini-nano (Summarizer API)", the remote model name. */
+  model?: string;
+  /** Remote only: origin of the endpoint that received the text, "https://api.mistral.ai". */
+  endpoint?: string;
+}
 
 export interface ExportInput {
   document: RegDocument;
@@ -16,12 +28,18 @@ export interface ExportInput {
   unitIds?: string[];
   /** Summary bullets per unit id (may be missing for most units). */
   summaries?: Record<string, string[]>;
-  /** Key terms per unit id. */
+  /** Provider and model of each summary, by unit id. Only read for units that have summary bullets. */
+  summaryMeta?: Record<string, ExportSummaryMeta>;
+  /** Key terms per unit id: the glossary terms found in the unit (see `keyTermsByUnit` in glossary.ts). */
   keyTerms?: Record<string, string[]>;
   /** Citation graph: outgoing references per unit id. */
   graph?: RefGraph;
   /** Language of the column headers and of the Markdown labels. The content stays in the language of the document. */
   locale: ExportLocale;
+  /** Export date, printed as given (ISO 8601 advised). `ReportOptions.exportedAt` wins when both are set. */
+  exportedAt?: string;
+  /** Tool and version that wrote the export, see `exportGenerator`. `ReportOptions.generator` wins when both are set. */
+  generator?: string;
 }
 
 export interface ExportRow {
@@ -47,9 +65,11 @@ export interface ExportReference {
   externalAct: string | null;
 }
 
+export type CsvSeparatorChar = ',' | ';';
+
 export interface CsvOptions {
-  /** Default: `;` for fr (a French Excel splits on semicolons), `,` for en. */
-  separator?: ',' | ';';
+  /** Default: `defaultCsvSeparator(locale)`, `;` for fr and de, `,` for en. */
+  separator?: CsvSeparatorChar;
   /** UTF-8 byte order mark, on by default: without it Excel reads the file as ANSI and breaks accents. */
   bom?: boolean;
 }
@@ -57,6 +77,8 @@ export interface CsvOptions {
 export interface ReportOptions {
   /** Export date, printed as given (ISO 8601 advised). Passed in so that the output stays deterministic. */
   exportedAt?: string;
+  /** Tool and version that wrote the export: "ZeRegLens 0.1.2". Passed in, like the date. */
+  generator?: string;
   /** Adds the full text of each unit. Default false. */
   includeText?: boolean;
 }
@@ -67,6 +89,11 @@ export interface ExportJsonUnit {
   title: string | null;
   number: string;
   summary: string[];
+  /** `local` or `remote` when the unit has a summary and the caller said where it came from, null otherwise. */
+  summaryProvider: string | null;
+  summaryModel: string | null;
+  /** Remote summaries: origin of the endpoint that received the text; null otherwise. */
+  summaryEndpoint: string | null;
   keyTerms: string[];
   references: ExportReference[];
   anchorUrl: string;
@@ -76,6 +103,11 @@ export interface ExportJsonUnit {
 export interface ExportJson {
   schemaVersion: number;
   exportedAt?: string;
+  generator?: string;
+  /** The AI summary disclaimer, in the export locale. Present only when at least one unit has a summary. */
+  summaryNotice?: string;
+  /** The reading aid notice (panelFooterDisclaimer), in the export locale. Always present. */
+  notice: string;
   document: {
     id: string;
     title: string;
@@ -83,16 +115,95 @@ export interface ExportJson {
     url: string;
     language: string;
     celex: string | null;
+    /** True for a consolidated text: a documentation tool without legal effect. */
+    consolidated: boolean;
+    notices: DocNotice[];
   };
   units: ExportJsonUnit[];
 }
 
-/** Version of the JSON export format. It evolves on its own, not with the internal model. */
-export const EXPORT_SCHEMA_VERSION = 1;
+/**
+ * Version of the JSON export format. It evolves on its own, not with the internal model.
+ * 2: generator, summaryNotice, notice, document.consolidated and document.notices, summaryProvider,
+ * summaryModel and summaryEndpoint per unit, ranges printed as one reference ("Articles 5 to 14",
+ * "Article 2(1), points (a) to (d)").
+ */
+export const EXPORT_SCHEMA_VERSION = 2;
+
+/** The generator line of an export, from the extension version: "ZeRegLens 0.1.2". */
+export function exportGenerator(version: string): string {
+  const trimmed = version.trim();
+  return trimmed === '' ? 'ZeRegLens' : `ZeRegLens ${trimmed}`;
+}
+
+/**
+ * Separator of a CSV file when the user leaves it on auto: a French or German Excel splits on semicolons
+ * (the comma is their decimal separator), an English one on commas. Takes any locale tag: "fr", "de-LU".
+ */
+export function defaultCsvSeparator(locale: string): CsvSeparatorChar {
+  const language = locale.slice(0, 2).toLowerCase();
+  return language === 'fr' || language === 'de' ? ';' : ',';
+}
+
+/** The separator to use for a stored preference: `,` or `;` as chosen, anything else (`auto`, unset) the default. */
+export function csvSeparatorFor(preference: string | null | undefined, locale: string): CsvSeparatorChar {
+  return preference === ',' || preference === ';' ? preference : defaultCsvSeparator(locale);
+}
+
+interface ExportNotices {
+  /** Under the summaries: the summaryDisclaimer message of the locales, word for word. */
+  summary: string;
+  /** Last line of a Markdown export: the panelFooterDisclaimer message of the locales, word for word. */
+  footer: string;
+  /** For a consolidated text, as EUR-Lex itself warns. */
+  consolidated: string;
+}
+
+const NOTICES: Record<ExportLocale, ExportNotices> = {
+  en: {
+    summary:
+      'AI-generated summary for reading assistance only. Always verify against the original text. ' +
+      'This does not constitute legal advice or an official interpretation.',
+    footer: 'Navigation and reading aid only. Not legal advice. Verify all content against official sources.',
+    consolidated: 'Consolidated text, documentation tool without legal effect.',
+  },
+  fr: {
+    summary:
+      'R\u00e9sum\u00e9 g\u00e9n\u00e9r\u00e9 par IA, fourni uniquement comme aide \u00e0 la lecture. ' +
+      'V\u00e9rifiez toujours avec le texte original. ' +
+      'Ceci ne constitue ni un avis juridique ni une interpr\u00e9tation officielle.',
+    footer:
+      "Outil de navigation et d'aide \u00e0 la lecture uniquement. Ne constitue pas un avis juridique. " +
+      'V\u00e9rifiez avec les sources officielles.',
+    consolidated: 'Texte consolid\u00e9, outil de documentation sans effet juridique.',
+  },
+  de: {
+    summary:
+      'KI-generierte Zusammenfassung, nur als Lesehilfe. \u00dcberpr\u00fcfen Sie immer den Originaltext. ' +
+      'Dies stellt keine Rechtsberatung oder offizielle Auslegung dar.',
+    footer:
+      'Nur Navigations- und Lesehilfe. Keine Rechtsberatung. ' +
+      '\u00dcberpr\u00fcfen Sie alle Inhalte anhand offizieller Quellen.',
+    consolidated: 'Konsolidierter Text, nur zu Informationszwecken, ohne Rechtswirkung.',
+  },
+};
+
+/** The notices an export prints, in the export locale. */
+export function exportNotices(locale: ExportLocale): ExportNotices {
+  return { ...NOTICES[locale] };
+}
+
+/** EUR-Lex consolidated versions: the adapter sets the flag, the notice, or both. */
+function isConsolidated(document: RegDocument): boolean {
+  return document.consolidated === true || document.notices.includes('consolidated');
+}
 
 const BOM = '\uFEFF';
 const CRLF = '\r\n';
-/** Summary bullets never start with a hyphen: Excel would read the cell as a formula. */
+/**
+ * Summary bullets never start with a hyphen: Excel would read the cell as a formula. In CSV and TSV the
+ * AI summary notice is the last line of the summary cell, so a pasted summary keeps it.
+ */
 const BULLET = '\u2022';
 /** Words of the title kept in a Text Fragment URL. */
 const FRAGMENT_TITLE_WORDS = 5;
@@ -113,7 +224,7 @@ const HEADERS: Record<ExportLocale, ExportRow> = {
     document: 'document',
     article: 'article',
     title: 'title',
-    summary: 'summary',
+    summary: 'ai_summary',
     keyTerms: 'key_terms',
     references: 'references',
     anchorUrl: 'anchor_url',
@@ -122,8 +233,8 @@ const HEADERS: Record<ExportLocale, ExportRow> = {
     document: 'document',
     article: 'article',
     title: 'titre',
-    summary: 'r\u00e9sum\u00e9',
-    keyTerms: 'termes cl\u00e9s',
+    summary: 'r\u00e9sum\u00e9_ia',
+    keyTerms: 'termes_cl\u00e9s',
     references: 'renvois',
     anchorUrl: 'url_ancre',
   },
@@ -131,7 +242,7 @@ const HEADERS: Record<ExportLocale, ExportRow> = {
     document: 'Dokument',
     article: 'Artikel',
     title: 'Titel',
-    summary: 'Zusammenfassung',
+    summary: 'KI_Zusammenfassung',
     keyTerms: 'Schl\u00fcsselbegriffe',
     references: 'Querverweise',
     anchorUrl: 'Anker_URL',
@@ -159,15 +270,18 @@ export function buildRows(input: ExportInput): ExportRow[] {
   return selectUnits(input).map((unit) => buildRow(input, unit, targets));
 }
 
-/** Takes any labelled item, not only an Article: v1 exports units, annexes and recitals can follow. */
+/** Takes any labelled item, not only an Article: units are exported today, annexes and recitals can follow. */
 function buildRow(input: ExportInput, unit: ExportableUnit, targets: Map<string, Target>): ExportRow {
+  const bullets = summaryBullets(input, unit.id);
   return {
     document: documentName(input.document),
     article: clean(unit.label),
     title: clean(unit.title ?? ''),
-    summary: summaryBullets(input, unit.id)
-      .map((bullet) => `${BULLET} ${bullet}`)
-      .join('\n'),
+    // The cell starts with the bullet character, so formula neutralisation never applies to it.
+    summary:
+      bullets.length > 0
+        ? [...bullets.map((bullet) => `${BULLET} ${bullet}`), NOTICES[input.locale].summary].join('\n')
+        : '',
     keyTerms: unitKeyTerms(input, unit.id).join('; '),
     references: collectReferences(input.document, input.graph, unit.id, targets)
       .map((reference) => reference.label)
@@ -195,9 +309,14 @@ function unitKeyTerms(input: ExportInput, unitId: string): string[] {
   return [...new Set(terms)];
 }
 
-/** Collapses every run of white space (NBSP, zero width space and line breaks included) and trims. */
+/**
+ * Collapses every run of white space (NBSP, zero width space and line breaks included) and trims.
+ * U+034F and U+2060 go with it: with U+200B they make the invisible watermark that the built-in AI of
+ * Edge adds to its output, which must not end up in a spreadsheet cell.
+ */
 function clean(value: string): string {
-  return value.replace(/[\s\u200b]+/g, ' ').trim();
+  // U+034F is a combining mark: kept out of a character class, where it would read as part of another one.
+  return value.replace(/(?:[\s\u200b\u2060]|\u034f)+/g, ' ').trim();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -216,6 +335,54 @@ const REF_WORDS: Record<ExportLocale, Partial<Record<RefKind, string>>> = {
   en: { annex: 'Annex', chapter: 'Chapter', section: 'Section', title: 'Title', recital: 'Recital' },
   fr: { annex: 'Annexe', chapter: 'Chapitre', section: 'Section', title: 'Titre', recital: 'Consid\u00e9rant' },
   de: { annex: 'Anhang', chapter: 'Kapitel', section: 'Abschnitt', title: 'Titel', recital: 'Erw\u00e4gungsgrund' },
+};
+
+/** "Article" in the language of the document, for articles of other acts (the cited act gives no label). */
+const ARTICLE_WORD: Record<ExportLocale, string> = { en: 'Article', fr: 'Article', de: 'Artikel' };
+
+/** A range of units, written the way the texts print it: "Articles 5 to 14", "Annexes I \u00e0 III". */
+interface RangeWords {
+  to: string;
+  plural: Partial<Record<RefKind, string>>;
+}
+
+const RANGE_WORDS: Record<ExportLocale, RangeWords> = {
+  en: {
+    to: 'to',
+    plural: {
+      article: 'Articles',
+      annex: 'Annexes',
+      chapter: 'Chapters',
+      section: 'Sections',
+      title: 'Titles',
+      recital: 'Recitals',
+      paragraph: 'Paragraphs',
+    },
+  },
+  fr: {
+    to: '\u00e0',
+    plural: {
+      article: 'Articles',
+      annex: 'Annexes',
+      chapter: 'Chapitres',
+      section: 'Sections',
+      title: 'Titres',
+      recital: 'Consid\u00e9rants',
+      paragraph: 'Paragraphes',
+    },
+  },
+  de: {
+    to: 'bis',
+    plural: {
+      article: 'Artikel',
+      annex: 'Anh\u00e4nge',
+      chapter: 'Kapitel',
+      section: 'Abschnitte',
+      title: 'Titel',
+      recital: 'Erw\u00e4gungsgr\u00fcnde',
+      paragraph: 'Abs\u00e4tze',
+    },
+  },
 };
 
 /** Contracted "de" in front of the act names met in EU and Luxembourg texts ("du r\u00e8glement", "de la directive"). */
@@ -241,12 +408,19 @@ const FRENCH_OF = new Map<string, string>([
   ['lignes', 'des '],
   ['normes', 'des '],
   ['statuts', 'des '],
+  ['r\u00e8glements', 'des '],
+  ['directives', 'des '],
+  ['d\u00e9cisions', 'des '],
+  ['trait\u00e9s', 'des '],
 ]);
 
 /**
  * References of a unit as the export prints them: internal resolved references first, deduplicated
- * and in document order, then references to other acts, grouped by act.
+ * and in document order, then references to other acts, grouped by act, each with its act.
  * A unit citing one of its own paragraphs is not a cross-reference: self-references are left out.
+ * A range of units is one reference, "Articles 5 to 14", whose `targetId` is the first unit of the range
+ * (other than the citing unit): it covers what the incoming side of `buildRefGraph` counts. A range whose
+ * end is not in the document counts for its start only, as in the graph.
  */
 export function unitReferences(input: Pick<ExportInput, 'document' | 'graph'>, unitId: string): ExportReference[] {
   return collectReferences(input.document, input.graph, unitId, indexTargets(input.document));
@@ -262,23 +436,56 @@ function collectReferences(
   const internal = new Map<string, { reference: ExportReference; rank: number; ref: Reference }>();
   const external = new Map<string, { reference: ExportReference; act: number; ref: Reference }>();
   const acts = new Map<string, number>();
+  // The graph keeps what the detector found: a range opens with `rangeTo` set.
+  const outgoing: readonly DetectedReference[] = graph?.outgoing[unitId] ?? [];
 
-  for (const ref of graph?.outgoing[unitId] ?? []) {
+  for (let position = 0; position < outgoing.length; position++) {
+    const ref = outgoing[position];
+    if (ref === undefined) continue;
+    const closing = closingReference(ref, outgoing[position + 1]);
+    // "Article 2(1), points (a) to (d)": one reference, printed as a range, instead of its two ends.
+    const subRange =
+      closingSubReference(ref, outgoing[position + 1]) === undefined ? undefined : subRangeSuffix(ref, language);
+    if (subRange !== undefined) position++;
+
     if (ref.scope === 'external') {
       const act = clean(ref.externalAct ?? '');
-      const label = externalLabel(ref, act, language);
+      // Another act cannot be checked: a range printed with both ends is kept as printed.
+      let range = closing === undefined ? undefined : rangeLabel(ref, language);
+      if (range !== undefined) position++;
+      if (subRange !== undefined) range = subRangeHead(ref, language, undefined) + subRange;
+      const label = externalLabel(ref, act, language, range);
       if (external.has(label)) continue;
       if (!acts.has(act)) acts.set(act, acts.size);
       const reference: ExportReference = { label, scope: 'external', targetId: null, externalAct: act || null };
       external.set(label, { reference, act: acts.get(act) ?? 0, ref });
-    } else if (ref.targetId !== undefined && ref.targetId !== unitId) {
-      const target = targets.get(ref.targetId);
-      const label =
-        target?.label === undefined ? describeByFields(ref, language) : target.label + subdivision(ref, language);
-      if (internal.has(label)) continue;
-      const reference: ExportReference = { label, scope: 'internal', targetId: ref.targetId, externalAct: null };
-      internal.set(label, { reference, rank: target?.rank ?? Number.MAX_SAFE_INTEGER, ref });
+      continue;
     }
+
+    if (ref.targetId === undefined) continue;
+    const covered = ref.rangeTo === undefined ? [ref.targetId] : referenceTargets(ref, document, unitId);
+    const range = covered.length > 1 ? rangeLabel(ref, language) : undefined;
+    if (range !== undefined) {
+      // The end of the range is part of the range label.
+      if (closing !== undefined) position++;
+      const targetId = covered.find((id) => id !== unitId);
+      if (targetId === undefined || internal.has(range)) continue;
+      const reference: ExportReference = { label: range, scope: 'internal', targetId, externalAct: null };
+      internal.set(range, { reference, rank: targets.get(targetId)?.rank ?? Number.MAX_SAFE_INTEGER, ref });
+      continue;
+    }
+
+    if (ref.targetId === unitId) continue;
+    const target = targets.get(ref.targetId);
+    const label =
+      subRange !== undefined
+        ? subRangeHead(ref, language, target?.label) + subRange
+        : target?.label === undefined
+          ? describeByFields(ref, language)
+          : target.label + subdivision(ref, language);
+    if (internal.has(label)) continue;
+    const reference: ExportReference = { label, scope: 'internal', targetId: ref.targetId, externalAct: null };
+    internal.set(label, { reference, rank: target?.rank ?? Number.MAX_SAFE_INTEGER, ref });
   }
 
   const sortedInternal = [...internal.values()].sort((a, b) => a.rank - b.rank || compareSubdivision(a.ref, b.ref));
@@ -313,9 +520,11 @@ function indexTargets(document: RegDocument): Map<string, Target> {
     unitIndex.set(unit.id, index);
     targets.set(unit.id, { label: clean(unit.label) || undefined, rank: bodyStart + index * stride + nodes.length });
   });
+  const labels = divisionLabels(document.outline);
   nodes.forEach((node, order) => {
     const first = firstUnitIndex(node, unitIndex) ?? document.articles.length;
-    targets.set(node.id, { label: tidyLabel(node.label) || undefined, rank: bodyStart + first * stride + order });
+    const label = labels.get(node.id);
+    targets.set(node.id, { label: label === '' ? undefined : label, rank: bodyStart + first * stride + order });
   });
 
   const annexStart = bodyStart + (document.articles.length + 1) * stride;
@@ -323,6 +532,29 @@ function indexTargets(document: RegDocument): Map<string, Target> {
     targets.set(annex.id, { label: tidyLabel(annex.label) || undefined, rank: annexStart + index });
   });
   return targets;
+}
+
+/**
+ * Label of each division, with the divisions that contain it when both are numbered headings of the
+ * "Word number" kind: DORA has three "Section II", so the label reads "Chapter V, Section II".
+ */
+export function divisionLabels(outline: OutlineNode[]): Map<string, string> {
+  const labels = new Map<string, string>();
+  const visit = (nodes: OutlineNode[], parent: string | undefined): void => {
+    for (const node of nodes) {
+      const own = tidyLabel(node.label);
+      const label = parent !== undefined && isNumberedHeading(own) ? `${parent}, ${own}` : own;
+      labels.set(node.id, label);
+      visit(node.children, isNumberedHeading(own) ? label : undefined);
+    }
+  };
+  visit(outline, undefined);
+  return labels;
+}
+
+/** "Chapter V", "Section II", "Titre III": one word and a number, the labels of EUR-Lex divisions. */
+function isNumberedHeading(label: string): boolean {
+  return /^\p{L}+ (?:[IVXLCDM]+|\d+[A-Za-z]?)$/u.test(label);
 }
 
 function flattenOutline(nodes: OutlineNode[]): OutlineNode[] {
@@ -354,7 +586,7 @@ function documentLanguage(document: RegDocument): ExportLocale | undefined {
 /** Description built from the parsed fields, for targets the document cannot label (other acts, mostly). */
 function describeByFields(ref: Reference, language: ExportLocale | undefined): string {
   if (language === undefined) return clean(ref.raw);
-  if (ref.article !== undefined) return `Article ${ref.article}${subdivision(ref, language)}`;
+  if (ref.article !== undefined) return `${ARTICLE_WORD[language]} ${ref.article}${subdivision(ref, language)}`;
   const word = REF_WORDS[language][ref.kind];
   return word !== undefined && ref.number !== undefined ? `${word} ${ref.number}` : clean(ref.raw);
 }
@@ -367,8 +599,94 @@ function subdivision(ref: Reference, language: ExportLocale | undefined): string
   return language === 'fr' ? `, point ${ref.point})` : `, point (${ref.point})`;
 }
 
-function externalLabel(ref: Reference, act: string, language: ExportLocale | undefined): string {
-  const base = describeByFields(ref, language);
+/** Number of the unit a reference names: the article, the paragraph of a guideline, or the division. */
+function unitNumber(ref: Reference): string | undefined {
+  if (ref.kind === 'article') return ref.article;
+  if (ref.kind === 'paragraph') return ref.paragraph;
+  return ref.number;
+}
+
+/**
+ * The reference that closes the range `opening` starts. The detector prints it right after the opening one,
+ * with the same kind and owner: "Articles 5 to 14" gives "Articles 5" (`rangeTo` "14"), then "14".
+ */
+function closingReference(opening: DetectedReference, next: DetectedReference | undefined): Reference | undefined {
+  if (opening.rangeTo === undefined || next === undefined) return undefined;
+  if (next.kind !== opening.kind || next.scope !== opening.scope || next.externalAct !== opening.externalAct) {
+    return undefined;
+  }
+  if (next.point !== undefined || (next.kind !== 'paragraph' && next.paragraph !== undefined)) return undefined;
+  return unitNumber(next) === opening.rangeTo ? next : undefined;
+}
+
+/**
+ * The reference that closes the range of points or paragraphs `opening` starts, in the same unit:
+ * "Article 2(1), points (a) to (d)" gives "Article 2(1), points (a)" (`subRangeTo` "d"), then "(d)".
+ */
+function closingSubReference(opening: DetectedReference, next: DetectedReference | undefined): Reference | undefined {
+  if (opening.subRangeTo === undefined || next === undefined) return undefined;
+  if (next.kind !== opening.kind || next.scope !== opening.scope || next.externalAct !== opening.externalAct) {
+    return undefined;
+  }
+  if (next.article !== opening.article || next.number !== opening.number || next.targetId !== opening.targetId) {
+    return undefined;
+  }
+  if (opening.subRangeKind === 'point') {
+    return next.paragraph === opening.paragraph && next.point === opening.subRangeTo ? next : undefined;
+  }
+  return next.point === undefined && next.paragraph === opening.subRangeTo ? next : undefined;
+}
+
+interface SubRangeWords {
+  to: string;
+  points: string;
+  paragraphs: string;
+  point: (label: string) => string;
+}
+
+const SUB_RANGE_WORDS: Record<ExportLocale, SubRangeWords> = {
+  en: { to: 'to', points: 'points', paragraphs: 'paragraphs', point: (label) => `(${label})` },
+  fr: { to: '\u00e0', points: 'points', paragraphs: 'paragraphes', point: (label) => `${label})` },
+  de: { to: 'bis', points: 'Buchstaben', paragraphs: 'Abs\u00e4tze', point: (label) => label },
+};
+
+/** What comes after the unit in a range of points or paragraphs: "(1), points (a) to (d)", ", paragraphs 1 to 3". */
+function subRangeSuffix(ref: DetectedReference, language: ExportLocale | undefined): string | undefined {
+  if (language === undefined || ref.subRangeTo === undefined) return undefined;
+  const words = SUB_RANGE_WORDS[language];
+  const end = clean(ref.subRangeTo);
+  if (ref.subRangeKind === 'point') {
+    if (ref.point === undefined) return undefined;
+    const paragraph = ref.paragraph === undefined ? '' : `(${ref.paragraph})`;
+    return `${paragraph}, ${words.points} ${words.point(clean(ref.point))} ${words.to} ${words.point(end)}`;
+  }
+  if (ref.paragraph === undefined) return undefined;
+  return `, ${words.paragraphs} ${clean(ref.paragraph)} ${words.to} ${end}`;
+}
+
+/** The unit a range of points or paragraphs sits in: its label in the document, or "Article 2" for another act. */
+function subRangeHead(ref: Reference, language: ExportLocale | undefined, label: string | undefined): string {
+  if (label !== undefined) return label;
+  if (language !== undefined && ref.article !== undefined) return `${ARTICLE_WORD[language]} ${ref.article}`;
+  return describeByFields({ ...ref, paragraph: undefined, point: undefined }, language);
+}
+
+/**
+ * "Articles 5 to 14", "Consid\u00e9rants 1 \u00e0 3", "Anh\u00e4nge I bis III". Undefined for a range inside an
+ * article, and in a language without range words: both ends are then listed on their own, as printed.
+ */
+function rangeLabel(ref: DetectedReference, language: ExportLocale | undefined): string | undefined {
+  if (language === undefined) return undefined;
+  const words = RANGE_WORDS[language];
+  const plural = words.plural[ref.kind];
+  const start = unitNumber(ref);
+  if (plural === undefined || start === undefined || ref.rangeTo === undefined) return undefined;
+  if (ref.point !== undefined || (ref.kind !== 'paragraph' && ref.paragraph !== undefined)) return undefined;
+  return `${plural} ${clean(start)} ${words.to} ${clean(ref.rangeTo)}`;
+}
+
+function externalLabel(ref: Reference, act: string, language: ExportLocale | undefined, range?: string): string {
+  const base = range ?? describeByFields(ref, language);
   // Without its act an external reference would read as an article of the current document.
   if (!act)
     return `${base} (${language === 'fr' ? 'autre acte' : language === 'de' ? 'anderer Rechtsakt' : 'other act'})`;
@@ -488,7 +806,7 @@ function table(input: ExportInput): string[][] {
  * Alt+Enter. No `sep=` first line: Excel then ignores the BOM and garbles accents.
  */
 export function toCsv(input: ExportInput, options: CsvOptions = {}): string {
-  const separator = options.separator ?? (input.locale === 'fr' ? ';' : ',');
+  const separator = options.separator ?? defaultCsvSeparator(input.locale);
   const records = table(input).map((cells) => cells.map(csvCell).join(separator) + CRLF);
   return (options.bom === false ? '' : BOM) + records.join('');
 }
@@ -527,6 +845,7 @@ interface MarkdownWords {
   source: string;
   language: string;
   exported: string;
+  generator: string;
   summary: string;
   keyTerms: string;
   references: string;
@@ -534,7 +853,6 @@ interface MarkdownWords {
   text: string;
   untitled: string;
   empty: string;
-  legal: string;
 }
 
 const MARKDOWN_WORDS: Record<ExportLocale, MarkdownWords> = {
@@ -543,56 +861,64 @@ const MARKDOWN_WORDS: Record<ExportLocale, MarkdownWords> = {
     source: 'Source',
     language: 'Language',
     exported: 'Exported',
-    summary: 'Summary',
+    generator: 'Generated with',
+    summary: 'AI summary',
     keyTerms: 'Key terms',
     references: 'References',
     link: 'Link',
     text: 'Text',
     untitled: 'Untitled document',
     empty: 'No units to export.',
-    legal: 'Summaries are generated automatically and do not constitute legal advice.',
   },
   fr: {
-    // French typography puts a space before the colon.
-    colon: ' :',
+    // French typography puts a space before the colon: a no-break one, so the colon never starts a line.
+    colon: '\u00a0:',
     source: 'Source',
     language: 'Langue',
     exported: 'Export\u00e9 le',
-    summary: 'R\u00e9sum\u00e9',
+    generator: 'G\u00e9n\u00e9r\u00e9 avec',
+    summary: 'R\u00e9sum\u00e9 IA',
     keyTerms: 'Termes cl\u00e9s',
     references: 'Renvois',
     link: 'Lien',
     text: 'Texte',
     untitled: 'Document sans titre',
     empty: 'Aucune unit\u00e9 \u00e0 exporter.',
-    legal: 'Les r\u00e9sum\u00e9s sont g\u00e9n\u00e9r\u00e9s automatiquement et ne constituent pas un avis juridique.',
   },
   de: {
     colon: ':',
     source: 'Quelle',
     language: 'Sprache',
     exported: 'Exportiert am',
-    summary: 'Zusammenfassung',
+    generator: 'Erstellt mit',
+    summary: 'KI-Zusammenfassung',
     keyTerms: 'Schl\u00fcsselbegriffe',
     references: 'Querverweise',
     link: 'Link',
     text: 'Text',
     untitled: 'Dokument ohne Titel',
     empty: 'Keine Einheiten zum Exportieren.',
-    legal: 'Zusammenfassungen werden automatisch erstellt und stellen keine Rechtsberatung dar.',
   },
 };
 
+/**
+ * Header with the source, the export date and the tool, one section per unit, then the notices: the AI
+ * summary disclaimer when a summary is exported, and always the reading aid line, last.
+ */
 export function toMarkdown(input: ExportInput, options: ReportOptions = {}): string {
   const { document } = input;
   const words = MARKDOWN_WORDS[input.locale];
+  const notices = NOTICES[input.locale];
+  const exportedAt = options.exportedAt ?? input.exportedAt;
+  const generator = options.generator ?? input.generator;
   const targets = indexTargets(document);
   const field = (name: string, value: string): string => `**${name}${words.colon}** ${value}`;
 
   const shortTitle = clean(document.shortTitle ?? '');
   const title = clean(document.title);
+  // BIS and CSSF titles already contain their short title ("OPE25 Standardised approach"): do not print it twice.
   const heading =
-    shortTitle && title && shortTitle !== title ? `${shortTitle}${words.colon} ${title}` : shortTitle || title;
+    shortTitle && title && !title.includes(shortTitle) ? `${shortTitle}${words.colon} ${title}` : title || shortTitle;
 
   const metadata = [
     field(
@@ -602,9 +928,11 @@ export function toMarkdown(input: ExportInput, options: ReportOptions = {}): str
     field(words.language, escapeInline(document.language)),
   ];
   if (document.celex) metadata.push(field('CELEX', escapeInline(document.celex)));
-  if (options.exportedAt) metadata.push(field(words.exported, escapeInline(options.exportedAt)));
+  if (exportedAt) metadata.push(field(words.exported, escapeInline(exportedAt)));
+  if (generator) metadata.push(field(words.generator, escapeInline(generator)));
 
   const blocks = [`# ${escapeInline(heading || words.untitled)}`, metadata.map((line) => `- ${line}`).join('\n')];
+  if (isConsolidated(document)) blocks.push(`_${escapeInline(notices.consolidated)}_`);
   const units = selectUnits(input);
   let hasSummary = false;
 
@@ -630,7 +958,9 @@ export function toMarkdown(input: ExportInput, options: ReportOptions = {}): str
   }
 
   if (units.length === 0) blocks.push(`_${words.empty}_`);
-  if (hasSummary) blocks.push('---', `_${words.legal}_`);
+  blocks.push('---');
+  if (hasSummary) blocks.push(`_${escapeInline(notices.summary)}_`);
+  blocks.push(`_${escapeInline(notices.footer)}_`);
   return `${blocks.join('\n\n')}\n`;
 }
 
@@ -681,13 +1011,42 @@ function markdownDestination(url: string): string {
 // JSON
 // ---------------------------------------------------------------------------------------------
 
-/** Keys are always written in this order, and unknown values are null rather than absent: diffs stay stable. */
+/**
+ * Keys are always written in this order, and unknown values are null rather than absent: diffs stay stable.
+ * Three keys are only written when they apply: `exportedAt` and `generator` when the caller gives them (the
+ * same input then gives the same bytes), `summaryNotice` when at least one exported unit has a summary.
+ * `notice`, the reading aid line, is always written.
+ */
 export function buildJson(input: ExportInput, options: ReportOptions = {}): ExportJson {
   const { document } = input;
   const targets = indexTargets(document);
+  const exportedAt = options.exportedAt ?? input.exportedAt;
+  const generator = options.generator ?? input.generator;
+  const units = selectUnits(input).map((unit): ExportJsonUnit => {
+    const summary = summaryBullets(input, unit.id);
+    const meta = summary.length > 0 ? input.summaryMeta?.[unit.id] : undefined;
+    return {
+      id: unit.id,
+      label: unit.label,
+      title: unit.title ?? null,
+      number: unit.number,
+      summary,
+      summaryProvider: nonEmpty(meta?.provider),
+      summaryModel: nonEmpty(meta?.model),
+      summaryEndpoint: nonEmpty(meta?.endpoint),
+      keyTerms: unitKeyTerms(input, unit.id),
+      references: collectReferences(document, input.graph, unit.id, targets),
+      anchorUrl: anchorUrl(document, unit),
+      ...(options.includeText ? { text: unit.text } : {}),
+    };
+  });
+  const hasSummary = units.some((unit) => unit.summary.length > 0);
   return {
     schemaVersion: EXPORT_SCHEMA_VERSION,
-    ...(options.exportedAt === undefined ? {} : { exportedAt: options.exportedAt }),
+    ...(exportedAt === undefined ? {} : { exportedAt }),
+    ...(generator === undefined ? {} : { generator }),
+    ...(hasSummary ? { summaryNotice: NOTICES[input.locale].summary } : {}),
+    notice: NOTICES[input.locale].footer,
     document: {
       id: document.id,
       title: document.title,
@@ -695,19 +1054,16 @@ export function buildJson(input: ExportInput, options: ReportOptions = {}): Expo
       url: document.url,
       language: document.language,
       celex: document.celex ?? null,
+      consolidated: isConsolidated(document),
+      notices: [...document.notices],
     },
-    units: selectUnits(input).map((unit) => ({
-      id: unit.id,
-      label: unit.label,
-      title: unit.title ?? null,
-      number: unit.number,
-      summary: summaryBullets(input, unit.id),
-      keyTerms: unitKeyTerms(input, unit.id),
-      references: collectReferences(document, input.graph, unit.id, targets),
-      anchorUrl: anchorUrl(document, unit),
-      ...(options.includeText ? { text: unit.text } : {}),
-    })),
+    units,
   };
+}
+
+function nonEmpty(value: string | undefined): string | null {
+  const cleaned = clean(value ?? '');
+  return cleaned === '' ? null : cleaned;
 }
 
 export function toJson(input: ExportInput, options: ReportOptions = {}): string {

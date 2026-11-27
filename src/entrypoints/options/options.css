@@ -1,19 +1,26 @@
+/*
+ * Settings page. Text tokens meet WCAG AA (4.5:1) on --bg and --bg-secondary in both themes, and
+ * --border-control meets 3:1 for the outline of form fields (tests/ui/options-contrast.test.ts).
+ * --text-muted matches the panel (sidepanel/panel.css).
+ */
 :root {
   --bg: #ffffff;
   --bg-secondary: #f5f6f8;
   --bg-hover: #ebedf0;
   --text: #1a1c20;
   --text-secondary: #5c6370;
-  --text-muted: #8b919d;
+  --text-muted: #6b7080;
   --border: #d4d7de;
+  --border-control: #858b97;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-text: #ffffff;
+  --focus-ring: #2563eb;
   --warning-bg: #fef3c7;
   --warning-border: #f59e0b;
   --warning-text: #92400e;
-  --error: #dc2626;
-  --success: #16a34a;
+  --error: #b91c1c;
+  --success: #15803d;
   --radius: 6px;
   --font: system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', monospace;
@@ -26,11 +33,13 @@
     --bg-hover: #2e3038;
     --text: #e0e2e8;
     --text-secondary: #9ba1b0;
-    --text-muted: #6b7080;
+    --text-muted: #8890a0;
     --border: #3a3d48;
+    --border-control: #757a8a;
     --accent: #5b9cf6;
     --accent-hover: #7db3ff;
     --accent-text: #1a1c20;
+    --focus-ring: #7db3ff;
     --warning-bg: #451a03;
     --warning-border: #b45309;
     --warning-text: #fcd34d;
@@ -65,10 +74,26 @@ h1 {
 h2 {
   font-size: 15px;
   font-weight: 600;
-  margin-bottom: 12px;
+  line-height: 24px;
   color: var(--text);
 }
 
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+/* Visible keyboard focus everywhere, in the accent color of the theme. */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Sections */
 .section {
   margin-bottom: 28px;
   padding-bottom: 24px;
@@ -77,6 +102,59 @@ h2 {
 
 .section:last-child {
   border-bottom: none;
+  margin-bottom: 0;
+}
+
+.section > h2,
+.section-head {
+  margin-bottom: 12px;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* "Saved" next to the heading of the section that changed. Always in the page: it is a live region. */
+.section-status {
+  flex: 0 1 auto;
+  max-width: 60%;
+  font-size: 13px;
+  line-height: 24px;
+  text-align: right;
+  color: var(--success);
+}
+
+.section-status[data-tone='error'] {
+  color: var(--error);
+}
+
+/* The AI mode: a fieldset whose legend holds the h2, with the status floated on the same line. */
+.section-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.section-legend {
+  float: left;
+  padding: 0;
+  margin-bottom: 12px;
+}
+
+.section-fieldset > .section-status {
+  float: right;
+}
+
+.section-fieldset > .radio-group {
+  clear: both;
+}
+
+.section-desc {
+  margin-bottom: 10px;
 }
 
 /* Radio group */
@@ -106,17 +184,34 @@ h2 {
   background: var(--bg-secondary);
 }
 
+/* The ring goes around the whole option, the native radio inside keeps no second ring. */
+.radio-option:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.radio-option input[type='radio']:focus-visible {
+  outline: none;
+}
+
 .radio-option input[type='radio'] {
+  flex: none;
   accent-color: var(--accent);
-  margin-top: 3px;
+  margin-top: 4px;
+}
+
+.radio-text {
+  display: block;
 }
 
 .radio-option .radio-label {
+  display: block;
   font-weight: 500;
   font-size: 14px;
 }
 
 .radio-option .radio-desc {
+  display: block;
   font-size: 13px;
   color: var(--text-secondary);
   margin-top: 2px;
@@ -139,7 +234,7 @@ h2 {
 .field select {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius);
   background: var(--bg);
   color: var(--text);
@@ -147,21 +242,48 @@ h2 {
   font-size: 13px;
 }
 
-.field input:focus,
-.field select:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
-}
-
 .field select {
   font-family: var(--font);
 }
 
-.field .hint {
+.field input:focus-visible,
+.field select:focus-visible {
+  border-color: var(--accent);
+  outline-offset: 1px;
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.field-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.field-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.field-row .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.hint {
   font-size: 12px;
+  line-height: 1.5;
   color: var(--text-muted);
+}
+
+.field .hint {
   margin-top: 4px;
+}
+
+.hint[data-tone='error'] {
+  color: var(--error);
 }
 
 /* Buttons */
@@ -170,17 +292,24 @@ h2 {
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius);
   background: var(--bg);
   color: var(--text);
+  font: inherit;
   font-size: 14px;
+  line-height: 1.4;
   cursor: pointer;
   transition: background 0.15s;
 }
 
 .btn:hover {
   background: var(--bg-hover);
+}
+
+.btn-secondary {
+  padding: 6px 12px;
+  font-size: 13px;
 }
 
 .btn-primary {
@@ -204,10 +333,16 @@ h2 {
   color: var(--accent-text);
 }
 
-.btn:disabled {
+/* aria-disabled keeps the button focusable (the focus stays put after "Clear cache"). */
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.5;
   cursor: default;
-  pointer-events: none;
+}
+
+.btn[aria-disabled='true']:hover {
+  background: var(--bg);
+  color: var(--error);
 }
 
 /* Warning box */
@@ -227,36 +362,103 @@ h2 {
   margin-bottom: 4px;
 }
 
-/* Status line */
+.warning-box p + p {
+  margin-top: 8px;
+}
+
+.warning-box .warning-http {
+  font-weight: 600;
+}
+
+/* Status lines */
 .status {
   font-size: 13px;
   color: var(--text-muted);
   margin-top: 8px;
 }
 
+.status:empty {
+  margin-top: 0;
+}
+
+.status:focus {
+  outline: none;
+}
+
+.status:focus-visible {
+  outline: 2px solid var(--focus-ring);
+}
+
 .status.success {
   color: var(--success);
+}
+
+.status.warning {
+  color: var(--warning-text);
 }
 
 .status.error {
   color: var(--error);
 }
 
-/* Inline row */
-.inline-row {
-  display: flex;
+/* Preferences: labels in one column, controls aligned in the next */
+.pref-grid {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
+  justify-items: start;
+  gap: 10px 16px;
+  margin-bottom: 16px;
 }
 
-.inline-row .label {
+.pref-grid .label,
+.check-row .label {
   font-size: 14px;
   color: var(--text);
 }
 
-.inline-row select {
+.pref-grid select {
   width: auto;
+  max-width: 100%;
   padding: 6px 10px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+}
+
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.check-row input[type='checkbox'] {
+  flex: none;
+  margin-top: 5px;
+  accent-color: var(--accent);
+}
+
+.check-row .label {
+  display: block;
+  cursor: pointer;
+}
+
+/* Cache */
+.cache-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.cache-count {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 /* About section */
@@ -267,17 +469,56 @@ h2 {
   margin-bottom: 8px;
 }
 
-.about-open-source {
+.about-text.about-open-source {
   font-size: 12px;
   color: var(--text-muted);
-  font-style: italic;
+}
+
+.about-links {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 12px 0 8px;
+  font-size: 13px;
+}
+
+.about-version {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Remote config panel */
 .remote-config {
-  margin-top: 16px;
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg-secondary);
+}
+
+@media (max-width: 480px) {
+  body {
+    padding: 20px 16px;
+  }
+
+  .pref-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .pref-grid select {
+    margin-bottom: 8px;
+  }
+
+  .field-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radio-option,
+  .btn {
+    transition: none;
+  }
 }

@@ -16,9 +16,9 @@ import {
   neutraliseDelimiters,
   summarizerContext,
 } from '@/ai/prompts';
-import type { OutputLanguage } from '@/ai/provider';
+import { OUTPUT_LANGUAGES, type OutputLanguage } from '@/ai/provider';
 
-const LANGUAGES: OutputLanguage[] = ['en', 'fr'];
+const LANGUAGES: readonly OutputLanguage[] = OUTPUT_LANGUAGES;
 const EM_DASH = String.fromCharCode(0x2014);
 
 const UNIT = {
@@ -46,11 +46,26 @@ function everyPrompt(): string[] {
 }
 
 describe('disclaimer', () => {
-  it('has the exact wording required in each language', () => {
-    expect(DISCLAIMER.en).toBe('This summary is generated automatically and does not constitute legal advice.');
-    expect(DISCLAIMER.fr).toBe(
-      'Ce r\u00e9sum\u00e9 est g\u00e9n\u00e9r\u00e9 automatiquement et ne constitue pas un avis juridique.',
+  it('has the exact wording approved by the legal review in each language', () => {
+    expect(DISCLAIMER.en).toBe(
+      'AI-generated summary for reading assistance only. Always verify against the original text. This does not constitute legal advice or an official interpretation.',
     );
+    expect(DISCLAIMER.fr).toBe(
+      'R\u00e9sum\u00e9 g\u00e9n\u00e9r\u00e9 par IA, fourni uniquement comme aide \u00e0 la lecture. V\u00e9rifiez toujours avec le texte original. Ceci ne constitue ni un avis juridique ni une interpr\u00e9tation officielle.',
+    );
+    expect(DISCLAIMER.de).toBe(
+      'KI-generierte Zusammenfassung, nur als Lesehilfe. \u00dcberpr\u00fcfen Sie immer den Originaltext. Dies stellt keine Rechtsberatung oder offizielle Auslegung dar.',
+    );
+  });
+
+  it.each(LANGUAGES)('is word for word the summaryDisclaimer message of the %s locale', (language) => {
+    const file = resolve(__dirname, `../../public/_locales/${language}/messages.json`);
+    const messages = JSON.parse(readFileSync(file, 'utf8')) as Record<string, { message: string } | undefined>;
+    expect(DISCLAIMER[language]).toBe(messages.summaryDisclaimer?.message);
+  });
+
+  it('has a wording for every output language, and nothing else', () => {
+    expect(Object.keys(DISCLAIMER).sort()).toEqual([...OUTPUT_LANGUAGES].sort());
   });
 
   it('is never requested from the model', () => {
@@ -230,11 +245,14 @@ describe('house rules', () => {
     for (const prompt of everyPrompt()) expect(prompt).not.toContain(EM_DASH);
   });
 
-  it.each(['prompts', 'chunking', 'summarize', 'local', 'cache'])('keeps src/ai/%s.ts in ASCII', (name) => {
-    const source = readFileSync(resolve(__dirname, `../../src/ai/${name}.ts`), 'utf8');
-    // eslint-disable-next-line @typescript-eslint/no-misused-spread -- simple ASCII check, no emoji handling needed
-    expect([...source].filter((character) => character.charCodeAt(0) > 127)).toEqual([]);
-  });
+  it.each(['prompts', 'chunking', 'summarize', 'local', 'cache', 'provider', 'remote', 'index', 'data-collection'])(
+    'keeps src/ai/%s.ts in ASCII',
+    (name) => {
+      const source = readFileSync(resolve(__dirname, `../../src/ai/${name}.ts`), 'utf8');
+      // eslint-disable-next-line @typescript-eslint/no-misused-spread -- simple ASCII check, no emoji handling needed
+      expect([...source].filter((character) => character.charCodeAt(0) > 127)).toEqual([]);
+    },
+  );
 
   it('is made of pure functions: same input, same output', () => {
     expect(everyPrompt()).toEqual(everyPrompt());

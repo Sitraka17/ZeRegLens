@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-// happy-dom 20 drops everything that follows the inline <svg><style> of the site header (no <main>,
+// happy-dom 20, and still 21.0.4, drops everything that follows the inline <svg><style> of the site header (no <main>,
 // no <h1> in the tree), so these real pages are parsed with jsdom, which builds the tree Chrome builds.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PERF_TEST, describeMeasurement, expectWithin, measure } from '../helpers/perf';
 import {
   cssfAdapter,
   cssfDocTypeFromCategory,
@@ -624,14 +625,23 @@ describe('pure helpers', () => {
 });
 
 describe('performance', () => {
-  it('parses the largest fixture and a 1 MB document page well under 500 ms', () => {
+  // About five times the serial median on a developer machine (see tests/helpers/perf.ts).
+  const LARGEST_BUDGET_MS = 100;
+  const INFLATED_BUDGET_MS = 250;
+
+  it(`parses the largest fixture in under ${LARGEST_BUDGET_MS} ms`, PERF_TEST, () => {
     const largest = [...manifest].sort((a, b) => b.bytes - a.bytes)[0];
     expect(largest?.file).toBe(TOPIC);
-    const topic = load(TOPIC);
-    let start = performance.now();
-    cssfAdapter.parseDocument(topic.dom, { url: topic.url, sink: new Map() });
-    expect(performance.now() - start).toBeLessThan(500);
+    const timing = measure(
+      5,
+      () => load(TOPIC),
+      ({ dom, url }) => cssfAdapter.parseDocument(dom, { url, sink: new Map() }),
+    );
+    console.info(describeMeasurement(`cssf: ${TOPIC}`, timing));
+    expectWithin(timing.median, LARGEST_BUDGET_MS, TOPIC);
+  });
 
+  it(`parses a 1 MB document page in under ${INFLATED_BUDGET_MS} ms`, PERF_TEST, () => {
     // A document page inflated to about 1 MB by repeating its 11 related documents.
     const html = readFileSync(resolve(FIXTURES, 'circular-cssf-22-806-en.html'), 'utf8');
     const item = '<li class="related-document ">';
@@ -639,10 +649,16 @@ describe('performance', () => {
     const to = html.indexOf('</ul>', html.lastIndexOf(item));
     const inflated = html.slice(0, from) + html.slice(from, to).repeat(10) + html.slice(to);
     expect(inflated.length).toBeGreaterThan(1_000_000);
-    const dom = toDom(inflated);
-    start = performance.now();
-    const doc = cssfAdapter.parseDocument(dom, { url: 'https://www.cssf.lu/en/Document/circular-cssf-22-806/' });
-    expect(performance.now() - start).toBeLessThan(500);
-    expect(doc.articles.at(-1)?.paragraphs).toHaveLength(110);
+    let doc: RegDocument | undefined;
+    const timing = measure(
+      3,
+      () => toDom(inflated),
+      (dom) => {
+        doc = cssfAdapter.parseDocument(dom, { url: 'https://www.cssf.lu/en/Document/circular-cssf-22-806/' });
+      },
+    );
+    console.info(describeMeasurement('cssf: 1 MB document page', timing));
+    expect(doc?.articles.at(-1)?.paragraphs).toHaveLength(110);
+    expectWithin(timing.median, INFLATED_BUDGET_MS, '1 MB document page');
   });
 });

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   EXPORT_SCHEMA_VERSION,
@@ -5,7 +7,12 @@ import {
   buildJson,
   buildRows,
   columnHeaders,
+  csvSeparatorFor,
+  defaultCsvSeparator,
+  divisionLabels,
   exportFileName,
+  exportGenerator,
+  exportNotices,
   neutralizeFormula,
   selectUnits,
   toCsv,
@@ -15,7 +22,9 @@ import {
   unitReferences,
   type ExportInput,
   type ExportJson,
+  type ExportLocale,
 } from '@/core/export';
+import { keyTermsByUnit } from '@/core/glossary';
 import {
   emptyDocument,
   type Annex,
@@ -28,6 +37,16 @@ import {
 
 const DORA_URL = 'https://eur-lex.europa.eu/eli/reg/2022/2554/oj';
 const BOM = '\ufeff';
+const SUMMARY_NOTICE_EN =
+  'AI-generated summary for reading assistance only. Always verify against the original text. ' +
+  'This does not constitute legal advice or an official interpretation.';
+const FOOTER_EN = 'Navigation and reading aid only. Not legal advice. Verify all content against official sources.';
+const SUMMARY_NOTICE_FR =
+  'Résumé généré par IA, fourni uniquement comme aide à la lecture. Vérifiez toujours avec le texte original. ' +
+  'Ceci ne constitue ni un avis juridique ni une interprétation officielle.';
+const FOOTER_FR =
+  "Outil de navigation et d'aide à la lecture uniquement. Ne constitue pas un avis juridique. " +
+  'Vérifiez avec les sources officielles.';
 
 function unit(number: string, title?: string, extra: Partial<Article> = {}): Article {
   return {
@@ -107,10 +126,22 @@ describe('columnHeaders', () => {
       'document',
       'article',
       'titre',
-      'résumé',
-      'termes clés',
+      'résumé_ia',
+      'termes_clés',
       'renvois',
       'url_ancre',
+    ]);
+  });
+
+  it('returns the seven German headers, the summary marked as AI output', () => {
+    expect(columnHeaders('de')).toEqual([
+      'Dokument',
+      'Artikel',
+      'Titel',
+      'KI_Zusammenfassung',
+      'Schlüsselbegriffe',
+      'Querverweise',
+      'Anker_URL',
     ]);
   });
 
@@ -119,7 +150,7 @@ describe('columnHeaders', () => {
       'document',
       'article',
       'title',
-      'summary',
+      'ai_summary',
       'key_terms',
       'references',
       'anchor_url',
@@ -159,7 +190,7 @@ describe('buildRows', () => {
         document: 'DORA (32022R2554)',
         article: 'Article 2',
         title: 'Scope',
-        summary: '• Applies to financial entities.\n• Excludes small insurance intermediaries.',
+        summary: `• Applies to financial entities.\n• Excludes small insurance intermediaries.\n${SUMMARY_NOTICE_FR}`,
         keyTerms: 'financial entity; ICT third-party service provider',
         references: 'Article 3',
         anchorUrl: `${DORA_URL}#art_2`,
@@ -202,28 +233,45 @@ describe('toCsv', () => {
 
   it('writes RFC 4180 with a BOM, CRLF records and semicolons for the French locale', () => {
     expect(toCsv(input)).toBe(
-      `${BOM}document;article;titre;résumé;termes clés;renvois;url_ancre\r\n` +
+      `${BOM}document;article;titre;résumé_ia;termes_clés;renvois;url_ancre\r\n` +
         `DORA (32022R2554);Article 1;Subject matter;;;;${DORA_URL}#art_1\r\n` +
         'DORA (32022R2554);Article 2;"Scope; ""financial entities"", and more";' +
-        `"• First point\n• Second point";"ICT risk; resilience";;${DORA_URL}#art_2\r\n`,
+        `"• First point\n• Second point\n${SUMMARY_NOTICE_FR}";"ICT risk; resilience";;${DORA_URL}#art_2\r\n`,
     );
   });
 
   it('uses commas for the English locale', () => {
     expect(toCsv({ ...input, locale: 'en' })).toBe(
-      `${BOM}document,article,title,summary,key_terms,references,anchor_url\r\n` +
+      `${BOM}document,article,title,ai_summary,key_terms,references,anchor_url\r\n` +
         `DORA (32022R2554),Article 1,Subject matter,,,,${DORA_URL}#art_1\r\n` +
         'DORA (32022R2554),Article 2,"Scope; ""financial entities"", and more",' +
-        `"• First point\n• Second point","ICT risk; resilience",,${DORA_URL}#art_2\r\n`,
+        `"• First point\n• Second point\n${SUMMARY_NOTICE_EN}","ICT risk; resilience",,${DORA_URL}#art_2\r\n`,
     );
+  });
+
+  it('uses semicolons for the German locale too, like a German Excel', () => {
+    const csv = toCsv({ ...input, locale: 'de' });
+    expect(records(csv)[0]).toBe('Dokument;Artikel;Titel;KI_Zusammenfassung;Schlüsselbegriffe;Querverweise;Anker_URL');
+    expect(records(csv)[1]).toBe(`DORA (32022R2554);Article 1;Subject matter;;;;${DORA_URL}#art_1`);
+  });
+
+  it.each([
+    ['auto', 'en', ','],
+    ['auto', 'fr', ';'],
+    ['auto', 'de', ';'],
+    [',', 'de', ','],
+    [';', 'en', ';'],
+  ] as const)('honours the stored preference %j for the %s locale', (preference, locale, separator) => {
+    const csv = toCsv({ ...input, locale }, { separator: csvSeparatorFor(preference, locale) });
+    expect(records(csv)[0]?.split(separator)).toEqual(columnHeaders(locale));
   });
 
   it('lets the caller force the separator, and treats undefined as the default', () => {
     expect(records(toCsv(input, { separator: ',' }))[0]).toBe(
-      'document,article,titre,résumé,termes clés,renvois,url_ancre',
+      'document,article,titre,résumé_ia,termes_clés,renvois,url_ancre',
     );
     expect(records(toCsv({ ...input, locale: 'en' }, { separator: ';' }))[0]).toBe(
-      'document;article;title;summary;key_terms;references;anchor_url',
+      'document;article;title;ai_summary;key_terms;references;anchor_url',
     );
     expect(records(toCsv(input, { separator: undefined }))[0]).toContain(';');
   });
@@ -255,8 +303,8 @@ describe('toCsv', () => {
 
   it('keeps the line breaks of a summary inside one quoted cell', () => {
     const csv = toCsv({ document: dora([unit('1')]), summaries: { 'art-1': ['One', 'Two', 'Three'] }, locale: 'en' });
-    expect(csv).toContain(',"• One\n• Two\n• Three",');
-    // Header and one record: the two LF are inside the quotes, not record ends.
+    expect(csv).toContain(`,"• One\n• Two\n• Three\n${SUMMARY_NOTICE_EN}",`);
+    // Header and one record: the three LF are inside the quotes, not record ends.
     expect(csv.split('\r\n')).toHaveLength(3);
   });
 
@@ -349,7 +397,7 @@ describe('toTsv', () => {
       locale: 'fr',
     });
     expect(tsv).toBe(
-      'document\tarticle\ttitre\trésumé\ttermes clés\trenvois\turl_ancre\n' +
+      'document\tarticle\ttitre\trésumé_ia\ttermes_clés\trenvois\turl_ancre\n' +
         `DORA (32022R2554)\tArticle 1\tSubject matter\t\t\t\t${DORA_URL}#art_1\n` +
         `DORA (32022R2554)\tArticle 2\tScope\t\tICT risk; resilience\t\t${DORA_URL}#art_2`,
     );
@@ -367,7 +415,7 @@ describe('toTsv', () => {
       'https://www.bis.org/a b c',
       'Article 1',
       '',
-      '• One • Two',
+      `• One • Two ${SUMMARY_NOTICE_EN}`,
       '',
       '',
       'https://www.bis.org/a b c#art_1',
@@ -459,7 +507,8 @@ describe('references', () => {
         'Recital 12',
         'Article 3, point (a)',
         'Chapter II',
-        'Section I',
+        // A nested division is named with the one that contains it: DORA has three "Section II".
+        'Chapter II, Section I',
         'Article 5',
         'Article 5(2)',
         'Article 5(2)(b)',
@@ -548,7 +597,7 @@ describe('references', () => {
     ]);
   });
 
-  it('formats German external references with "der"', () => {
+  it('formats German external references as "Artikel ... der"', () => {
     const german = dora([unit('1')], { language: 'de' });
     const germanGraph = graphOf({
       'art-1': [
@@ -556,7 +605,7 @@ describe('references', () => {
       ],
     });
     expect(unitReferences({ document: german, graph: germanGraph }, 'art-1')[0]?.label).toBe(
-      'Article 4 der Verordnung (EU) Nr. 575/2013',
+      'Artikel 4 der Verordnung (EU) Nr. 575/2013',
     );
   });
 
@@ -712,7 +761,7 @@ describe('toMarkdown', () => {
         '',
         '## Article 28: General principles \\| third-party \\*risk\\*',
         '',
-        '**Summary**',
+        '**AI summary**',
         '',
         '- Manage ICT third-party risk as part of the framework.',
         '- Keep a register of information.',
@@ -735,7 +784,9 @@ describe('toMarkdown', () => {
         '',
         '---',
         '',
-        '_Summaries are generated automatically and do not constitute legal advice._',
+        `_${SUMMARY_NOTICE_EN}_`,
+        '',
+        `_${FOOTER_EN}_`,
         '',
       ].join('\n'),
     );
@@ -762,16 +813,29 @@ describe('toMarkdown', () => {
         '> (a) bear the ultimate responsibility;  ',
         '> \\- approve the \\*policy\\* \\[sic\\].',
         '',
+        '---',
+        '',
+        `_${FOOTER_EN}_`,
+        '',
       ].join('\n'),
     );
   });
 
-  it('leaves the text out by default and the legal line out when no summary is exported', () => {
+  it('leaves the text out by default, and the summary notice out when no summary is exported', () => {
     const markdown = toMarkdown({ ...input, unitIds: ['art-5', 'art-30'] });
     expect(markdown).not.toContain('Financial entities shall');
-    expect(markdown).not.toContain('legal advice');
-    expect(markdown).not.toContain('---');
+    expect(markdown).not.toContain('AI-generated');
     expect(markdown).not.toContain('Exported');
+    expect(markdown).not.toContain('Generated with');
+    // The reading aid line closes every export, with or without summaries.
+    expect(markdown.endsWith(`\n\n---\n\n_${FOOTER_EN}_\n`)).toBe(true);
+    expect(markdown.match(/legal advice/g)).toHaveLength(1);
+  });
+
+  it('does not repeat a short title that the title already contains', () => {
+    const bis = dora([unit('5')], { title: 'OPE25 Standardised approach', shortTitle: 'OPE25' });
+    const markdown = toMarkdown({ document: bis, unitIds: ['art-5'], locale: 'en' });
+    expect(markdown.startsWith('# OPE25 Standardised approach\n')).toBe(true);
   });
 
   it('writes the labels and the legal line in French', () => {
@@ -795,28 +859,30 @@ describe('toMarkdown', () => {
       [
         '# Règlement (UE) 2022/2554',
         '',
-        `- **Source :** <${DORA_URL}>`,
-        '- **Langue :** fr',
-        '- **CELEX :** 32022R2554',
-        '- **Exporté le :** 2026-09-18T08:30:00Z',
+        `- **Source\u00a0:** <${DORA_URL}>`,
+        '- **Langue\u00a0:** fr',
+        '- **CELEX\u00a0:** 32022R2554',
+        '- **Exporté le\u00a0:** 2026-09-18T08:30:00Z',
         '',
-        '## Article 28 : Principes généraux',
+        '## Article 28\u00a0: Principes généraux',
         '',
-        '**Résumé**',
+        '**Résumé IA**',
         '',
         '- Gérer le risque lié aux prestataires tiers.',
         '',
-        '**Termes clés :** prestataire tiers de services TIC',
+        '**Termes clés\u00a0:** prestataire tiers de services TIC',
         '',
         '**Renvois**',
         '',
         '- Article 30',
         '',
-        `**Lien :** [Article 28](${DORA_URL}#art_28)`,
+        `**Lien\u00a0:** [Article 28](${DORA_URL}#art_28)`,
         '',
         '---',
         '',
-        '_Les résumés sont générés automatiquement et ne constituent pas un avis juridique._',
+        `_${SUMMARY_NOTICE_FR}_`,
+        '',
+        `_${FOOTER_FR}_`,
         '',
       ].join('\n'),
     );
@@ -844,6 +910,10 @@ describe('toMarkdown', () => {
         '**Link:** [\\[Article\\] 1](<https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32016R0679R(02)' +
           '#:~:text=%5BArticle%5D%201,Scope_of_application%20~%20%23%20%7C%20pipes>)',
         '',
+        '---',
+        '',
+        `_${FOOTER_EN}_`,
+        '',
       ].join('\n'),
     );
   });
@@ -860,10 +930,18 @@ describe('toJson', () => {
   };
 
   it('is valid JSON with the documented shape', () => {
-    const parsed = JSON.parse(toJson(input, { exportedAt: '2026-09-18T08:30:00Z' })) as ExportJson;
+    const parsed = JSON.parse(
+      toJson(
+        { ...input, summaryMeta: { 'art-1': { provider: 'local', model: 'gemini-nano (Summarizer API)' } } },
+        { exportedAt: '2026-09-18T08:30:00Z', generator: 'ZeRegLens 0.1.2' },
+      ),
+    ) as ExportJson;
     expect(parsed).toEqual({
-      schemaVersion: EXPORT_SCHEMA_VERSION,
+      schemaVersion: 2,
       exportedAt: '2026-09-18T08:30:00Z',
+      generator: 'ZeRegLens 0.1.2',
+      summaryNotice: SUMMARY_NOTICE_EN,
+      notice: FOOTER_EN,
       document: {
         id: '32022R2554',
         title: 'Regulation (EU) 2022/2554 on digital operational resilience for the financial sector',
@@ -871,6 +949,8 @@ describe('toJson', () => {
         url: DORA_URL,
         language: 'en',
         celex: '32022R2554',
+        consolidated: false,
+        notices: [],
       },
       units: [
         {
@@ -879,6 +959,9 @@ describe('toJson', () => {
           title: 'Subject matter',
           number: '1',
           summary: ['Sets the scope.'],
+          summaryProvider: 'local',
+          summaryModel: 'gemini-nano (Summarizer API)',
+          summaryEndpoint: null,
           keyTerms: ['digital operational resilience'],
           references: [{ label: 'Article 2', scope: 'internal', targetId: 'art-2', externalAct: null }],
           anchorUrl: `${DORA_URL}#art_1`,
@@ -889,18 +972,41 @@ describe('toJson', () => {
           title: null,
           number: '2',
           summary: [],
+          summaryProvider: null,
+          summaryModel: null,
+          summaryEndpoint: null,
           keyTerms: [],
           references: [],
           anchorUrl: `${DORA_URL}#art_2`,
         },
       ],
     });
+    expect(EXPORT_SCHEMA_VERSION).toBe(2);
   });
 
   it('writes the keys in a stable order', () => {
-    const parsed = JSON.parse(toJson(input, { exportedAt: '2026-09-18', includeText: true })) as ExportJson;
-    expect(Object.keys(parsed)).toEqual(['schemaVersion', 'exportedAt', 'document', 'units']);
-    expect(Object.keys(parsed.document)).toEqual(['id', 'title', 'shortTitle', 'url', 'language', 'celex']);
+    const parsed = JSON.parse(
+      toJson(input, { exportedAt: '2026-09-18', generator: 'ZeRegLens 0.1.2', includeText: true }),
+    ) as ExportJson;
+    expect(Object.keys(parsed)).toEqual([
+      'schemaVersion',
+      'exportedAt',
+      'generator',
+      'summaryNotice',
+      'notice',
+      'document',
+      'units',
+    ]);
+    expect(Object.keys(parsed.document)).toEqual([
+      'id',
+      'title',
+      'shortTitle',
+      'url',
+      'language',
+      'celex',
+      'consolidated',
+      'notices',
+    ]);
     for (const item of parsed.units) {
       expect(Object.keys(item)).toEqual([
         'id',
@@ -908,6 +1014,9 @@ describe('toJson', () => {
         'title',
         'number',
         'summary',
+        'summaryProvider',
+        'summaryModel',
+        'summaryEndpoint',
         'keyTerms',
         'references',
         'anchorUrl',
@@ -921,12 +1030,17 @@ describe('toJson', () => {
     expect(toJson(input)).toBe(toJson(input));
     expect(toJson({ ...input, unitIds: ['art-2', 'art-1'] })).toBe(toJson({ ...input, unitIds: ['art-1', 'art-2'] }));
     expect(toJson(input)).not.toContain('exportedAt');
+    expect(toJson(input)).not.toContain('generator');
     expect(toJson(input)).not.toContain('"text"');
   });
 
   it('is pretty printed and ends with a line break', () => {
     const json = toJson({ document: dora([unit('1')]), locale: 'en' });
-    expect(json.startsWith('{\n  "schemaVersion": 1,\n  "document": {\n    "id": "32022R2554",\n')).toBe(true);
+    expect(
+      json.startsWith(
+        `{\n  "schemaVersion": 2,\n  "notice": "${FOOTER_EN}",\n  "document": {\n    "id": "32022R2554",\n`,
+      ),
+    ).toBe(true);
     expect(json.endsWith('\n}\n')).toBe(true);
   });
 });
@@ -941,13 +1055,13 @@ describe('a document without units (PDF page)', () => {
   it('exports the header row only', () => {
     expect(buildRows({ document: pdf, locale: 'en' })).toEqual([]);
     expect(toCsv({ document: pdf, locale: 'fr' })).toBe(
-      `${BOM}document;article;titre;résumé;termes clés;renvois;url_ancre\r\n`,
+      `${BOM}document;article;titre;résumé_ia;termes_clés;renvois;url_ancre\r\n`,
     );
     expect(toCsv({ document: pdf, locale: 'en' }, { bom: false })).toBe(
-      'document,article,title,summary,key_terms,references,anchor_url\r\n',
+      'document,article,title,ai_summary,key_terms,references,anchor_url\r\n',
     );
     expect(toTsv({ document: pdf, locale: 'en' })).toBe(
-      'document\tarticle\ttitle\tsummary\tkey_terms\treferences\tanchor_url',
+      'document\tarticle\ttitle\tai_summary\tkey_terms\treferences\tanchor_url',
     );
   });
 
@@ -961,17 +1075,25 @@ describe('a document without units (PDF page)', () => {
         '',
         '_No units to export._',
         '',
+        '---',
+        '',
+        `_${FOOTER_EN}_`,
+        '',
       ].join('\n'),
     );
     expect(toMarkdown({ document: pdf, locale: 'fr' }, { exportedAt: '2026-09-18' })).toBe(
       [
         '# Document sans titre',
         '',
-        '- **Source :** <https://www.cssf.lu/wp-content/uploads/cssf22_806eng.pdf>',
-        '- **Langue :** en',
-        '- **Exporté le :** 2026-09-18',
+        '- **Source\u00a0:** <https://www.cssf.lu/wp-content/uploads/cssf22_806eng.pdf>',
+        '- **Langue\u00a0:** en',
+        '- **Exporté le\u00a0:** 2026-09-18',
         '',
         '_Aucune unité à exporter._',
+        '',
+        '---',
+        '',
+        `_${FOOTER_FR}_`,
         '',
       ].join('\n'),
     );
@@ -981,14 +1103,17 @@ describe('a document without units (PDF page)', () => {
     expect(toJson({ document: pdf, locale: 'en' })).toBe(
       [
         '{',
-        '  "schemaVersion": 1,',
+        '  "schemaVersion": 2,',
+        `  "notice": "${FOOTER_EN}",`,
         '  "document": {',
         '    "id": "https://www.cssf.lu/wp-content/uploads/cssf22_806eng.pdf",',
         '    "title": "",',
         '    "shortTitle": null,',
         '    "url": "https://www.cssf.lu/wp-content/uploads/cssf22_806eng.pdf",',
         '    "language": "en",',
-        '    "celex": null',
+        '    "celex": null,',
+        '    "consolidated": false,',
+        '    "notices": []',
         '  },',
         '  "units": []',
         '}',
@@ -999,8 +1124,290 @@ describe('a document without units (PDF page)', () => {
 
   it('behaves the same when the selection matches nothing', () => {
     const input: ExportInput = { document: dora([unit('1')]), unitIds: ['art-404'], locale: 'en' };
-    expect(records(toCsv(input))).toEqual(['document,article,title,summary,key_terms,references,anchor_url']);
+    expect(records(toCsv(input))).toEqual(['document,article,title,ai_summary,key_terms,references,anchor_url']);
     expect(buildJson(input).units).toEqual([]);
     expect(toMarkdown(input)).toContain('_No units to export._');
+  });
+});
+
+describe('CSV separator helpers', () => {
+  it.each([
+    ['en', ','],
+    ['en-GB', ','],
+    ['fr', ';'],
+    ['fr-LU', ';'],
+    ['de', ';'],
+    ['DE-lu', ';'],
+    ['it', ','],
+    ['', ','],
+  ] as const)('defaults to %j for the locale %j', (locale, separator) => {
+    expect(defaultCsvSeparator(locale)).toBe(separator);
+  });
+
+  it('keeps an explicit preference and falls back to the locale default otherwise', () => {
+    expect(csvSeparatorFor(',', 'de')).toBe(',');
+    expect(csvSeparatorFor(';', 'en')).toBe(';');
+    expect(csvSeparatorFor('auto', 'de')).toBe(';');
+    expect(csvSeparatorFor('auto', 'en')).toBe(',');
+    expect(csvSeparatorFor(undefined, 'fr')).toBe(';');
+    expect(csvSeparatorFor(null, 'en')).toBe(',');
+    expect(csvSeparatorFor('\t', 'en')).toBe(',');
+  });
+});
+
+describe('notices and generator', () => {
+  type Catalogue = Record<string, { message: string } | undefined>;
+  const catalogue = (locale: ExportLocale): Catalogue =>
+    JSON.parse(
+      readFileSync(resolve(import.meta.dirname, `../../public/_locales/${locale}/messages.json`), 'utf8'),
+    ) as Catalogue;
+
+  it.each(['en', 'fr', 'de'] as const)('uses the approved disclaimers of the %s locale word for word', (locale) => {
+    const messages = catalogue(locale);
+    const notices = exportNotices(locale);
+    expect(notices.summary).toBe(messages.summaryDisclaimer?.message);
+    expect(notices.footer).toBe(messages.panelFooterDisclaimer?.message);
+    // The banner of the panel and the export line say the same thing.
+    expect(notices.consolidated).toBe(messages.noticeConsolidated?.message);
+  });
+
+  it('says what a consolidated text is in each locale, without the em dash', () => {
+    expect(exportNotices('en').consolidated).toBe('Consolidated text, documentation tool without legal effect.');
+    expect(exportNotices('fr').consolidated).toBe('Texte consolidé, outil de documentation sans effet juridique.');
+    expect(exportNotices('de').consolidated).toBe(
+      'Konsolidierter Text, nur zu Informationszwecken, ohne Rechtswirkung.',
+    );
+    for (const locale of ['en', 'fr', 'de'] as const) {
+      expect(Object.values(exportNotices(locale)).join(' ')).not.toContain('\u2014');
+    }
+  });
+
+  it('names the tool and its version', () => {
+    expect(exportGenerator('0.1.2')).toBe('ZeRegLens 0.1.2');
+    expect(exportGenerator(' 0.1.2 ')).toBe('ZeRegLens 0.1.2');
+    expect(exportGenerator('')).toBe('ZeRegLens');
+  });
+});
+
+describe('export metadata (schema 2)', () => {
+  const consolidated = dora([unit('1', 'Subject matter')], {
+    id: '02022R2554-20250117',
+    celex: '02022R2554-20250117',
+    consolidated: true,
+    notices: ['consolidated'],
+  });
+
+  it('writes the export date and the generator in the Markdown header, from the input or the options', () => {
+    const fromInput = toMarkdown({
+      document: dora([unit('1')]),
+      locale: 'en',
+      exportedAt: '2026-11-27T10:00:00Z',
+      generator: 'ZeRegLens 0.1.2',
+    });
+    expect(fromInput).toContain(
+      '- **CELEX:** 32022R2554\n- **Exported:** 2026-11-27T10:00:00Z\n- **Generated with:** ZeRegLens 0.1.2\n',
+    );
+    const overridden = toMarkdown(
+      { document: dora([unit('1')]), locale: 'fr', exportedAt: 'old', generator: 'old' },
+      { exportedAt: '2026-11-27', generator: 'ZeRegLens 0.1.2' },
+    );
+    expect(overridden).toContain('- **Exporté le\u00a0:** 2026-11-27\n- **Généré avec\u00a0:** ZeRegLens 0.1.2\n');
+    expect(overridden).not.toContain('old');
+    expect(toMarkdown({ document: dora([unit('1')]), locale: 'de' }, { generator: 'ZeRegLens 0.1.2' })).toContain(
+      '- **Erstellt mit:** ZeRegLens 0.1.2\n',
+    );
+  });
+
+  it('warns under the Markdown header that a consolidated text has no legal effect', () => {
+    expect(toMarkdown({ document: consolidated, locale: 'en' })).toContain(
+      '- **CELEX:** 02022R2554-20250117\n\n_Consolidated text, documentation tool without legal effect._\n\n## Article 1',
+    );
+    expect(toMarkdown({ document: consolidated, locale: 'fr' })).toContain(
+      '_Texte consolidé, outil de documentation sans effet juridique._',
+    );
+    // The notice alone is enough: some adapters only set it.
+    const noticeOnly = dora([unit('1')], { notices: ['consolidated'] });
+    expect(toMarkdown({ document: noticeOnly, locale: 'de' })).toContain(
+      '_Konsolidierter Text, nur zu Informationszwecken, ohne Rechtswirkung._',
+    );
+    expect(toMarkdown({ document: dora([unit('1')]), locale: 'en' })).not.toContain('Consolidated');
+  });
+
+  it('ends every Markdown export with the reading aid line, after the AI notice when there are summaries', () => {
+    const markdown = toMarkdown({
+      document: dora([unit('1')]),
+      summaries: { 'art-1': ['Point.'] },
+      locale: 'de',
+    });
+    const de = exportNotices('de');
+    expect(markdown.endsWith(`---\n\n_${de.summary}_\n\n_${de.footer}_\n`)).toBe(true);
+  });
+
+  it('flags a consolidated text and copies the notices in JSON', () => {
+    const json = buildJson({ document: consolidated, locale: 'en' });
+    expect(json.document.consolidated).toBe(true);
+    expect(json.document.notices).toEqual(['consolidated']);
+    const partial = buildJson({ document: dora([unit('1')], { notices: ['partial'] }), locale: 'en' });
+    expect(partial.document).toMatchObject({ consolidated: false, notices: ['partial'] });
+  });
+
+  it('adds the AI notice in the export locale only when a unit has a summary', () => {
+    const summarised: ExportInput = {
+      document: dora([unit('1'), unit('2')]),
+      summaries: { 'art-2': ['Point.'] },
+      locale: 'fr',
+    };
+    expect(buildJson(summarised).summaryNotice).toBe(SUMMARY_NOTICE_FR);
+    expect(buildJson({ ...summarised, summaries: { 'art-2': ['  '] } }).summaryNotice).toBeUndefined();
+    expect(buildJson({ ...summarised, unitIds: ['art-1'] }).summaryNotice).toBeUndefined();
+    expect('summaryNotice' in buildJson({ ...summarised, summaries: {} })).toBe(false);
+  });
+
+  it('says which provider and model wrote each summary, null when there is none', () => {
+    const units = buildJson({
+      document: dora([unit('1'), unit('2'), unit('3')]),
+      summaries: { 'art-1': ['Point.'], 'art-2': ['Point.'] },
+      summaryMeta: {
+        'art-1': { provider: 'remote', model: 'mistral-small' },
+        'art-2': { provider: 'local' },
+        'art-3': { provider: 'local', model: 'gemini-nano' },
+      },
+      locale: 'en',
+    }).units;
+    expect(units.map((item) => [item.summaryProvider, item.summaryModel])).toEqual([
+      ['remote', 'mistral-small'],
+      ['local', null],
+      // No summary for this unit: the meta data is not reported.
+      [null, null],
+    ]);
+  });
+});
+
+describe('invisible characters (Edge built-in AI watermark)', () => {
+  const WATERMARK = '\u200b\u034f\u2060\u200b';
+
+  it('strips the watermark wherever it sits in a summary bullet', () => {
+    const input: ExportInput = {
+      document: dora([unit('1')]),
+      summaries: {
+        'art-1': [
+          `${WATERMARK}Starts with it.`,
+          `- ${WATERMARK}After the marker.`,
+          `Ends with it.${WATERMARK}`,
+          `Between${WATERMARK}words and ${WATERMARK} spaces.`,
+          `${WATERMARK}- Before the marker.`,
+          WATERMARK,
+        ],
+      },
+      locale: 'en',
+    };
+    const [row] = buildRows(input);
+    expect(row?.summary).toBe(
+      [
+        '• Starts with it.',
+        '• After the marker.',
+        '• Ends with it.',
+        '• Between words and spaces.',
+        '• Before the marker.',
+        SUMMARY_NOTICE_EN,
+      ].join('\n'),
+    );
+    for (const output of [toCsv(input), toTsv(input), toMarkdown(input), toJson(input)]) {
+      expect(output).not.toMatch(/[\u200b\u2060]|\u034f/);
+    }
+  });
+});
+
+describe('key terms from the glossary', () => {
+  it('fills the key terms column with the glossary terms of each article', () => {
+    const document = dora([
+      unit('1', 'Subject matter', { text: 'This Regulation lays down rules on ICT risk and personal data.' }),
+      unit('2', 'Scope', { text: 'Hello world.' }),
+    ]);
+    const keyTerms = keyTermsByUnit(document);
+    const csv = toCsv({ document, keyTerms, locale: 'en' }, { bom: false });
+    expect(parseCsv(csv, ',').map((row) => row[4])).toEqual(['key_terms', 'ICT risk; personal data', '']);
+    expect(buildJson({ document, keyTerms, locale: 'en' }).units[0]?.keyTerms).toEqual(['ICT risk', 'personal data']);
+  });
+});
+
+describe('AI notices in every format', () => {
+  const document = dora([unit('1', 'Subject matter'), unit('2', 'Scope')]);
+  const input: ExportInput = {
+    document,
+    summaries: { 'art-1': ['Sets the scope.'] },
+    summaryMeta: { 'art-1': { provider: 'remote', model: 'mistral-small', endpoint: 'https://api.mistral.ai' } },
+    locale: 'en',
+  };
+
+  it('ends each CSV and TSV summary cell with the AI summary notice, and leaves an empty cell without one', () => {
+    const csv = records(toCsv(input));
+    expect(csv[1]).toContain(`"• Sets the scope.\n${SUMMARY_NOTICE_EN}"`);
+    expect(csv[2]).toBe(`DORA (32022R2554),Article 2,Scope,,,,${DORA_URL}#art_2`);
+    expect(toCsv({ ...input, summaries: {} })).not.toContain('AI-generated');
+
+    const tsv = toTsv({ ...input, locale: 'fr' }).split('\n');
+    expect(tsv[1]?.split('\t')[3]).toBe(`• Sets the scope. ${SUMMARY_NOTICE_FR}`);
+    expect(tsv[2]?.split('\t')[3]).toBe('');
+  });
+
+  it('always carries the reading aid notice in JSON, with or without summaries', () => {
+    expect(buildJson({ document, locale: 'en' }).notice).toBe(FOOTER_EN);
+    expect(buildJson({ document, locale: 'fr' }).notice).toBe(FOOTER_FR);
+    expect(buildJson({ document, locale: 'de' }).notice).toBe(exportNotices('de').footer);
+  });
+
+  it('names the endpoint that received the text of a remote summary', () => {
+    const units = buildJson(input).units;
+    expect(units.map((item) => item.summaryEndpoint)).toEqual(['https://api.mistral.ai', null]);
+  });
+
+  it('labels the summary section of a Markdown export as AI-made in every locale', () => {
+    expect(toMarkdown(input)).toContain('**AI summary**');
+    expect(toMarkdown({ ...input, locale: 'fr' })).toContain('**Résumé IA**');
+    expect(toMarkdown({ ...input, locale: 'de' })).toContain('**KI-Zusammenfassung**');
+  });
+
+  it('writes the French CSV header with underscores only', () => {
+    expect(columnHeaders('fr').some((header) => header.includes(' '))).toBe(false);
+    expect(columnHeaders('fr')).toContain('termes_clés');
+  });
+});
+
+describe('divisionLabels', () => {
+  it('names a nested numbered division with the divisions that contain it', () => {
+    const outline: OutlineNode[] = [
+      {
+        id: 'cpt-II',
+        kind: 'chapter',
+        label: 'CHAPTER II',
+        children: [{ id: 'cpt-II.sct-II', kind: 'section', label: 'Section II', children: [], articleIds: [] }],
+        articleIds: [],
+      },
+      {
+        id: 'cpt-V',
+        kind: 'chapter',
+        label: 'CHAPTER V',
+        children: [{ id: 'cpt-V.sct-II', kind: 'section', label: 'Section II', children: [], articleIds: [] }],
+        articleIds: [],
+      },
+    ];
+    const labels = divisionLabels(outline);
+    expect(labels.get('cpt-II')).toBe('Chapter II');
+    expect(labels.get('cpt-II.sct-II')).toBe('Chapter II, Section II');
+    expect(labels.get('cpt-V.sct-II')).toBe('Chapter V, Section II');
+  });
+
+  it('leaves guideline headings that are not "Word number" labels as they are', () => {
+    const outline: OutlineNode[] = [
+      {
+        id: 'h-4',
+        kind: 'heading',
+        label: '4 Governance',
+        children: [{ id: 'h-4-1', kind: 'heading', label: '4.1 Management body', children: [], articleIds: [] }],
+        articleIds: [],
+      },
+    ];
+    expect(divisionLabels(outline).get('h-4-1')).toBe('4.1 Management body');
   });
 });
