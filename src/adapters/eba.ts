@@ -673,6 +673,7 @@ function parseQa(node: Element, doc: RegDocument, base: URL, sink?: ElementSink)
   const details: Paragraph[] = [];
   const units: Article[] = [];
   const list = childElements(node, 'dl')[0];
+  let firstDetail: Element | undefined;
   // Four definitions have no field wrapper: terms are read from the `dt`, never from field classes alone.
   for (const term of list ? childElements(list, 'dt') : []) {
     const definition = term.nextElementSibling;
@@ -688,7 +689,10 @@ function parseQa(node: Element, doc: RegDocument, base: URL, sink?: ElementSink)
       continue;
     }
     const value = inlineText(definition);
-    if (value) details.push({ text: `${name}: ${value}` });
+    if (value) {
+      details.push({ text: `${name}: ${value}` });
+      firstDetail ??= term;
+    }
   }
   // Without question or answer there is no document to read: the page stays `unknown`.
   if (units.length === 0) return;
@@ -709,7 +713,9 @@ function parseQa(node: Element, doc: RegDocument, base: URL, sink?: ElementSink)
   }
   if (details.length > 0 && list) {
     doc.articles.push(introUnit('Q&A details', details));
-    sink?.set('sec-intro', list);
+    // Its first term, not the whole list: the list also holds the question and the answer, and the
+    // panel follows the first unit in view, so it would never get past the details.
+    sink?.set('sec-intro', firstDetail ?? list);
   }
   doc.articles.push(...units);
   doc.rootArticleIds = doc.articles.map((unit) => unit.id);

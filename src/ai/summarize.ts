@@ -8,7 +8,9 @@
  *
  * The output of a model is never trusted as is: bullets are parsed, markdown and duplicates are
  * removed, and any disclaimer the model adds is stripped, because the legal line is appended by
- * code in a fixed wording (see toSummaryResult).
+ * code in a fixed wording (see toSummaryResult). The invisible watermark that Edge 158+ inserts
+ * into the output of its built-in model is removed too: the visible "AI-generated" notice that
+ * comes with every summary marks it instead.
  * The source stays ASCII: typographic characters are written as \u escapes.
  */
 import {
@@ -228,17 +230,62 @@ const HEADING_LINE = /^\s*#{1,6}\s/;
 const HAS_CONTENT = /[\p{L}\p{N}]/u;
 
 /**
+ * Watermark of the Edge built-in model (Edge 158+, Summarizer and Prompt APIs): the four code points
+ * U+200B U+034F U+2060 U+200B, zero, one or several times, at places chosen by heuristics that
+ * change over time (Microsoft, "Watermarking in Windows AI text APIs", October 2026).
+ */
+const EDGE_WATERMARK = /\u200b\u034f\u2060\u200b/g;
+/**
+ * What a cut or altered copy leaves behind. None of the three has a use in a plain-text bullet.
+ * An alternation, not a class: U+034F is a combining mark.
+ */
+const WATERMARK_PART = /\u200b|\u034f|\u2060/g;
+
+/**
+ * Removes the Edge watermark, whole copies first, then any stray part of one, so that bullet
+ * markers, headings and disclaimers are recognised and nothing invisible reaches the panel or an export.
+ */
+export function stripWatermark(raw: string): string {
+  return raw.replace(EDGE_WATERMARK, '').replace(WATERMARK_PART, '');
+}
+
+/**
  * Lines a model adds on its own although the rules forbid it. Patterns are narrow on purpose: a real
  * provision may mention legal advice (professional secrecy in AML texts), and dropping it would be worse
  * than keeping a stray disclaimer.
  */
 const DISCLAIMER_PATTERNS: readonly RegExp[] = [
+  // English. Old wording: "This summary is generated automatically and does not constitute legal advice."
+  // Current wording (summaryDisclaimer): "AI-generated summary for reading assistance only. Always verify
+  // against the original text. This does not constitute legal advice or an official interpretation."
   /(?:do(?:es)? not|doesn['\u2019]t|is not|isn['\u2019]t|not be (?:considered|construed|taken|relied upon) as|not a substitute for|cannot replace)\s+(?:constitute\s+|provide\s+|offer\s+)?(?:professional\s+)?legal (?:advice|opinion|counsel)/i,
-  /(?:ne (?:constitue|constituent|remplace|remplacent|saurait|vaut)|n['\u2019]est) (?:pas|en aucun cas)\s+(?:\S+\s+){0,3}?(?:avis|conseils?|consultation) juridiques?/i,
-  /(?:summary|r\u00e9sum\u00e9)[^.]{0,40}(?:generated|produced|g\u00e9n\u00e9r\u00e9|produit)[^.]{0,30}(?:automati|\bAI\b|\bIA\b|artificial|artificielle)/i,
+  /^\W*(?:this is )?not legal advice\W*$/i,
   /\b(?:automatically|AI)[- ]generated\b/i,
+  /\b(?:navigation and )?reading (?:aid|assistance) only\b/i,
+  // Addressed to the reader ("always", "please", "all content"): a provision may say who shall verify what.
+  /\b(?:always|please) verify (?:this(?: summary)? |it )?(?:against|with) (?:the )?(?:original text|official sources?)\b/i,
+  /\bverify all content against (?:the )?(?:original text|official sources?)\b/i,
   /\bconsult (?:a|an|your) (?:qualified )?(?:lawyer|attorney|legal (?:professional|advis[eo]r|counsel))/i,
+  // French. Old: "Ce r\u00e9sum\u00e9 est g\u00e9n\u00e9r\u00e9 automatiquement et ne constitue pas un avis juridique."
+  // Current: "R\u00e9sum\u00e9 g\u00e9n\u00e9r\u00e9 par IA, fourni uniquement comme aide \u00e0 la lecture. V\u00e9rifiez toujours
+  // avec le texte original. Ceci ne constitue ni un avis juridique ni une interpr\u00e9tation officielle."
+  /(?:ne (?:constitue|constituent|remplace|remplacent|saurait|vaut)|n['\u2019]est) (?:pas|ni|en aucun cas)\s+(?:\S+\s+){0,3}?(?:avis|conseils?|consultation) juridiques?/i,
+  /(?:summary|r\u00e9sum\u00e9)[^.]{0,40}(?:generated|produced|g\u00e9n\u00e9r\u00e9|produit)[^.]{0,30}(?:automati|\bAI\b|\bIA\b|artificial|artificielle)/i,
+  /(?:uniquement|seulement) comme aide \u00e0 la lecture|aide \u00e0 la lecture (?:uniquement|seulement)/i,
+  // The imperative only: a provision says who "v\u00e9rifie" or must "v\u00e9rifier".
+  /\bv\u00e9rifiez (?:toujours )?(?:avec|aupr\u00e8s des?) (?:le texte original|les sources officielles)/i,
   /\bconsulte[rz] un (?:avocat|juriste|professionnel du droit)/i,
+  // German. Old: "Diese Zusammenfassung wird automatisch erstellt und stellt keine Rechtsberatung dar."
+  // Current: "KI-generierte Zusammenfassung, nur als Lesehilfe. \u00dcberpr\u00fcfen Sie immer den Originaltext.
+  // Dies stellt keine Rechtsberatung oder offizielle Auslegung dar."
+  // \b is not used in front of a letter with an umlaut: it only knows ASCII letters.
+  /\bKI-generierte Zusammenfassung\b/i,
+  /Zusammenfassung[^.]{0,40}(?:automatisch|von (?:einer )?KI|durch (?:eine )?KI)[^.]{0,30}(?:erstellt|generiert|erzeugt)/i,
+  /\bnur (?:als )?(?:Navigations- und )?Lesehilfe\b/i,
+  /[\u00dc\u00fc]berpr\u00fcfen Sie (?:immer |stets )?(?:alle Inhalte )?(?:den Originaltext|anhand (?:der )?offizielle[nr]? Quellen)/i,
+  /\b(?:stellt|stellen|ist|sind|ersetzt|ersetzen) (?:\S+ ){0,2}?keine (?:\S+ )?Rechtsberatung\b/i,
+  /^\W*keine Rechtsberatung\W*$/i,
+  /\b(?:konsultieren|fragen) Sie (?:einen|Ihren) (?:Anwalt|Rechtsanwalt|Juristen)\b/i,
 ];
 
 export function isDisclaimer(text: string): boolean {
@@ -256,7 +303,7 @@ export function parseBullets(raw: string, max: number = MAX_BULLETS): string[] {
   // `open`: the last item can still take continuation lines. `nested`: sub-bullets folded into it so far.
   let open = false;
   let nested = 0;
-  for (const rawLine of raw.replace(/\r\n?/g, '\n').split('\n')) {
+  for (const rawLine of stripWatermark(raw).replace(/\r\n?/g, '\n').split('\n')) {
     const line = withoutDisclaimer(rawLine);
     // Blank lines, rules ("---"), titles and disclaimers close the current bullet and are dropped.
     if (!HAS_CONTENT.test(line) || HEADING_LINE.test(line)) {
@@ -305,7 +352,7 @@ export function requireBullets(raw: string, max: number = MAX_BULLETS): string[]
 
 /** Cleans the answer to a definition request: plain text, a few sentences at most, no disclaimer. */
 export function cleanDefinition(raw: string): string {
-  const flat = raw
+  const flat = stripWatermark(raw)
     .replace(/\r\n?/g, '\n')
     .split('\n')
     .filter((line) => !HEADING_LINE.test(line))

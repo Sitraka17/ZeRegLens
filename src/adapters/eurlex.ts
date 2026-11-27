@@ -26,9 +26,11 @@ import {
   childElements,
   cleanText,
   firstMatch,
+  isNumeroSuperscript,
   isPdfDocument,
   normalizeLanguage,
   pageUrl,
+  pushNumeroSign,
 } from '@/adapters/dom-utils';
 import type { ElementSink, ParseContext, SiteAdapter } from '@/adapters/types';
 
@@ -244,6 +246,10 @@ function rawLines(root: Element): string[] {
     if (IGNORED_TAGS.has(tag)) return;
     if ((tag === 'A' || tag === 'P') && element !== root && element.matches(TEXT_EXCLUDE)) {
       parts.push(GAP);
+      return;
+    }
+    if (isNumeroSuperscript(element, parts[parts.length - 1])) {
+      pushNumeroSign(parts);
       return;
     }
     const block = BLOCK_TAGS.has(tag);
@@ -908,6 +914,18 @@ function addNotice(doc: RegDocument, notice: DocNotice): void {
   if (!doc.notices.includes(notice)) doc.notices.push(notice);
 }
 
+/**
+ * A page that holds no document: only the identity read from the URL stays. The short title and the
+ * consolidated notice describe a text, and a CELEX in the URL of an error page must not show as
+ * "DORA", consolidated, with no text.
+ */
+function notADocument(doc: RegDocument): RegDocument {
+  delete doc.shortTitle;
+  delete doc.consolidated;
+  doc.notices = [];
+  return doc;
+}
+
 function parsePage(dom: Document, url: URL, sink: ElementSink | undefined): RegDocument {
   const doc = emptyDocument({ source: 'eurlex', url: url.href });
   const root = contentRoot(dom);
@@ -931,7 +949,7 @@ function parsePage(dom: Document, url: URL, sink: ElementSink | undefined): RegD
     doc.pageKind = 'pdf';
     return doc;
   }
-  if (!root) return doc;
+  if (!root) return notADocument(doc);
   doc.language = detectLanguage(dom, root, url, reference);
 
   const multilingual = dom.getElementById('multilingualText');
@@ -988,8 +1006,9 @@ function parsePage(dom: Document, url: URL, sink: ElementSink | undefined): RegD
     doc.title = cleanText(dom.querySelector('head > title')?.textContent);
     return doc;
   } else {
-    // WAF interstitial, error page, tab without text: not a document (yet).
-    return doc;
+    // WAF interstitial, error page ("The requested document does not exist"), tab without text: not a
+    // document (yet). See notADocument.
+    return notADocument(doc);
   }
   if (!doc.title) doc.title = pageTitle;
   doc.attachments = pdfAttachments(dom, url, [doc.language], celex);

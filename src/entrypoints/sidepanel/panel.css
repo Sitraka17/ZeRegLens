@@ -15,6 +15,7 @@
   --success: #16a34a;
   --tag-bg: #e8ecf2;
   --tag-text: #374151;
+  --accent-bg: #eef3fd;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   --radius: 6px;
   --font: system-ui, -apple-system, sans-serif;
@@ -41,6 +42,7 @@
     --success: #4ade80;
     --tag-bg: #2e3038;
     --tag-text: #c0c4d0;
+    --accent-bg: #222c3d;
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   }
 }
@@ -71,6 +73,19 @@ body {
   height: 100%;
 }
 
+/* Live regions: read by assistive technology, not shown */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Status screens */
 .status-screen {
   display: flex;
@@ -83,14 +98,30 @@ body {
   gap: 12px;
 }
 
+/* Each paragraph shrinks to its text (align-items: center): short messages stay centred, long ones read from the start. */
 .status-screen p {
   color: var(--text-secondary);
   max-width: 280px;
+  text-align: start;
 }
 
 .status-screen .hint {
   color: var(--text-muted);
   font-size: 12px;
+}
+
+.status-screen .tech-details {
+  max-width: 280px;
+  text-align: left;
+}
+
+.privacy-link {
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.privacy-link:hover {
+  color: var(--accent-hover);
 }
 
 /* Buttons */
@@ -103,7 +134,9 @@ body {
   border-radius: var(--radius);
   background: var(--bg);
   color: var(--text);
+  font-family: var(--font);
   font-size: var(--font-size);
+  text-decoration: none;
   cursor: pointer;
   transition: background 0.15s;
 }
@@ -132,10 +165,20 @@ body {
   font-size: 12px;
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.5;
   cursor: default;
+}
+
+.btn:disabled {
   pointer-events: none;
+}
+
+/* A blocked button stays focusable (aria-disabled) but must not look clickable. */
+.btn[aria-disabled='true']:hover,
+.btn[aria-disabled='true']:active {
+  background: var(--bg);
 }
 
 /* Header */
@@ -149,13 +192,22 @@ body {
   flex-shrink: 0;
 }
 
+/* An h1: the heading font is reset to the panel's. A minimum width keeps the title readable at 320 px.
+   Two lines at most: on one line, the AI badge and the Settings link (wider in French and German) cut
+   the title before the act number ("RÈGLEMENT (UE) 2022/..."). The full title is in the tooltip. */
 .panel-title {
   flex: 1;
+  min-width: 4.5em;
+  font-family: var(--font);
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.35;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .panel-title .short {
@@ -163,12 +215,44 @@ body {
 }
 
 .ai-badge {
+  font-family: var(--font);
   font-size: 11px;
+  line-height: 1.4;
   padding: 2px 8px;
+  border: 1px solid transparent;
   border-radius: 10px;
   background: var(--tag-bg);
   color: var(--tag-text);
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The badge while the model downloads: a button that does nothing (aria-disabled), so the focus stays. */
+.ai-badge[aria-disabled='true'] {
+  cursor: default;
+}
+
+/* 'checking', 'off' and 'setup' keep a neutral look: none is an error. */
+.ai-badge[data-status='off'],
+.ai-badge[data-status='setup'] {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+/* 'downloadable' is the Download model button. */
+.ai-badge-action {
+  cursor: pointer;
+  background: var(--bg);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ai-badge-action:hover {
+  background: var(--accent-bg);
+  color: var(--accent-hover);
 }
 
 .ai-badge[data-status='available'] {
@@ -202,6 +286,8 @@ body {
 }
 
 .settings-link {
+  flex-shrink: 0;
+  white-space: nowrap;
   color: var(--text-muted);
   text-decoration: none;
   font-size: 12px;
@@ -244,9 +330,26 @@ body {
   border-bottom-color: var(--accent);
 }
 
-/* Scrollable content area */
+/* On the hover background the accent falls under 4.5:1 in the light theme. */
+.tab-btn[aria-selected='true']:hover {
+  color: var(--accent-hover);
+}
+
+/* Main landmark: tabs, list, unit detail, toggle and export. It takes the room the header, banners and footer leave. */
+.panel-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/*
+ * Scrollable content area. It never collapses: the unit detail gives up its height first, so that the
+ * outline stays usable and the footer stays on screen on a short window.
+ */
 .panel-body {
-  flex: 1;
+  flex: 1 1 0;
+  min-height: 96px;
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -273,13 +376,6 @@ body {
 .outline-label:hover {
   background: var(--bg-hover);
   color: var(--text);
-}
-
-.outline-label .kind {
-  color: var(--text-muted);
-  font-size: 11px;
-  text-transform: uppercase;
-  flex-shrink: 0;
 }
 
 .outline-label .name {
@@ -313,6 +409,59 @@ body {
   color: var(--accent);
   font-weight: 500;
   background: var(--bg-secondary);
+}
+
+/* Recitals and annexes: collapsed groups at the end of the outline */
+.outline-group {
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
+}
+
+.outline-group-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 12px;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.outline-group-toggle:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.outline-group-toggle .chevron {
+  font-size: 10px;
+  transition: transform 0.15s;
+}
+
+.outline-group-toggle[aria-expanded='true'] .chevron {
+  transform: rotate(90deg);
+}
+
+.outline-group-toggle .count {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+/* --text-muted falls under 4.5:1 on the hover background. */
+.outline-group-toggle:hover .count {
+  color: var(--text-secondary);
+}
+
+.outline-group-items {
+  padding-left: 12px;
 }
 
 /* Article list */
@@ -353,19 +502,26 @@ body {
   white-space: nowrap;
 }
 
-/* Unit detail */
+/* Unit detail: up to 55% of the room, and the first part to shrink when space runs out. */
 .unit-detail {
   border-top: 1px solid var(--border);
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-height: 0;
   max-height: 55%;
   overflow-y: auto;
 }
 
+/* An h2, kept in view while the detail scrolls: it says which article the detail is about. */
 .unit-detail-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 10px 12px 6px;
+  background: var(--bg);
+  font: inherit;
 }
 
 .unit-detail-header .unit-label {
@@ -381,16 +537,25 @@ body {
   white-space: nowrap;
 }
 
-/* Collapsible sections */
+/* Collapsible sections: an h3 around the toggle button */
 .section {
   border-top: 1px solid var(--border);
+}
+
+.section-heading {
+  font: inherit;
 }
 
 .section-header {
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
   padding: 6px 12px;
+  border: none;
+  background: none;
+  font-family: var(--font);
+  text-align: left;
   cursor: pointer;
   font-size: 12px;
   font-weight: 600;
@@ -421,8 +586,22 @@ body {
   font-size: 11px;
 }
 
+.section-header:hover .count {
+  color: var(--text-secondary);
+}
+
 .section-body {
   padding: 4px 12px 8px;
+}
+
+/* The body takes the focus when the button that had it goes away (Summarize, Retry...). */
+.section-body:focus {
+  outline: none;
+}
+
+.section-body:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 /* Summary */
@@ -445,16 +624,80 @@ body {
   color: var(--accent);
 }
 
+.summary-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
 .summary-disclaimer {
   font-size: 11px;
   color: var(--text-muted);
   font-style: italic;
+  margin-top: 4px;
+}
+
+.summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-top: 6px;
+}
+
+.section-body > .summary-actions:first-child {
+  margin-top: 0;
 }
 
 .summary-error {
   font-size: 12px;
   color: var(--error);
+}
+
+/* Why the Summarize button is disabled, and what to do */
+.ai-note {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-left: 3px solid var(--border);
+  background: var(--bg-secondary);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.ai-note[data-status='unavailable'],
+.ai-note[data-status='setup'],
+.ai-note[data-status='downloadable'] {
+  border-left-color: var(--warning);
+}
+
+.download-progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 6px;
+  accent-color: var(--accent);
+}
+
+.tech-details {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.tech-details summary {
+  cursor: pointer;
+}
+
+.tech-details code {
+  display: block;
+  margin-top: 4px;
+  padding: 4px 6px;
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .summary-loading {
@@ -463,6 +706,12 @@ body {
 }
 
 /* Glossary terms */
+.glossary-note {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 0 0 6px;
+}
+
 .glossary-list {
   display: flex;
   flex-direction: column;
@@ -514,6 +763,10 @@ body {
   text-decoration: underline;
 }
 
+.ref-link .ref-title {
+  color: var(--text-secondary);
+}
+
 .ref-external {
   color: var(--text-secondary);
   cursor: default;
@@ -527,8 +780,8 @@ body {
 .export-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 4px;
+  padding: 6px 10px;
   border-top: 1px solid var(--border);
   flex-shrink: 0;
   flex-wrap: wrap;
@@ -591,14 +844,19 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
-/* Footer disclaimer */
-.panel-footer-disclaimer {
+/* Footer: the keyboard hint, then the disclaimer */
+.panel-footer {
   padding: 6px 12px;
-  font-size: 10px;
-  color: var(--text-muted);
-  text-align: center;
   border-top: 1px solid var(--border);
+  text-align: center;
   flex-shrink: 0;
+}
+
+.panel-footer-disclaimer,
+.panel-shortcuts-hint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-muted);
 }
 
 /* Review prompt */
@@ -609,7 +867,7 @@ body {
   gap: 8px;
   padding: 8px 12px;
   font-size: 12px;
-  background: var(--accent-bg, var(--tag-bg));
+  background: var(--accent-bg);
   color: var(--text);
   border-bottom: 1px solid var(--border);
 }

@@ -103,7 +103,7 @@ export interface Attachment {
  * - `consolidated`: EUR-Lex consolidated text, a documentation tool without legal effect.
  * - `multilingual-view`: side by side language display, structure not recoverable.
  * - `landing-page`: the page describes a document that is only published as PDF.
- * - `partial`: some parts of the page could not be recognised.
+ * - `partial`: some parts of the page could not be recognized.
  */
 export type DocNotice = 'consolidated' | 'multilingual-view' | 'landing-page' | 'partial';
 
@@ -200,4 +200,12 @@ export function findOutlineNode(nodes: OutlineNode[], id: string): OutlineNode |
     if (hit) return hit;
   }
   return undefined;
+}
+
+/**
+ * What joins a label and its heading, in the typography of the document language: "Article 3: Definitions",
+ * and in French "Article 3 : Définitions", with a no-break space so that the colon never starts a line.
+ */
+export function labelSeparator(language: string): string {
+  return language.toLowerCase().startsWith('fr') ? '\u00a0: ' : ': ';
 }

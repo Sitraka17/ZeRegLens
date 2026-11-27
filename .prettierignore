@@ -4,3 +4,6 @@ node_modules/
 coverage/
 tests/fixtures/
 package-lock.json
+# Internal notes, not maintained as source (stopgap until they leave the public repo).
+research_notes/
+reports/

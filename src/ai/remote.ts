@@ -6,10 +6,19 @@
  *
  * Security:
  * - The endpoint URL, model and key come from the user's settings. No default is ever provided.
- * - Consent is checked before every call: the stored consent must match the current origin and model.
+ * - The activation is checked before every HTTP request, not only once per summary: the stored
+ *   activation must match the current origin and model, and the endpoint, model, provider type and
+ *   key must still be the ones the summary started with. On Firefox, the data collection permission
+ *   "websiteContent" must be granted too, checked again before every request (the user can take it
+ *   back in about:addons). So a long article split into several requests stops at the next request
+ *   once the user switches back to local AI, forgets the key or withdraws the permission.
  * - The API key is sent in a header, never in the URL.
+ * - Redirects are never followed: a 3xx would carry the text, and the key of the Anthropic header,
+ *   to an origin the user never activated. The user is asked to enter the final URL instead.
  * - CORS errors are caught and reported: self-hosted servers need `Access-Control-Allow-Origin: *`.
+ * - Error messages are English developer detail; the UI translates AiError.code.
  */
+import { DATA_COLLECTION_BUILD, hasWebsiteContentPermission } from '@/ai/data-collection';
 import {
   SYSTEM_PROMPT_SUMMARY,
   chunkPrompt,
@@ -45,27 +54,37 @@ const FALLBACK_BUDGET_TOKENS = 4096;
 
 const REQUEST_TIMEOUT_MS = 60_000;
 
+export interface RemoteProviderOptions {
+  /**
+   * Check the Firefox data collection permission "websiteContent" before every send.
+   * Default: true on the Firefox build only. Tests set it explicitly.
+   */
+  checkDataCollection?: boolean;
+}
+
 export class RemoteProvider implements AiProvider {
   readonly id = 'remote';
   private settings: Settings | undefined;
+  private readonly checkDataCollection: boolean;
+
+  constructor(options: RemoteProviderOptions = {}) {
+    this.checkDataCollection = options.checkDataCollection ?? DATA_COLLECTION_BUILD;
+  }
 
   /** Called by the factory whenever settings change. */
   configure(settings: Settings): void {
     this.settings = settings;
   }
 
-  availability(): Promise<ProviderAvailability> {
+  async availability(): Promise<ProviderAvailability> {
     const settings = this.settings;
-    if (settings?.aiMode !== 'remote') {
-      return Promise.resolve({ status: 'unavailable', reason: 'not-configured' });
+    if (settings?.aiMode !== 'remote' || !remoteIsConfigured(settings.remote)) {
+      return { status: 'unavailable', reason: 'not-configured' };
     }
-    if (!remoteIsConfigured(settings.remote)) {
-      return Promise.resolve({ status: 'unavailable', reason: 'not-configured' });
+    if (!remoteIsAuthorized(settings) || !(await this.dataCollectionAllowed())) {
+      return { status: 'unavailable', reason: 'consent-required' };
     }
-    if (!remoteIsAuthorized(settings)) {
-      return Promise.resolve({ status: 'unavailable', reason: 'consent-required' });
-    }
-    return Promise.resolve({ status: 'available' });
+    return { status: 'available' };
   }
 
   async prepare(): Promise<void> {
@@ -74,11 +93,14 @@ export class RemoteProvider implements AiProvider {
 
   async summarize(request: SummaryRequest): Promise<SummaryResult> {
     throwIfAborted(request.signal);
-    const config = this.requireConfig();
-    const engine = remoteEngine(config, request);
+    const config = await this.requireConfig();
+    throwIfAborted(request.signal);
+    const engine = remoteEngine(config, request, () => this.gate(config));
     try {
       const pipeline = await summarizeUnit(request, engine);
-      return toSummaryResult(request.outputLanguage, pipeline, 'remote', config.model);
+      const result = toSummaryResult(request.outputLanguage, pipeline, 'remote', config.model);
+      const endpoint = remoteOrigin(config);
+      return endpoint ? { ...result, endpoint } : result;
     } catch (error) {
       throw toRemoteError(error, request.signal);
     }
@@ -86,12 +108,20 @@ export class RemoteProvider implements AiProvider {
 
   async define(request: DefinitionRequest): Promise<DefinitionResult> {
     throwIfAborted(request.signal);
-    const config = this.requireConfig();
+    const config = await this.requireConfig();
+    throwIfAborted(request.signal);
     const system = definitionSystemPrompt(request.outputLanguage);
     const user = definitionPrompt(request);
     try {
+      // Nothing is awaited between requireConfig() and this request, so the check above still holds.
       const raw = await chat(config, system, user, ANTHROPIC_MAX_TOKENS, request.signal);
-      return { definition: cleanDefinition(raw), provider: 'remote', model: config.model };
+      const endpoint = remoteOrigin(config);
+      return {
+        definition: cleanDefinition(raw),
+        provider: 'remote',
+        model: config.model,
+        ...(endpoint ? { endpoint } : {}),
+      };
     } catch (error) {
       throw toRemoteError(error, request.signal);
     }
@@ -101,32 +131,60 @@ export class RemoteProvider implements AiProvider {
     // No sessions to destroy.
   }
 
-  private requireConfig(): RemoteConfig {
+  /** The gate of every send: configured, activated for this destination and, on Firefox, permitted. */
+  private async requireConfig(): Promise<RemoteConfig> {
     const settings = this.settings;
     if (!settings?.remote || settings.aiMode !== 'remote') throw notConfigured();
     if (!remoteIsConfigured(settings.remote)) throw notConfigured();
     if (!remoteIsAuthorized(settings)) throw consentRequired();
+    if (!(await this.dataCollectionAllowed())) throw dataCollectionRequired();
+    // Settings may have changed while the permission was read: send with what the user sees now.
+    const current = this.settings;
+    if (current !== settings) return this.requireConfig();
     return settings.remote;
+  }
+
+  /**
+   * Checked before every request of a summary: the gate must still open, for the same destination and
+   * key the summary started with. Fields are compared one by one, because every settings write gives
+   * a new `remote` object even when nothing in it changed.
+   */
+  private async gate(sent: RemoteConfig): Promise<void> {
+    const now = await this.requireConfig();
+    if (!sameDestination(now, sent)) throw consentRequired();
+  }
+
+  private async dataCollectionAllowed(): Promise<boolean> {
+    return !this.checkDataCollection || (await hasWebsiteContentPermission());
   }
 }
 
-export function createRemoteProvider(): RemoteProvider {
-  return new RemoteProvider();
+export function createRemoteProvider(options?: RemoteProviderOptions): RemoteProvider {
+  return new RemoteProvider(options);
 }
 
-function remoteEngine(config: RemoteConfig, request: SummaryRequest): SummaryEngine {
+function sameDestination(a: RemoteConfig, b: RemoteConfig): boolean {
+  return a.kind === b.kind && a.baseUrl === b.baseUrl && a.model === b.model && a.apiKey === b.apiKey;
+}
+
+/**
+ * `gate` runs before every request (each chunk and each merge step): it throws when the activation
+ * ended, the key was forgotten, the destination changed or (Firefox) the permission was withdrawn.
+ */
+function remoteEngine(config: RemoteConfig, request: SummaryRequest, gate: () => Promise<void>): SummaryEngine {
   const system = SYSTEM_PROMPT_SUMMARY[request.outputLanguage];
   const maxTokens = config.kind === 'anthropic' ? ANTHROPIC_MAX_TOKENS : OPENAI_MAX_TOKENS;
+  const send = async (user: string, signal?: AbortSignal): Promise<string> => {
+    throwIfAborted(signal);
+    await gate();
+    throwIfAborted(signal);
+    return chat(config, system, user, maxTokens, signal);
+  };
   return {
     budget: Math.max(256, FALLBACK_BUDGET_TOKENS - OUTPUT_RESERVE_TOKENS),
-    summarizeChunk: (text, position, signal) => {
-      const user = chunkPrompt({ ...request, text, part: position.part, parts: position.parts });
-      return chat(config, system, user, maxTokens, signal);
-    },
-    merge: (partials, signal) => {
-      const user = mergePrompt({ ...request, partials });
-      return chat(config, system, user, maxTokens, signal);
-    },
+    summarizeChunk: (text, position, signal) =>
+      send(chunkPrompt({ ...request, text, part: position.part, parts: position.parts }), signal),
+    merge: (partials, signal) => send(mergePrompt({ ...request, partials }), signal),
   };
 }
 
@@ -247,7 +305,8 @@ async function timedFetch(url: string, init: RequestInit): Promise<Response> {
     : undefined;
 
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
+    // `manual`: a redirect comes back as an opaque response instead of being followed, see requireOk.
+    return await fetch(url, { ...init, redirect: 'manual', signal: controller.signal });
   } catch (error) {
     if (externalSignal?.aborted) throw aborted(externalSignal.reason);
     if (controller.signal.aborted) throw aborted(controller.signal.reason);
@@ -270,8 +329,15 @@ async function timedFetch(url: string, init: RequestInit): Promise<Response> {
 }
 
 async function requireOk(response: Response, kind: RemoteKind): Promise<void> {
-  if (response.ok) return;
   const status = response.status;
+  if (response.type === 'opaqueredirect' || response.redirected || (status >= 300 && status < 400)) {
+    throw new AiError(
+      'redirect',
+      'The endpoint answered with a redirect, which is never followed. ' +
+        'Enter the final URL of the endpoint in Settings (for example https:// instead of http://).',
+    );
+  }
+  if (response.ok) return;
   const detail = await extractDetail(response);
   if (status === 401 || status === 403) {
     throw new AiError('auth', `Authentication failed (${status}). ${detail}`);
@@ -307,12 +373,25 @@ function aborted(cause?: unknown): AiError {
 function notConfigured(): AiError {
   return new AiError(
     'unavailable',
-    'The remote provider is not configured: set the endpoint, model and key in Options.',
+    'The remote provider is not configured: set the endpoint, model and key in Settings.',
+    { reason: 'not-configured' },
   );
 }
 
 function consentRequired(): AiError {
-  return new AiError('consent-required', 'The remote provider has not been authorised for this endpoint and model.');
+  return new AiError(
+    'consent-required',
+    'The remote provider has not been authorised for this endpoint and model: activate it in Settings.',
+    { reason: 'consent-required' },
+  );
+}
+
+function dataCollectionRequired(): AiError {
+  return new AiError(
+    'consent-required',
+    'The "website content" data collection permission is not granted in Firefox: activate remote AI again in Settings.',
+    { reason: 'consent-required' },
+  );
 }
 
 function toRemoteError(error: unknown, signal?: AbortSignal): AiError {

@@ -10,9 +10,11 @@ import {
   putCachedSummary,
   summaryCacheCount,
   summaryCacheKey,
+  summarySource,
 } from '@/ai/cache';
 import { DISCLAIMER } from '@/ai/prompts';
-import type { SummaryResult } from '@/ai/provider';
+import { OUTPUT_LANGUAGES, type SummaryResult } from '@/ai/provider';
+import { DEFAULT_SETTINGS, type Settings } from '@/core/settings';
 
 const URL_DORA = 'https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32022R2554';
 const TEXT = 'Financial entities shall have in place an internal governance and control framework.';
@@ -79,12 +81,149 @@ describe('summaryCacheKey', () => {
   it('ignores the fragment of the url', async () => {
     expect(await summaryCacheKey({ ...BASE, url: `${URL_DORA}#art_5` })).toBe(await summaryCacheKey(BASE));
   });
+
+  it('gives a German summary its own key', async () => {
+    expect(await summaryCacheKey({ ...BASE, outputLanguage: 'de' })).not.toBe(await summaryCacheKey(BASE));
+  });
+});
+
+describe('summaryCacheKey: provider and model', () => {
+  const REMOTE = { provider: 'remote', remoteOrigin: 'https://api.mistral.ai', remoteModel: 'mistral-small' } as const;
+
+  it('keeps the 0.1.1 key when the caller names no provider', async () => {
+    const hex = async (value: string): Promise<string> => {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+      return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    };
+    const legacy = `sum:${(await hex(`${URL_DORA}\nart-5\nen\n${await hex(TEXT)}`)).slice(0, 32)}`;
+    expect(await summaryCacheKey(BASE)).toBe(legacy);
+    expect(await summaryCacheKey({ ...BASE, provider: 'local' })).not.toBe(legacy);
+  });
+
+  it('differs per provider, per remote origin and per remote model', async () => {
+    const keys = await Promise.all([
+      summaryCacheKey(BASE),
+      summaryCacheKey({ ...BASE, provider: 'local' }),
+      summaryCacheKey({ ...BASE, ...REMOTE }),
+      summaryCacheKey({ ...BASE, ...REMOTE, remoteOrigin: 'http://localhost:11434' }),
+      summaryCacheKey({ ...BASE, ...REMOTE, remoteModel: 'mistral-large' }),
+    ]);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const key of keys) expect(key).toMatch(/^sum:[0-9a-f]{32}$/);
+  });
+
+  it('is stable for the same provider and model', async () => {
+    expect(await summaryCacheKey({ ...BASE, ...REMOTE })).toBe(await summaryCacheKey({ ...BASE, ...REMOTE }));
+    expect(await summaryCacheKey({ ...BASE, provider: 'local' })).toBe(
+      await summaryCacheKey({ ...BASE, provider: 'local' }),
+    );
+  });
+
+  it('ignores the remote fields for the local provider', async () => {
+    expect(
+      await summaryCacheKey({ ...BASE, provider: 'local', remoteModel: 'x', remoteOrigin: 'https://a.example' }),
+    ).toBe(await summaryCacheKey({ ...BASE, provider: 'local' }));
+  });
+
+  it('does not let the model bleed into the origin', async () => {
+    const a = await summaryCacheKey({
+      ...BASE,
+      provider: 'remote',
+      remoteOrigin: 'https://a.example',
+      remoteModel: 'b',
+    });
+    const b = await summaryCacheKey({
+      ...BASE,
+      provider: 'remote',
+      remoteOrigin: 'https://a.exampleb',
+      remoteModel: '',
+    });
+    expect(a).not.toBe(b);
+  });
+
+  it('caches the same unit under two providers as two distinct entries', async () => {
+    const localKey = await summaryCacheKey({ ...BASE, provider: 'local' });
+    const remoteKey = await summaryCacheKey({ ...BASE, ...REMOTE });
+    await putCachedSummary(localKey, summary({ bullets: ['Written locally.'] }));
+    await putCachedSummary(
+      remoteKey,
+      summary({ bullets: ['Written remotely.'], provider: 'remote', model: 'mistral-small' }),
+    );
+
+    expect(await summaryCacheCount()).toBe(2);
+    expect(await getCachedSummary(localKey)).toMatchObject({ bullets: ['Written locally.'], provider: 'local' });
+    expect(await getCachedSummary(remoteKey)).toMatchObject({ bullets: ['Written remotely.'], model: 'mistral-small' });
+    // Another model of the same endpoint does not get the summary of the first one.
+    expect(await getCachedSummary(await summaryCacheKey({ ...BASE, ...REMOTE, remoteModel: 'other' }))).toBeUndefined();
+  });
+});
+
+describe('summarySource', () => {
+  const remoteSettings: Settings = {
+    ...DEFAULT_SETTINGS,
+    aiMode: 'remote',
+    remote: { kind: 'openai-compatible', baseUrl: 'https://api.mistral.ai/v1/', model: 'mistral-small', apiKey: 'k' },
+  };
+
+  it('names the provider the settings select, and the endpoint origin and model for the remote one', () => {
+    expect(summarySource(DEFAULT_SETTINGS)).toEqual({ provider: 'local' });
+    expect(summarySource({ ...DEFAULT_SETTINGS, aiMode: 'off' })).toBeNull();
+    expect(summarySource(remoteSettings)).toEqual({
+      provider: 'remote',
+      remoteOrigin: 'https://api.mistral.ai',
+      remoteModel: 'mistral-small',
+    });
+  });
+
+  it('never puts the API key in the key input', () => {
+    expect(JSON.stringify(summarySource(remoteSettings))).not.toContain('"k"');
+  });
+
+  it('feeds summaryCacheKey directly', async () => {
+    const source = summarySource(remoteSettings);
+    expect(source).not.toBeNull();
+    expect(await summaryCacheKey({ ...BASE, ...source })).toBe(
+      await summaryCacheKey({
+        ...BASE,
+        provider: 'remote',
+        remoteOrigin: 'https://api.mistral.ai',
+        remoteModel: 'mistral-small',
+      }),
+    );
+  });
 });
 
 describe('summary cache', () => {
   it('misses on an empty cache', async () => {
     expect(await getCachedSummary(await summaryCacheKey(BASE))).toBeUndefined();
     expect(await summaryCacheCount()).toBe(0);
+  });
+
+  it.each(OUTPUT_LANGUAGES)('round-trips a summary in %s, through both read paths', async (language) => {
+    const key = await summaryCacheKey({ ...BASE, outputLanguage: language });
+    const written = summary({ outputLanguage: language, disclaimer: 'whatever the caller passed' });
+    await putCachedSummary(key, written);
+
+    expect(await getCachedSummary(key)).toEqual({ ...written, disclaimer: DISCLAIMER[language] });
+    expect((await getCachedSummaries([key])).get(key)).toEqual({ ...written, disclaimer: DISCLAIMER[language] });
+  });
+
+  it('cleans the Edge watermark out of entries written before 0.1.2', async () => {
+    await fakeBrowser.storage.local.set({
+      [keyOf(7)]: {
+        bullets: ['\u200b\u034f\u2060\u200bEntities shall report.', 'Second\u2060 point.'],
+        outputLanguage: 'en',
+        provider: 'local',
+        model: 'edge-on-device-model (Summarizer API)',
+        chunks: 1,
+        seq: 1,
+      },
+    });
+    expect((await getCachedSummary(keyOf(7)))?.bullets).toEqual(['Entities shall report.', 'Second point.']);
+    expect((await getCachedSummaries([keyOf(7)])).get(keyOf(7))?.bullets).toEqual([
+      'Entities shall report.',
+      'Second point.',
+    ]);
   });
 
   it('round-trips a summary and attaches the disclaimer again by code', async () => {
@@ -140,7 +279,7 @@ describe('summary cache', () => {
   it('reads malformed entries as misses and refuses foreign keys', async () => {
     await fakeBrowser.storage.local.set({
       [keyOf(1)]: { bullets: 'not an array', outputLanguage: 'en', provider: 'local', model: 'm', chunks: 1, seq: 1 },
-      [keyOf(2)]: { bullets: ['ok'], outputLanguage: 'de', provider: 'local', model: 'm', chunks: 1, seq: 2 },
+      [keyOf(2)]: { bullets: ['ok'], outputLanguage: 'xx', provider: 'local', model: 'm', chunks: 1, seq: 2 },
       [keyOf(3)]: null,
       settings: { aiMode: 'remote', remote: { apiKey: 'secret' } },
     });
@@ -150,6 +289,7 @@ describe('summary cache', () => {
     // The cache API cannot be used to read or overwrite anything else in storage.
     expect(await getCachedSummary('settings')).toBeUndefined();
     expect((await getCachedSummaries(['settings', keyOf(2)])).size).toBe(0);
+    expect((await getCachedSummaries([keyOf(1), keyOf(2), keyOf(3)])).size).toBe(0);
     await expect(putCachedSummary('settings', summary())).rejects.toThrow(TypeError);
     expect((await storedValues()).settings).toEqual({ aiMode: 'remote', remote: { apiKey: 'secret' } });
   });
@@ -238,6 +378,24 @@ describe('eviction', () => {
     expect(await getCachedSummary(keyOf(1))).toBeDefined();
     expect(await getCachedSummary(keyOf(2))).toBeUndefined();
     expect(await summaryCacheCount()).toBe(MAX_ENTRIES);
+  });
+
+  it('ranks German entries like any other: they are not evicted first', async () => {
+    await fill(MAX_ENTRIES - 1);
+    await fakeBrowser.storage.local.set({
+      [keyOf(4000)]: {
+        bullets: ['Deutsch.'],
+        outputLanguage: 'de',
+        provider: 'local',
+        model: 'm',
+        chunks: 1,
+        seq: 10_000,
+      },
+    });
+    await putCachedSummary(keyOf(1001), summary());
+
+    expect(await getCachedSummary(keyOf(4000))).toMatchObject({ bullets: ['Deutsch.'], disclaimer: DISCLAIMER.de });
+    expect(await getCachedSummary(keyOf(1))).toBeUndefined();
   });
 
   it('evicts malformed entries before any good one, and leaves other keys alone', async () => {

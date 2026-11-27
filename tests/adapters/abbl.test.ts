@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PERF_TEST, describeMeasurement, expectWithin, measure } from '../helpers/perf';
 import {
   abblAdapter,
   detectTextLanguage,
@@ -643,37 +644,40 @@ describe('pure helpers', () => {
 });
 
 describe('performance', () => {
-  function bestOf(runs: number, task: () => void): number {
-    let best = Number.POSITIVE_INFINITY;
-    for (let run = 0; run < runs; run++) {
-      const start = performance.now();
-      task();
-      best = Math.min(best, performance.now() - start);
-    }
-    return best;
-  }
+  // About five times the serial median on a developer machine (see tests/helpers/perf.ts). The
+  // fixtures parse in 1 to 2 ms, so their budget has a 25 ms floor against timer and GC noise.
+  const LARGEST_BUDGET_MS = 25;
+  const INFLATED_BUDGET_MS = 250;
 
-  it('parses the largest fixture well under 500 ms', () => {
-    const { dom, url } = load(LARGEST);
-    const ms = bestOf(5, () => abblAdapter.parseDocument(dom, { url, sink: new Map() }));
-    console.info(`abbl: ${LARGEST} parsed in ${ms.toFixed(1)} ms`);
-    expect(ms).toBeLessThan(500);
+  it(`parses the largest fixture in under ${LARGEST_BUDGET_MS} ms`, PERF_TEST, () => {
+    const timing = measure(
+      5,
+      () => load(LARGEST),
+      ({ dom, url }) => abblAdapter.parseDocument(dom, { url, sink: new Map() }),
+    );
+    console.info(describeMeasurement(`abbl: ${LARGEST}`, timing));
+    expectWithin(timing.median, LARGEST_BUDGET_MS, LARGEST);
   });
 
-  it('parses a body of more than 1 MB well under 500 ms', () => {
-    const { dom, url } = load('news-circular-26-906-governance-framework.html');
-    const content = dom.querySelector('[data-summary-content]')!;
-    const blocks = Array.from(content.children);
-    const copies = Math.ceil(1_100_000 / content.innerHTML.length);
-    for (let copy = 0; copy < copies; copy++) for (const block of blocks) content.append(block.cloneNode(true));
-    expect(content.innerHTML.length).toBeGreaterThan(1_000_000);
+  it(`parses a body of more than 1 MB in under ${INFLATED_BUDGET_MS} ms`, PERF_TEST, () => {
+    /** The governance circular with its body blocks repeated past 1.1 MB, on a fresh DOM. */
+    const inflated = (): { dom: Document; url: string; copies: number; bytes: number } => {
+      const { dom, url } = load('news-circular-26-906-governance-framework.html');
+      const content = dom.querySelector('[data-summary-content]')!;
+      const blocks = Array.from(content.children);
+      const copies = Math.ceil(1_100_000 / content.innerHTML.length);
+      for (let copy = 0; copy < copies; copy++) for (const block of blocks) content.append(block.cloneNode(true));
+      return { dom, url, copies, bytes: content.innerHTML.length };
+    };
+    const { copies, bytes } = inflated();
+    expect(bytes).toBeGreaterThan(1_000_000);
 
     let doc: RegDocument | undefined;
-    const ms = bestOf(3, () => {
+    const timing = measure(3, inflated, ({ dom, url }) => {
       doc = abblAdapter.parseDocument(dom, { url, sink: new Map() });
     });
-    console.info(`abbl: ${(content.innerHTML.length / 1e6).toFixed(2)} MB body parsed in ${ms.toFixed(1)} ms`);
+    console.info(describeMeasurement(`abbl: ${(bytes / 1e6).toFixed(2)} MB body`, timing));
     expect(doc?.articles).toHaveLength(1 + 10 * (copies + 1));
-    expect(ms).toBeLessThan(500);
+    expectWithin(timing.median, INFLATED_BUDGET_MS, '1 MB body');
   });
 });

@@ -12,10 +12,12 @@ import {
   isDisclaimer,
   parseBullets,
   requireBullets,
+  stripWatermark,
   summarizeUnit,
   throwIfAborted,
   toSummaryResult,
 } from '@/ai/summarize';
+import { OUTPUT_LANGUAGES } from '@/ai/provider';
 
 const SENTENCE = 'Financial entities shall report major ICT-related incidents to the competent authority.';
 
@@ -497,6 +499,103 @@ describe('disclaimers added by the model', () => {
   ])('keeps the real provision "%s"', (line) => {
     expect(isDisclaimer(line)).toBe(false);
     expect(parseBullets(`- ${line}`)).toEqual([line]);
+  });
+});
+
+describe('disclaimers in the approved wording, echoed by the model', () => {
+  /** Earlier fixed wording of DISCLAIMER: a model primed on older outputs may still write it. */
+  const OLD_DISCLAIMER = {
+    en: 'This summary is generated automatically and does not constitute legal advice.',
+    fr: 'Ce r\u00e9sum\u00e9 est g\u00e9n\u00e9r\u00e9 automatiquement et ne constitue pas un avis juridique.',
+    de: 'Diese Zusammenfassung wird automatisch erstellt und stellt keine Rechtsberatung dar.',
+  } as const;
+  /** panelFooterDisclaimer of the locales. */
+  const FOOTER = {
+    en: 'Navigation and reading aid only. Not legal advice. Verify all content against official sources.',
+    fr: "Outil de navigation et d'aide \u00e0 la lecture uniquement. Ne constitue pas un avis juridique. V\u00e9rifiez avec les sources officielles.",
+    de: 'Nur Navigations- und Lesehilfe. Keine Rechtsberatung. \u00dcberpr\u00fcfen Sie alle Inhalte anhand offizieller Quellen.',
+  } as const;
+
+  it.each(OUTPUT_LANGUAGES)('strips every sentence of the current, the old and the footer wording (%s)', (language) => {
+    for (const notice of [DISCLAIMER[language], OLD_DISCLAIMER[language], FOOTER[language]]) {
+      expect(parseBullets(`- Real bullet shall apply.\n- ${notice}`)).toEqual(['Real bullet shall apply.']);
+      expect(parseBullets(`- Real bullet shall apply.\n\n${notice}`)).toEqual(['Real bullet shall apply.']);
+      expect(parseBullets(`- Real bullet shall apply. ${notice}`)).toEqual(['Real bullet shall apply.']);
+    }
+  });
+
+  it.each(OUTPUT_LANGUAGES)('strips the disclaimer from a definition too (%s)', (language) => {
+    expect(cleanDefinition(`It means any ICT incident. ${DISCLAIMER[language]}`)).toBe('It means any ICT incident.');
+  });
+
+  it.each([
+    'Obliged entities shall verify the identity of the customer against official sources.',
+    'Les autorit\u00e9s comp\u00e9tentes v\u00e9rifient les informations avec les sources officielles.',
+    'Rechtsanw\u00e4lte unterliegen nicht der Meldepflicht, soweit sie Rechtsberatung erbringen.',
+    'Die Zusammenfassung des Berichts wird der zust\u00e4ndigen Beh\u00f6rde \u00fcbermittelt.',
+    'Member States shall ensure that persons with disabilities have access to reading aids.',
+  ])('keeps the real provision "%s"', (line) => {
+    expect(isDisclaimer(line)).toBe(false);
+    expect(parseBullets(`- ${line}`)).toEqual([line]);
+  });
+});
+
+describe('Edge watermark', () => {
+  /** U+200B U+034F U+2060 U+200B: the sequence Edge 158+ inserts into the output of its built-in model. */
+  const MARK = '\u200b\u034f\u2060\u200b';
+  const INVISIBLE = /\u200b|\u034f|\u2060/;
+  const EXPECTED = ['First shall apply.', 'Second may apply.', 'Third should apply.'];
+
+  it.each([
+    ['at the start of the first line', `${MARK}- First shall apply.\n- Second may apply.\n- Third should apply.`],
+    ['at the start of a later line', `- First shall apply.\n${MARK}- Second may apply.\n- Third should apply.`],
+    ['right after the marker', `- ${MARK}First shall apply.\n- Second may apply.\n-${MARK} Third should apply.`],
+    ['at the end of a line', `- First shall apply.${MARK}\n- Second may apply.\n- Third should apply.${MARK}`],
+    ['between words', `- First ${MARK}shall apply.\n- Second${MARK} may apply.\n- Third should apply.`],
+    [
+      'several times',
+      `${MARK}${MARK}- First shall apply.${MARK}\n- Second ${MARK}may apply.\n- Third should apply.${MARK}`,
+    ],
+    [
+      'as stray parts of a copy',
+      `\u2060- First shall apply.\u200b\n- \u034fSecond may apply.\n\u200b- Third should apply.`,
+    ],
+  ])('is removed from bullets when it sits %s', (_position, raw) => {
+    const bullets = parseBullets(raw);
+    expect(bullets).toEqual(EXPECTED);
+    for (const bullet of bullets) expect(bullet).not.toMatch(INVISIBLE);
+  });
+
+  it('does not let a heading or a disclaimer through because of the watermark', () => {
+    const raw = `${MARK}## Summary\n- First shall apply.\n${MARK}- ${DISCLAIMER.en}\n- Second may apply.`;
+    expect(parseBullets(raw)).toEqual(['First shall apply.', 'Second may apply.']);
+  });
+
+  it('turns watermarked prose into clean bullets', () => {
+    expect(parseBullets(`Entities shall report${MARK} incidents. ${MARK}Authorities may ask for more.`)).toEqual([
+      'Entities shall report incidents.',
+      'Authorities may ask for more.',
+    ]);
+  });
+
+  it.each([
+    ['at the start', `${MARK}ICT risk means any circumstance.`],
+    ['after a bullet marker', `- ${MARK}ICT risk means any circumstance.`],
+    ['between words', `ICT risk ${MARK}means any circumstance.`],
+    ['at the end', `ICT risk means any circumstance.${MARK}`],
+    ['several times', `${MARK}ICT risk${MARK} means any${MARK} circumstance.${MARK}`],
+  ])('is removed from a definition when it sits %s', (_position, raw) => {
+    expect(cleanDefinition(raw)).toBe('ICT risk means any circumstance.');
+  });
+
+  it('rejects a definition made of the watermark only', () => {
+    expect(() => cleanDefinition(`${MARK}\n${MARK}`)).toThrow(/no usable definition/);
+  });
+
+  it('leaves text without a watermark untouched', () => {
+    const text = 'Les entit\u00e9s doivent notifier les incidents \u2013 dans les 4 heures.';
+    expect(stripWatermark(text)).toBe(text);
+    expect(stripWatermark(`a${MARK}b${MARK}`)).toBe('ab');
   });
 });
 

@@ -15,6 +15,84 @@ const networkMemberSelectors = NETWORK_GLOBALS.map((name) => ({
   message: NETWORK_MESSAGE,
 }));
 
+/**
+ * Words that read the same in every locale: export formats, AI providers and models, the product name.
+ * They may appear as literal JSX text; everything else goes through t() and public/_locales.
+ */
+const BRAND_WORDS = [
+  'CSV',
+  'TSV',
+  'JSON',
+  'Markdown',
+  'Anthropic',
+  'OpenAI',
+  'ZeRegLens',
+  'Gemini Nano',
+  'Mistral',
+  'Ollama',
+  'vLLM',
+  'URL',
+  'API',
+];
+const BRAND_PATTERN = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:${BRAND_WORDS.map((word) => word.replace(/ /g, '\\s+')).join('|')})(?![\\p{L}\\p{N}])`,
+  'gu',
+);
+/**
+ * URLs, hosts, ports, model ids: one token with a digit, or with `-`, `_`, `/` or `:` inside it. Never
+ * translated. A trailing colon does not count, so the label "Model:" is still reported.
+ */
+const TECHNICAL_TOKEN = /(?<!\S)(?=\S*(?:\d|[_/:-]\S))\S+/gu;
+const WORD = /\p{L}{3,}/u;
+/** Attributes that users read or hear, so they must be translated. */
+const LOCALIZED_ATTRIBUTES = new Set(['placeholder', 'aria-label', 'title', 'alt']);
+
+/** True when the text still has a word of three letters or more once brand words and technical tokens are removed. */
+function isHardCodedText(text) {
+  return WORD.test(text.replace(BRAND_PATTERN, ' ').replace(TECHNICAL_TOKEN, ' '));
+}
+
+/** The string of a literal, or of a template literal without expressions; undefined for anything else. */
+function staticString(node) {
+  if (node?.type === 'Literal' && typeof node.value === 'string') return node.value;
+  if (node?.type === 'TemplateLiteral') return node.quasis.map((quasi) => quasi.value.cooked ?? '').join(' ');
+  return undefined;
+}
+
+/** Local rule: user-facing text in JSX must come from the locale files (see tests/i18n/locales.test.ts). */
+const noHardCodedUiText = {
+  meta: {
+    type: 'suggestion',
+    docs: { description: 'Disallow hard-coded user-facing text in JSX: use t() and public/_locales.' },
+    schema: [],
+    messages: {
+      text: 'Hard-coded UI text "{{text}}": add a key to public/_locales (en, fr, de) and use t().',
+      attribute: 'Hard-coded {{name}} "{{text}}": add a key to public/_locales (en, fr, de) and use t().',
+    },
+  },
+  create(context) {
+    const report = (node, messageId, text, name) => {
+      context.report({ node, messageId, data: { text: text.trim().slice(0, 40), name } });
+    };
+    return {
+      JSXText(node) {
+        if (isHardCodedText(node.value)) report(node, 'text', node.value);
+      },
+      JSXExpressionContainer(node) {
+        if (node.parent.type !== 'JSXElement' && node.parent.type !== 'JSXFragment') return;
+        const text = staticString(node.expression);
+        if (text !== undefined && isHardCodedText(text)) report(node, 'text', text);
+      },
+      JSXAttribute(node) {
+        if (node.name.type !== 'JSXIdentifier' || !LOCALIZED_ATTRIBUTES.has(node.name.name)) return;
+        const value = node.value?.type === 'JSXExpressionContainer' ? node.value.expression : node.value;
+        const text = staticString(value);
+        if (text !== undefined && isHardCodedText(text)) report(node, 'attribute', text, node.name.name);
+      },
+    };
+  },
+};
+
 export default defineConfig([
   globalIgnores(['.output/', '.wxt/', 'node_modules/', 'coverage/', 'tests/fixtures/']),
 
@@ -38,7 +116,7 @@ export default defineConfig([
     },
   },
 
-  // Network lockdown: the sovereignty promise, enforced by the linter on every file...
+  // Network lockdown: the "processed locally by default" rule, enforced by the linter on every file...
   {
     rules: {
       'no-restricted-globals': ['error', ...NETWORK_GLOBALS.map((name) => ({ name, message: NETWORK_MESSAGE }))],
@@ -58,6 +136,17 @@ export default defineConfig([
     rules: {
       'no-restricted-globals': 'off',
       'no-restricted-syntax': 'off',
+    },
+  },
+
+  // Translated UI: no hard-coded text in JSX. A separate rule from no-restricted-syntax, so that the network
+  // ban above keeps its own selectors and its "error" level on .tsx files.
+  // Every UI literal now goes through t(), so a new one is an error.
+  {
+    files: ['src/**/*.tsx'],
+    plugins: { zereglens: { rules: { 'no-hard-coded-ui-text': noHardCodedUiText } } },
+    rules: {
+      'zereglens/no-hard-coded-ui-text': 'error',
     },
   },
 

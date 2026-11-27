@@ -6,7 +6,7 @@ import { browser } from 'wxt/browser';
  */
 export type MessageKey = Parameters<typeof browser.i18n.getMessage>[0];
 
-/** Translated message. The browser picks French when its UI locale is French, English otherwise. */
+/** Translated message. The browser picks French or German when its UI locale is one of them, English otherwise. */
 export function t(key: MessageKey, substitutions?: string | string[]): string {
   return browser.i18n.getMessage(key, substitutions) || key;
 }

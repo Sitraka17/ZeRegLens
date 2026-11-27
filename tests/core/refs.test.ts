@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PERF_TEST, describeMeasurement, expectWithin, measure } from '../helpers/perf';
 import {
   emptyDocument,
   type Annex,
@@ -1177,13 +1178,23 @@ describe('DORA, real text', () => {
     }
   });
 
-  it('scans the whole regulation well under 300 ms', () => {
+  // About five times the serial median on a developer machine (see tests/helpers/perf.ts).
+  const SCAN_BUDGET_MS = 50;
+
+  it(`scans the whole regulation in under ${SCAN_BUDGET_MS} ms`, PERF_TEST, () => {
     for (const language of languages) {
-      const started = performance.now();
       let count = 0;
-      for (const article of documents[language].articles) count += findReferences(article.text, language).length;
-      expect(performance.now() - started).toBeLessThan(300);
+      const timing = measure(
+        5,
+        () => undefined,
+        () => {
+          count = 0;
+          for (const article of documents[language].articles) count += findReferences(article.text, language).length;
+        },
+      );
+      console.info(describeMeasurement(`refs: DORA (${language})`, timing));
       expect(count).toBe(all(language).length);
+      expectWithin(timing.median, SCAN_BUDGET_MS, `DORA (${language})`);
     }
   });
 });

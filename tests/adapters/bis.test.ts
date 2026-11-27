@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PERF_TEST, describeMeasurement, expectWithin, measure } from '../helpers/perf';
 import { bisAdapter, paragraphBlocks, pointLabel, readSidebar, renderLines } from '@/adapters/bis';
 import type { ElementSink } from '@/adapters/types';
 import type { Article, OutlineNode, RegDocument } from '@/core/model';
@@ -742,15 +743,18 @@ describe('sink, DOM integrity and text hygiene', () => {
     }
   });
 
-  it('parses the largest fixture well under the 500 ms budget', () => {
+  // About five times the serial median on a developer machine (see tests/helpers/perf.ts).
+  const LARGEST_BUDGET_MS = 75;
+
+  it(`parses the largest fixture in under ${LARGEST_BUDGET_MS} ms`, PERF_TEST, () => {
     // basel-framework-cap-10-chapter is the largest file (443 kB). Fresh DOM each time: happy-dom caches queries.
-    const timings = [0, 1, 2].map(() => {
-      const { dom, url } = load('basel-framework-cap-10-chapter');
-      const start = performance.now();
-      bisAdapter.parseDocument(dom, { url, sink: new Map() });
-      return performance.now() - start;
-    });
-    expect(Math.min(...timings)).toBeLessThan(250);
+    const timing = measure(
+      5,
+      () => load('basel-framework-cap-10-chapter'),
+      ({ dom, url }) => bisAdapter.parseDocument(dom, { url, sink: new Map() }),
+    );
+    console.info(describeMeasurement('bis: basel-framework-cap-10-chapter', timing));
+    expectWithin(timing.median, LARGEST_BUDGET_MS, 'basel-framework-cap-10-chapter');
   });
 });
 

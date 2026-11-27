@@ -15,6 +15,7 @@ import {
   type PanelToContent,
 } from '../core/messages';
 import type { RegDocument } from '../core/model';
+import { loadDisclosureAccepted } from '../core/storage';
 import { isSupportedUrl, looksLikePdfUrl } from '../core/urls';
 
 export type PanelState =
@@ -35,7 +36,13 @@ const CONTENT_SCRIPT_FILE = '/content-scripts/content.js';
 export class PanelClient {
   private state: PanelState = { kind: 'loading' };
   private tabId: number | undefined;
+  /** Window of the tab the panel follows: tab activations in other windows are not ours. */
+  private windowId: number | undefined;
+  /** Full URL of the tab when its state was last read: tells a same-page anchor from a reload. */
+  private tabUrl: string | undefined;
   private port: Browser.runtime.Port | undefined;
+  /** The page links preference, sent to the page each time the port opens. Unknown until the panel sets it. */
+  private pageLinks: boolean | undefined;
   private generation = 0;
   private started = false;
 
@@ -75,11 +82,13 @@ export class PanelClient {
   private async resolveState(): Promise<PanelState> {
     const tab = await this.findTab();
     this.tabId = tab?.id;
+    this.windowId = tab?.windowId;
+    this.tabUrl = tab?.url;
     if (tab?.id === undefined) return { kind: 'unsupported' };
 
     if (!isSupportedUrl(tab.url)) {
       // Without host permission the URL is hidden from us: on Firefox that is a state the user can fix.
-      const missing = import.meta.env.FIREFOX && !(await this.hasHostPermissions());
+      const missing = isFirefoxBuild() && !(await this.hasHostPermissions());
       return { kind: missing ? 'permission-required' : 'unsupported' };
     }
     if (looksLikePdfUrl(tab.url)) return { kind: 'pdf', url: tab.url ?? '' };
@@ -106,7 +115,13 @@ export class PanelClient {
     this.send({ type: 'scroll-to', targetId, ...(paragraph ? { paragraph } : {}) });
   }
 
+  /**
+   * Shows or removes the cross-reference links in the page. The preference is also remembered and sent
+   * again each time the port opens (tab switch, reload), so the page always follows the panel. The
+   * content script injects no link until it has received this preference.
+   */
   setPageLinks(enabled: boolean): void {
+    this.pageLinks = enabled;
     this.send({ type: 'set-page-links', enabled });
   }
 
@@ -145,9 +160,13 @@ export class PanelClient {
    * Asks the content script for the document. A tab that was already open when the extension was
    * installed or updated has no content script yet: inject it once, then ask again. This is the one
    * and only use of the `scripting` permission.
+   *
+   * The content script reads no storage: the request tells it whether the first-run disclosure was
+   * accepted. A failed read counts as not accepted, so the page is not read.
    */
   private async requestDocument(tabId: number): Promise<GetDocumentResponse | undefined> {
-    const request: GetDocumentRequest = { type: 'reglens:get-document' };
+    const disclosureAccepted = await loadDisclosureAccepted().catch(() => false);
+    const request: GetDocumentRequest = { type: 'reglens:get-document', disclosureAccepted };
     try {
       return await browser.tabs.sendMessage<GetDocumentRequest, GetDocumentResponse>(tabId, request);
     } catch {
@@ -173,6 +192,7 @@ export class PanelClient {
         if (this.port === port) this.port = undefined;
       });
       this.port = port;
+      if (this.pageLinks !== undefined) this.send({ type: 'set-page-links', enabled: this.pageLinks });
     } catch {
       this.port = undefined;
     }
@@ -187,16 +207,52 @@ export class PanelClient {
     this.port = undefined;
   }
 
-  private readonly handleActivated = (): void => {
-    if (this.forcedTabId === undefined) void this.refresh();
+  private readonly handleActivated = (activeInfo?: Browser.tabs.OnActivatedInfo): void => {
+    if (this.forcedTabId !== undefined) return;
+    // A panel lives in one window (a Firefox sidebar, a Chrome or Edge side panel): a tab activated
+    // in another window changes nothing here.
+    if (activeInfo && this.windowId !== undefined && activeInfo.windowId !== this.windowId) return;
+    void this.refresh();
   };
 
-  private readonly handleUpdated = (tabId: number, changeInfo: Browser.tabs.OnUpdatedInfo): void => {
+  private readonly handleUpdated = (
+    tabId: number,
+    changeInfo: Browser.tabs.OnUpdatedInfo,
+    tab?: Browser.tabs.Tab,
+  ): void => {
     if (tabId !== this.tabId) return;
+    // A same-page anchor (a footnote call, a table of contents link, `#art_10`) is a navigation too:
+    // the browser reports 'loading' then 'complete'. The document is the same, so the panel keeps
+    // everything (open groups and sections, scroll position) instead of reading the page again.
+    const url = tab?.url ?? changeInfo.url;
+    if (this.state.kind === 'ready' && url !== undefined && this.isFragmentOnly(url)) {
+      if (changeInfo.status === 'complete') this.tabUrl = url;
+      return;
+    }
     // `complete` covers reloads and navigations, including the EUR-Lex WAF interstitial reloading itself.
     if (changeInfo.status === 'complete') void this.refresh();
     else if (changeInfo.status === 'loading' && this.state.kind === 'ready') this.publish({ kind: 'loading' });
   };
+
+  /** True when `url` is the page read last time with another fragment only: not a reload, not another page. */
+  private isFragmentOnly(url: string): boolean {
+    const previous = this.tabUrl;
+    if (previous === undefined || url === previous) return false;
+    return withoutFragment(url) === withoutFragment(previous);
+  }
+}
+
+/**
+ * True on the Firefox build. `import.meta.env.FIREFOX` is a boolean in the build but the string "true"
+ * or "false" under Vitest, where "false" would be truthy: compare explicitly.
+ */
+function isFirefoxBuild(): boolean {
+  const flag: unknown = import.meta.env.FIREFOX;
+  return flag === true || flag === 'true';
+}
+
+function withoutFragment(url: string): string {
+  return url.split('#', 1)[0] ?? '';
 }
 
 function readForcedTabId(): number | undefined {

@@ -32,6 +32,26 @@ describe('dom-utils', () => {
     );
   });
 
+  it('reads the French superscript "numéro" as nº and leaves other superscripts alone', () => {
+    const dom = parse(
+      '<p id="t">règlements (CE) n<span class="oj-super">o</span>&nbsp;1060/2009, (UE) N<sup>o</sup> 648/2012</p>' +
+        '<p id="n">vu l’avis<a>(<span class="oj-super oj-note-tag">1</span>)</a>, 1<sup>er</sup> juillet, Jean<sup>o</sup></p>',
+    );
+    expect(inlineText(dom.getElementById('t'))).toBe('règlements (CE) nº 1060/2009, (UE) Nº 648/2012');
+    expect(inlineText(dom.getElementById('n'))).toBe('vu l’avis(1), 1er juillet, Jeano');
+  });
+
+  it('reads the "numéro" of the EUR-Lex consolidated texts, written with a space before it, as Nº', () => {
+    const dom = parse(
+      '<p id="t">RÈGLEMENT (UE) N <span class="superscript">o</span> 575/2013 DU PARLEMENT</p>' +
+        '<p id="u">règlement (UE) n\n   <span class="superscript">o</span>&nbsp;648/2012</p>' +
+        '<p id="n">Jean <span class="superscript">o</span>, page 1<span class="superscript">o</span></p>',
+    );
+    expect(inlineText(dom.getElementById('t'))).toBe('RÈGLEMENT (UE) Nº 575/2013 DU PARLEMENT');
+    expect(inlineText(dom.getElementById('u'))).toBe('règlement (UE) nº 648/2012');
+    expect(inlineText(dom.getElementById('n'))).toBe('Jean o, page 1o');
+  });
+
   it('leaves out excluded descendants and never modifies the DOM', () => {
     const dom = parse('<p id="p">Opinion of the ECB <a class="note">(1)</a>, adopted.</p>');
     const before = dom.body.innerHTML;

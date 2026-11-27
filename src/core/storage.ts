@@ -1,6 +1,10 @@
 /**
  * Thin typed layer over `browser.storage.local`.
- * `storage.sync` is never used: settings hold an API key and must not leave the machine.
+ * `storage.sync` is never used: settings hold an API key and must not travel through a sync service.
+ *
+ * Only trusted contexts use this module: the side panel, the settings page and the background. The
+ * content script never imports it, and the background restricts storage.local to trusted contexts
+ * where the browser supports it (restrictStorageToTrustedContexts).
  */
 import { browser } from 'wxt/browser';
 import { DISCLOSURE_KEY, DISCLOSURE_VERSION, isDisclosureAccepted, type DisclosureState } from './consent';
@@ -42,4 +46,28 @@ export function watchStorage(
   return () => {
     browser.storage.onChanged.removeListener(listener);
   };
+}
+
+/** The one storage method that is not on every browser's StorageArea. */
+interface AccessLevelArea {
+  setAccessLevel?: (options: { accessLevel: 'TRUSTED_CONTEXTS' }) => Promise<void> | void;
+}
+
+/**
+ * Restricts storage.local to trusted contexts: extension pages and the service worker, not content
+ * scripts running inside web pages. Chrome and Edge accept it on `local` from version 140, the
+ * minimum the manifest declares; where the method is missing or rejects (Firefox), nothing changes,
+ * and the content script still reads no storage.
+ * Resolves true when the restriction was applied. Called by the background on install, on startup and
+ * each time the service worker starts, because the browser may reset it.
+ */
+export async function restrictStorageToTrustedContexts(): Promise<boolean> {
+  const local = browser.storage.local as unknown as AccessLevelArea;
+  if (typeof local.setAccessLevel !== 'function') return false;
+  try {
+    await local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
+    return true;
+  } catch {
+    return false;
+  }
 }

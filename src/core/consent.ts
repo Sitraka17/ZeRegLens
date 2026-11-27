@@ -3,7 +3,9 @@
  *
  * Store policies (Chrome Web Store disclosure requirements, August 2026) ask for a prominent in-product
  * notice and an explicit agreement before any user data is handled, even when everything stays on the
- * device. Until the user agrees, the content script does not read the page.
+ * device. Until the user agrees, the content script does not read the page. The side panel reads the
+ * stored state and sends it with each document request (GetDocumentRequest.disclosureAccepted): the
+ * content script reads no storage, and anything but an explicit `true` keeps it idle.
  *
  * Bump DISCLOSURE_VERSION whenever the data practices described in the notice change:
  * every user is then asked again.

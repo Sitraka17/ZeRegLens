@@ -9,17 +9,25 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its previous run; runs on main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   ci:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 22
+          persist-credentials: false
+
+      # Node 24 satisfies engines (>=22.12.0) and matches @types/node ^24.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
           cache: npm
 
       - run: npm ci
@@ -28,41 +36,65 @@ jobs:
         run: npm run lint
 
       - name: Typecheck
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
-      - name: Build all targets
-        run: npm run build:all
-
+      # Unit tests. Wall-clock budgets are multiplied by 3 on CI (tests/helpers/perf.ts).
       - name: Test
         run: npm test
 
-      - name: Zip
+      # `wxt zip` builds each target before zipping it: no separate build step.
+      - name: Build and zip all targets
         run: npm run zip
 
+      - name: Build smoke test
+        run: npm run test:build
+
+      - name: Lint the Firefox build (web-ext)
+        run: npm run lint:webext
+
+      # The allowlist in wxt.config.ts (zip.includeSources) keeps internal notes and mock-ups out.
+      - name: Check the sources zip
+        run: |
+          zip=$(ls .output/zereglens-*-sources.zip)
+          list="$RUNNER_TEMP/sources.txt"
+          unzip -Z1 "$zip" > "$list"
+          if grep -E '^(research_notes|reports|store-screenshots|coverage|tests/fixtures)/|^assets/promo-small\.html$|(^|/)\.' "$list"; then
+            echo "::error::$zip contains files that must not ship (listed above)"
+            exit 1
+          fi
+          grep -qx 'assets/icon.svg' "$list"
+          grep -qx 'package-lock.json' "$list"
+          echo "$(wc -l < "$list") files in $zip"
+
+      # .output/ is a hidden directory: upload-artifact skips it unless include-hidden-files is set.
       - name: Upload Chrome zip
-        if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: zereglens-chrome-mv3
           path: .output/zereglens-*-chrome.zip
+          include-hidden-files: true
+          if-no-files-found: error
 
       - name: Upload Edge zip
-        if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: zereglens-edge-mv3
           path: .output/zereglens-*-edge.zip
+          include-hidden-files: true
+          if-no-files-found: error
 
       - name: Upload Firefox zip
-        if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: zereglens-firefox-mv3
           path: .output/zereglens-*-firefox.zip
+          include-hidden-files: true
+          if-no-files-found: error
 
       - name: Upload Firefox sources
-        if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: zereglens-firefox-sources
           path: .output/zereglens-*-sources.zip
+          include-hidden-files: true
+          if-no-files-found: error
