@@ -10,3 +10,7 @@ coverage/
 web-ext.config.ts
 test-results/
 playwright-report/
+
+# Internal market research, kept local only
+research_notes/
+reports/
