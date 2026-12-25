@@ -1,6 +1,6 @@
 /**
- * Thin typed layer over `browser.storage.local`.
- * `storage.sync` is never used: settings hold an API key and must not travel through a sync service.
+ * Thin typed layer over `browser.storage.local`, and over `browser.storage.session` for the sections of the
+ * panel. `storage.sync` is never used: settings hold an API key and must not travel through a sync service.
  *
  * Only trusted contexts use this module: the side panel, the settings page and the background. The
  * content script never imports it, and the background restricts storage.local to trusted contexts
@@ -46,6 +46,50 @@ export function watchStorage(
   return () => {
     browser.storage.onChanged.removeListener(listener);
   };
+}
+
+const WELCOME_KEY = 'welcomeShown';
+
+/**
+ * True for the first call after an installation, false for every later one: the welcome page opens once, even if a
+ * browser reports the installation again. Uninstalling the extension empties the storage, so the mark goes with it.
+ */
+export async function claimWelcomePage(): Promise<boolean> {
+  try {
+    if ((await browser.storage.local.get(WELCOME_KEY))[WELCOME_KEY] === true) return false;
+    await browser.storage.local.set({ [WELCOME_KEY]: true });
+  } catch {
+    // Storage out of order: the browser says that this is an installation, and that is enough.
+  }
+  return true;
+}
+
+/** Collapsible parts of the panel, whatever the document. */
+export const SECTION_NAMES = ['summary', 'glossary', 'references', 'recitals', 'annexes'] as const;
+export type SectionName = (typeof SECTION_NAMES)[number];
+/** The sections the reader opened (true) or closed (false). A section that is not named has its default state. */
+export type SectionStates = Partial<Record<SectionName, boolean>>;
+
+const SECTIONS_KEY = 'panelSections';
+
+/**
+ * What the reader opened and closed since the browser started. It is in storage.session, which the browser
+ * keeps in memory, gives to extension pages only, and empties when it closes: Chrome and Edge give each tab
+ * a panel of its own, so the panel cannot remember it alone.
+ */
+export async function loadSections(): Promise<SectionStates> {
+  const stored: unknown = (await browser.storage.session.get(SECTIONS_KEY))[SECTIONS_KEY];
+  if (typeof stored !== 'object' || stored === null) return {};
+  const states: SectionStates = {};
+  for (const name of SECTION_NAMES) {
+    const open: unknown = (stored as Record<string, unknown>)[name];
+    if (typeof open === 'boolean') states[name] = open;
+  }
+  return states;
+}
+
+export async function saveSection(name: SectionName, open: boolean): Promise<void> {
+  await browser.storage.session.set({ [SECTIONS_KEY]: { ...(await loadSections()), [name]: open } });
 }
 
 /** The one storage method that is not on every browser's StorageArea. */

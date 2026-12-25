@@ -17,6 +17,7 @@ import {
   type Reference,
   type RegDocument,
 } from '@/core/model';
+import { referenceActUrl } from '@/core/act-links';
 import { referenceTargets, type DetectedReference } from '@/core/refs';
 
 export type ExportLocale = 'en' | 'fr' | 'de';
@@ -41,7 +42,7 @@ export interface ExportInput {
   summaryMeta?: Record<string, ExportSummaryMeta>;
   /** Key terms per unit id: the glossary terms found in the unit (see `keyTermsByUnit` in glossary.ts). */
   keyTerms?: Record<string, string[]>;
-  /** Citation graph: outgoing references per unit id. */
+  /** Citation graph: the references of each unit, and the units that cite it. */
   graph?: RefGraph;
   /** Language of the column headers and of the Markdown labels. The content stays in the language of the document. */
   locale: ExportLocale;
@@ -62,6 +63,8 @@ export interface ExportRow {
   /** Document read from a PDF only: the divisions that hold the unit, outermost first, and its page. */
   section?: string;
   page?: string;
+  /** The units that cite this one, wherever they are: the selection exported does not limit them. */
+  citedBy: string;
 }
 
 /** What a row needs from a unit. `Annex` already has this shape, so annexes can become rows later. */
@@ -76,6 +79,17 @@ export interface ExportReference {
   targetId: string | null;
   /** The other act, as printed; null for internal references. */
   externalAct: string | null;
+  /**
+   * EUR-Lex address of the other act, or of the article cited: the original version, in the language of the
+   * document. Null for internal references, and when the printed name does not tell which act it is.
+   */
+  externalActUrl: string | null;
+}
+
+/** A unit that cites another one. */
+export interface ExportCitation {
+  id: string;
+  label: string;
 }
 
 export type CsvSeparatorChar = ',' | ';';
@@ -115,6 +129,8 @@ export interface ExportJsonUnit {
   summaryEndpoint: string | null;
   keyTerms: string[];
   references: ExportReference[];
+  /** The units that cite this one, in document order, exported or not. */
+  citedBy: ExportCitation[];
   anchorUrl: string;
   text?: string;
 }
@@ -149,7 +165,8 @@ export interface ExportJson {
  * 2: generator, summaryNotice, notice, document.consolidated and document.notices, summaryProvider,
  * summaryModel and summaryEndpoint per unit, ranges printed as one reference ("Articles 5 to 14",
  * "Article 2(1), points (a) to (d)").
- * 3: excerpt, path and page per unit, pdfNotice and the `pdf` notice for a document read from a PDF.
+ * 3: excerpt, path, page and citedBy per unit, externalActUrl per reference, pdfNotice and the `pdf` notice
+ * for a document read from a PDF.
  */
 export const EXPORT_SCHEMA_VERSION = 3;
 
@@ -255,8 +272,10 @@ const COLUMNS = [
   'references',
   'anchorUrl',
 ] as const satisfies readonly (keyof ExportRow)[];
-/** Added at the end for a document read from a PDF, so that the other columns never move. */
+/** After them for a document read from a PDF, so that the other columns never move. */
 const PDF_COLUMNS = ['section', 'page'] as const satisfies readonly (keyof ExportRow)[];
+/** Last of all: the eighth column for a page of a site, the tenth for a PDF. */
+const CITED_BY_COLUMN = 'citedBy' satisfies keyof ExportRow;
 
 const HEADERS: Record<ExportLocale, Required<ExportRow>> = {
   en: {
@@ -269,6 +288,7 @@ const HEADERS: Record<ExportLocale, Required<ExportRow>> = {
     anchorUrl: 'anchor_url',
     section: 'section',
     page: 'page',
+    citedBy: 'cited_by',
   },
   fr: {
     document: 'document',
@@ -280,6 +300,7 @@ const HEADERS: Record<ExportLocale, Required<ExportRow>> = {
     anchorUrl: 'url_ancre',
     section: 'section',
     page: 'page',
+    citedBy: 'cit\u00e9_par',
   },
   de: {
     document: 'Dokument',
@@ -291,11 +312,12 @@ const HEADERS: Record<ExportLocale, Required<ExportRow>> = {
     anchorUrl: 'Anker_URL',
     section: 'Abschnitt',
     page: 'Seite',
+    citedBy: 'Zitiert_von',
   },
 };
 
 function columnsOf(document?: RegDocument): readonly (keyof ExportRow)[] {
-  return document?.pdf ? [...COLUMNS, ...PDF_COLUMNS] : COLUMNS;
+  return [...COLUMNS, ...(document?.pdf ? PDF_COLUMNS : []), CITED_BY_COLUMN];
 }
 
 export function columnHeaders(locale: ExportLocale, document?: RegDocument): string[] {
@@ -317,7 +339,8 @@ export function selectUnits(input: Pick<ExportInput, 'document' | 'unitIds'>): A
 export function buildRows(input: ExportInput): ExportRow[] {
   const targets = indexTargets(input.document);
   const divisions = divisionNames(input.document);
-  return selectUnits(input).map((unit) => buildRow(input, unit, targets, divisions));
+  const citing = citationIndex(input);
+  return selectUnits(input).map((unit) => buildRow(input, unit, { targets, divisions, citing }));
 }
 
 /** The first words of a text, cut between two words. */
@@ -349,13 +372,15 @@ function pathOf(unit: ExportableUnit, divisions: ReadonlyMap<string, string>): s
   return (unit.path ?? []).map((id) => divisions.get(id)).filter((name) => name !== undefined);
 }
 
+/** What the rows of one export share, computed once. */
+interface RowContext {
+  targets: Map<string, Target>;
+  divisions: ReadonlyMap<string, string>;
+  citing: CitationIndex;
+}
+
 /** Takes any labelled item, not only an Article: units are exported today, annexes and recitals can follow. */
-function buildRow(
-  input: ExportInput,
-  unit: ExportableUnit,
-  targets: Map<string, Target>,
-  divisions: ReadonlyMap<string, string>,
-): ExportRow {
+function buildRow(input: ExportInput, unit: ExportableUnit, { targets, divisions, citing }: RowContext): ExportRow {
   const bullets = summaryBullets(input, unit.id);
   return {
     document: documentName(input.document),
@@ -372,6 +397,9 @@ function buildRow(
       .join('; '),
     anchorUrl: anchorUrl(input.document, unit),
     ...(input.document.pdf ? { section: pathOf(unit, divisions).join(' > '), page: String(unit.page ?? '') } : {}),
+    citedBy: citing(unit.id)
+      .map((source) => clean(source.label))
+      .join('; '),
   };
 }
 
@@ -519,6 +547,8 @@ export function unitReferences(input: Pick<ExportInput, 'document' | 'graph'>, u
   return collectReferences(input.document, input.graph, unitId, indexTargets(input.document));
 }
 
+const INTERNAL = { scope: 'internal', externalAct: null, externalActUrl: null } as const;
+
 function collectReferences(
   document: RegDocument,
   graph: RefGraph | undefined,
@@ -550,7 +580,14 @@ function collectReferences(
       const label = externalLabel(ref, act, language, range);
       if (external.has(label)) continue;
       if (!acts.has(act)) acts.set(act, acts.size);
-      const reference: ExportReference = { label, scope: 'external', targetId: null, externalAct: act || null };
+      const externalActUrl = referenceActUrl(ref, document.language) ?? null;
+      const reference: ExportReference = {
+        label,
+        scope: 'external',
+        targetId: null,
+        externalAct: act || null,
+        externalActUrl,
+      };
       external.set(label, { reference, act: acts.get(act) ?? 0, ref });
       continue;
     }
@@ -563,7 +600,7 @@ function collectReferences(
       if (closing !== undefined) position++;
       const targetId = covered.find((id) => id !== unitId);
       if (targetId === undefined || internal.has(range)) continue;
-      const reference: ExportReference = { label: range, scope: 'internal', targetId, externalAct: null };
+      const reference: ExportReference = { label: range, targetId, ...INTERNAL };
       internal.set(range, { reference, rank: targets.get(targetId)?.rank ?? Number.MAX_SAFE_INTEGER, ref });
       continue;
     }
@@ -577,7 +614,7 @@ function collectReferences(
           ? describeByFields(ref, language)
           : target.label + subdivision(target.numbered ? withoutUnitNumber(ref) : ref, language);
     if (internal.has(label)) continue;
-    const reference: ExportReference = { label, scope: 'internal', targetId: ref.targetId, externalAct: null };
+    const reference: ExportReference = { label, targetId: ref.targetId, ...INTERNAL };
     internal.set(label, { reference, rank: target?.rank ?? Number.MAX_SAFE_INTEGER, ref });
   }
 
@@ -806,8 +843,11 @@ function externalLabel(ref: Reference, act: string, language: ExportLocale | und
     return `${base} (${language === 'fr' ? 'autre acte' : language === 'de' ? 'anderer Rechtsakt' : 'other act'})`;
   if (base.includes(act)) return base;
   if (language === 'de') return `${base} der ${act}`;
-  // "of the BRRD Law", "of the LFS", but "of Regulation (EU) No 575/2013" and "of DORA".
-  if (language === 'en') return `${base} of ${/\bLaw\b|^L[FP]S$/.test(act) ? 'the ' : ''}${act}`;
+  // "of the BRRD Law", "of the LFS", "of the SFDR RTS", but "of Regulation (EU) No 575/2013" and "of DORA".
+  if (language === 'en') {
+    const the = /\bLaw\b|^L[FP]S$|\s(?:regulation|directive|decision|act|[RI]TS|guidelines|standards)$/i.test(act);
+    return `${base} of ${the ? 'the ' : ''}${act}`;
+  }
   if (language === 'fr') {
     if (/^(?:du |de |des |d')/i.test(act)) return `${base} ${act}`;
     const firstWord = /^[\p{L}-]+/u.exec(act)?.[0].toLowerCase() ?? '';
@@ -832,6 +872,60 @@ function compareNatural(a: string | undefined, b: string | undefined): number {
   if (Number.isNaN(numberA) !== Number.isNaN(numberB)) return Number.isNaN(numberA) ? 1 : -1;
   if (!Number.isNaN(numberA) && numberA !== numberB) return numberA - numberB;
   return a < b ? -1 : 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cited by
+// ---------------------------------------------------------------------------------------------
+
+/** The units that cite an item, in document order, as the panel lists them. */
+type CitationIndex = (id: string) => Article[];
+
+function citationIndex({ document, graph }: Pick<ExportInput, 'document' | 'graph'>): CitationIndex {
+  const units = new Map(document.articles.map((unit) => [unit.id, unit]));
+  return (id) => (graph?.incoming[id] ?? []).map((source) => units.get(source)).filter((unit) => unit !== undefined);
+}
+
+/** What the two functions below need. `locale` is the language of the word "page". */
+export type CitedByInput = Pick<ExportInput, 'document' | 'graph' | 'locale'>;
+
+/**
+ * The units that cite one unit, recital, annex or division, as text for the clipboard: one per line, with its
+ * title (its first words in a PDF, where a point has no title), then its page in a PDF or its address on a site.
+ * "Article 5: Governance and organisation, https://...#art_5", "Point 21: Outsourcing arrangements... (page 15)".
+ * Empty when nothing cites it. A line that a spreadsheet would run as a formula is neutralised, as in a table.
+ */
+export function citedByText({ document, graph, locale }: CitedByInput, id: string): string {
+  const separator = labelSeparator(document.language);
+  return citationIndex({ document, graph })(id)
+    .map((unit) => {
+      const title = clean(unit.title ?? '') || firstWords(document, unit);
+      const place =
+        document.pdf && unit.page !== undefined
+          ? ` (${HEADERS[locale].page} ${unit.page})`
+          : `, ${anchorUrl(document, unit)}`;
+      return neutralizeFormula(`${clean(unit.label)}${title ? `${separator}${title}` : ''}${place}`);
+    })
+    .join('\n');
+}
+
+/**
+ * The same list as rows to paste in a spreadsheet, without a header: label, title, address, and the page for a
+ * document read from a PDF. Cells are written like those of `toTsv`. Empty when nothing cites the item.
+ */
+export function citedByTsv({ document, graph }: Pick<CitedByInput, 'document' | 'graph'>, id: string): string {
+  return citationIndex({ document, graph })(id)
+    .map((unit) =>
+      [
+        clean(unit.label),
+        clean(unit.title ?? '') || (firstWords(document, unit) ?? ''),
+        anchorUrl(document, unit),
+        ...(document.pdf ? [String(unit.page ?? '')] : []),
+      ]
+        .map(tsvCell)
+        .join('\t'),
+    )
+    .join('\n');
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -969,6 +1063,7 @@ interface MarkdownWords {
   summary: string;
   keyTerms: string;
   references: string;
+  citedBy: string;
   link: string;
   section: string;
   text: string;
@@ -986,6 +1081,7 @@ const MARKDOWN_WORDS: Record<ExportLocale, MarkdownWords> = {
     summary: 'AI summary',
     keyTerms: 'Key terms',
     references: 'References',
+    citedBy: 'Cited by',
     link: 'Link',
     section: 'Section',
     text: 'Text',
@@ -1002,6 +1098,7 @@ const MARKDOWN_WORDS: Record<ExportLocale, MarkdownWords> = {
     summary: 'R\u00e9sum\u00e9 IA',
     keyTerms: 'Termes cl\u00e9s',
     references: 'Renvois',
+    citedBy: 'Cit\u00e9 par',
     link: 'Lien',
     section: 'Section',
     text: 'Texte',
@@ -1017,6 +1114,7 @@ const MARKDOWN_WORDS: Record<ExportLocale, MarkdownWords> = {
     summary: 'KI-Zusammenfassung',
     keyTerms: 'Schl\u00fcsselbegriffe',
     references: 'Querverweise',
+    citedBy: 'Zitiert von',
     link: 'Link',
     section: 'Abschnitt',
     text: 'Text',
@@ -1060,6 +1158,7 @@ export function toMarkdown(input: ExportInput, options: ReportOptions = {}): str
   const caution = pdfNotice(document, input.locale);
   if (caution !== undefined) blocks.push(`_${escapeInline(caution)}_`);
   const divisions = divisionNames(document);
+  const citing = citationIndex(input);
   const units = selectUnits(input);
   let hasSummary = false;
 
@@ -1082,6 +1181,8 @@ export function toMarkdown(input: ExportInput, options: ReportOptions = {}): str
     if (references.length > 0) {
       blocks.push(`**${words.references}**`, markdownList(references.map((reference) => reference.label)));
     }
+    const sources = citing(unit.id).map((source) => clean(source.label));
+    if (sources.length > 0) blocks.push(field(words.citedBy, escapeInline(sources.join('; '))));
     blocks.push(field(words.link, `[${escapeInline(name)}](${markdownDestination(anchorUrl(document, unit))})`));
     if (options.includeText && unit.text.trim() !== '') blocks.push(`**${words.text}**`, markdownQuote(unit.text));
   }
@@ -1153,6 +1254,7 @@ export function buildJson(input: ExportInput, options: ReportOptions = {}): Expo
   const exportedAt = options.exportedAt ?? input.exportedAt;
   const generator = options.generator ?? input.generator;
   const divisions = divisionNames(document);
+  const citing = citationIndex(input);
   const caution = pdfNotice(document, input.locale);
   const units = selectUnits(input).map((unit): ExportJsonUnit => {
     const summary = summaryBullets(input, unit.id);
@@ -1171,6 +1273,7 @@ export function buildJson(input: ExportInput, options: ReportOptions = {}): Expo
       summaryEndpoint: nonEmpty(meta?.endpoint),
       keyTerms: unitKeyTerms(input, unit.id),
       references: collectReferences(document, input.graph, unit.id, targets),
+      citedBy: citing(unit.id).map((source) => ({ id: source.id, label: source.label })),
       anchorUrl: anchorUrl(document, unit),
       ...(options.includeText ? { text: unit.text } : {}),
     };

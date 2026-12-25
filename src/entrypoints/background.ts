@@ -1,12 +1,12 @@
 import { browser, type Browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { HOST_MATCH_PATTERNS } from '@/adapters/hosts';
-import { getSidebarAction } from '@/core/browser-compat';
-import { restrictStorageToTrustedContexts } from '@/core/storage';
+import { getSidebarAction, isFirefoxBuild } from '@/core/browser-compat';
+import { claimWelcomePage, restrictStorageToTrustedContexts } from '@/core/storage';
 import { isSupportedUrl } from '@/core/urls';
 
 /**
- * Service worker. Two jobs:
+ * Service worker. Three jobs:
  *
  * 1. Keep extension storage out of reach of the content scripts. storage.local holds the settings,
  *    the optional remote API key included, and by default every context of the extension can read it,
@@ -19,6 +19,10 @@ import { isSupportedUrl } from '@/core/urls';
  *    which is exactly the question being asked ("is this a supported site?").
  *    Firefox lets users withhold those host permissions. Every URL is then hidden, so the button is
  *    enabled everywhere: it opens the sidebar, which shows the screen that asks for site access.
+ *
+ * 3. Open the packaged welcome page once, after a first installation: the button does nothing on the page the
+ *    reader comes from (a store), so something has to say where to start. Never after an update, and never a
+ *    second time: storage.local remembers that it was shown.
  */
 export default defineBackground(() => {
   const firefox = isFirefoxBuild();
@@ -61,9 +65,10 @@ export default defineBackground(() => {
 
   void restrictStorageToTrustedContexts();
 
-  browser.runtime.onInstalled.addListener(() => {
+  browser.runtime.onInstalled.addListener(({ reason }) => {
     void restrictStorageToTrustedContexts();
     void applyToAllTabs();
+    if (reason === 'install') void openWelcomePage();
   });
   browser.runtime.onStartup.addListener(() => {
     void restrictStorageToTrustedContexts();
@@ -93,6 +98,16 @@ export default defineBackground(() => {
   }
 });
 
+/** A page of the extension, in a new tab: `tabs.create` needs no permission. */
+async function openWelcomePage(): Promise<void> {
+  if (!(await claimWelcomePage())) return;
+  try {
+    await browser.tabs.create({ url: browser.runtime.getURL('/welcome.html') });
+  } catch {
+    // No window to open it in (a browser started by a policy, or closing): the extension works without it.
+  }
+}
+
 /** True when every supported host is granted. Unknown counts as granted: the per-URL check then applies. */
 async function hasHostAccess(): Promise<boolean> {
   try {
@@ -100,13 +115,4 @@ async function hasHostAccess(): Promise<boolean> {
   } catch {
     return true;
   }
-}
-
-/**
- * True on the Firefox build. `import.meta.env.FIREFOX` is a boolean in the build but the string "true"
- * or "false" under Vitest, where "false" would be truthy: compare explicitly.
- */
-function isFirefoxBuild(): boolean {
-  const flag: unknown = import.meta.env.FIREFOX;
-  return flag === true || flag === 'true';
 }

@@ -307,4 +307,86 @@ describe('store listing', () => {
       }
     });
   }
+
+  /** Store, language and text of each description. */
+  const descriptions = listing
+    .split(/^## /m)
+    .slice(1)
+    .flatMap((store) =>
+      store
+        .split(/^### /m)
+        .filter((part) => part.startsWith('Description ('))
+        .map((part) => ({
+          store: store.slice(0, store.indexOf('\n')),
+          language: part.slice(13, 15),
+          text: part.slice(part.indexOf('\n')).trim(),
+        })),
+    );
+
+  it('has a description per store and language', () => {
+    expect(descriptions.map(({ store, language }) => `${store.split(' ')[0]} ${language}`)).toEqual(
+      ['Chrome', 'Edge', 'Firefox'].flatMap((store) => ['EN', 'FR', 'DE'].map((language) => `${store} ${language}`)),
+    );
+  });
+
+  it('keeps each description within the limit of its store', () => {
+    const limits: Record<string, number> = { Chrome: 16_000, Edge: 10_000, Firefox: 15_000 };
+    for (const { store, language, text } of descriptions) {
+      expect(codePoints(text), `${store} ${language}`).toBeLessThanOrEqual(limits[store.split(' ')[0] ?? ''] ?? 0);
+      expect(codePoints(text), `${store} ${language}`).toBeGreaterThan(250);
+    }
+  });
+
+  it('lists neither acts nor publisher sites in a description: a store takes that for keyword spam', () => {
+    const sites = /EUR-Lex|CSSF|EBA|ENISA|ABBL|BIS|BCBS/g;
+    const acts = words(
+      'DORA',
+      'NIS ?-?2',
+      'GDPR',
+      'RGPD',
+      'DSGVO',
+      'MiFID\\p{L}*',
+      'MiCAR?',
+      'CRR',
+      'CRD',
+      'PSD ?2',
+      'AI Act',
+    );
+    for (const { store, language, text } of descriptions) {
+      expect([...new Set(text.match(sites))], `${store} ${language}`).toEqual(['EUR-Lex']);
+      expect(text, `${store} ${language}`).not.toMatch(acts);
+    }
+  });
+
+  it('keeps in every description what the reader has to know', () => {
+    const needed: Record<string, RegExp[]> = {
+      EN: [
+        /not legal advice/i,
+        /by default/i,
+        /IP address/,
+        /neither saved nor sent/,
+        /Read this PDF/,
+        /articles that cite it/,
+      ],
+      FR: [
+        /pas un avis juridique/,
+        /par défaut/i,
+        /adresse IP/,
+        /ni enregistré ni envoyé/,
+        /Lire ce PDF/,
+        /articles qui le citent/,
+      ],
+      DE: [
+        /Keine Rechtsberatung/,
+        /Standardmäßig/,
+        /IP-Adresse/,
+        /weder gespeichert noch gesendet/,
+        /Diese PDF lesen/,
+        /Artikeln, die ihn zitieren/,
+      ],
+    };
+    for (const { store, language, text } of descriptions) {
+      for (const pattern of needed[language] ?? []) expect(text, `${store} ${language}`).toMatch(pattern);
+    }
+  });
 });

@@ -117,6 +117,12 @@ export interface PdfPosition {
   top: number;
 }
 
+/** Where part of the text of an item is printed. */
+export interface PdfPassage extends PdfPosition {
+  /** Offset in the text of the item. */
+  start: number;
+}
+
 /** What only a document read from a PDF has. */
 export interface PdfDetails {
   pageCount: number;
@@ -124,6 +130,8 @@ export interface PdfDetails {
   pageHeights: number[];
   /** Start of each unit, recital, annex and outline node, keyed by its id: a PDF has no DOM element to scroll to. */
   positions: Record<string, PdfPosition>;
+  /** Start of each paragraph of a unit, recital or annex, and of each page it runs on to, in order, by the same id. */
+  passages?: Record<string, PdfPassage[]>;
   /** Footnotes printed in the file. Like the site adapters, the parser leaves them out of the text of the units. */
   footnotes: number;
 }

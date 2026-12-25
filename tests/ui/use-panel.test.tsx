@@ -95,7 +95,7 @@ class FakeClient implements PanelClientLike {
   readonly setPageLinks = vi.fn<(enabled: boolean) => void>();
   readonly readPdf = vi.fn<() => Promise<void>>(() => Promise.resolve());
   readonly cancelPdf = vi.fn<() => void>();
-  readonly showPdf = vi.fn<(url: string) => void>();
+  readonly openInTab = vi.fn<(url: string) => void>();
 
   async publish(state: PanelState): Promise<void> {
     await act(() => {

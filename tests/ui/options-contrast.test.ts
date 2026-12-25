@@ -6,39 +6,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { contrast, themesOf } from '../helpers/contrast';
 
 const CSS = readFileSync(resolve(__dirname, '../../src/entrypoints/options/options.css'), 'utf8');
 
-function tokens(block: string): Record<string, string> {
-  const found: Record<string, string> = {};
-  for (const match of block.matchAll(/(--[\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) {
-    const [, name, value] = match;
-    if (name && value) found[name] = value.toLowerCase();
-  }
-  return found;
-}
-
-function themes(): Record<'light' | 'dark', Record<string, string>> {
-  const light = /^:root\s*\{([^}]*)\}/m.exec(CSS)?.[1] ?? '';
-  const dark = /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([^}]*)\}/.exec(CSS)?.[1] ?? '';
-  return { light: tokens(light), dark: { ...tokens(light), ...tokens(dark) } };
-}
-
-function luminance(hex: string): number {
-  const channel = (offset: number) => {
-    const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-}
-
-function contrast(a: string, b: string): number {
-  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (high + 0.05) / (low + 0.05);
-}
-
 describe('settings page contrast', () => {
-  const all = themes();
+  const all = themesOf(CSS);
 
   it('defines the tokens in both themes', () => {
     for (const theme of [all.light, all.dark]) {

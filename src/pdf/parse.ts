@@ -14,14 +14,14 @@ import {
   type Article,
   type DocType,
   type OutlineNode,
-  type Paragraph,
+  type PdfPassage,
   type PdfPosition,
   type Recital,
   type RegDocument,
   type SourceId,
 } from '@/core/model';
 import { findHeadings, titleBlock, type PdfHeading } from './headings';
-import { cleanLines, paragraphsOf, type BodyStyle, type CleanLines, type PdfLine } from './lines';
+import { cleanLines, paragraphsOf, type BodyStyle, type CleanLines, type PdfLine, type PdfParagraph } from './lines';
 import { MIN_PAGE_CHARACTERS } from './limits';
 import type { PdfContent, PdfFailure, PdfOutcome } from './types';
 
@@ -287,6 +287,13 @@ interface Draft {
   own: PdfLine[];
 }
 
+const positionOf = (line: PdfLine): PdfPosition => ({ page: line.page, top: Math.round(line.y + line.size) });
+
+/** A paragraph as read, with the number printed in front of it. */
+type NumberedParagraph = PdfParagraph & { number?: string };
+
+const PARAGRAPH_BREAK = '\n\n';
+
 class Builder {
   readonly articles: Article[] = [];
   readonly recitals: Recital[] = [];
@@ -294,6 +301,7 @@ class Builder {
   readonly outline: OutlineNode[] = [];
   readonly rootArticleIds: string[] = [];
   readonly positions: Record<string, PdfPosition> = {};
+  readonly passages: Record<string, PdfPassage[]> = {};
   private readonly used = new Set<string>();
   private sequence = 0;
 
@@ -310,13 +318,29 @@ class Builder {
     return id;
   }
 
-  paragraphs(lines: readonly PdfLine[]): string[] {
+  paragraphs(lines: readonly PdfLine[]): PdfParagraph[] {
     return paragraphsOf(lines, this.body, this.words);
   }
 
-  unit(init: Omit<Article, 'path' | 'text' | 'page'>, position: PdfPosition): Article {
-    const text = init.paragraphs.map((paragraph) => paragraph.text).join('\n\n');
-    return { ...init, id: this.id(init.id, position), path: [], text, page: position.page };
+  /** The text of an item, with the place of its paragraphs kept under its id. */
+  text(id: string, paragraphs: readonly PdfParagraph[]): string {
+    const passages: PdfPassage[] = [];
+    let offset = 0;
+    for (const { text, places } of paragraphs) {
+      for (const { start, line } of places) passages.push({ start: offset + start, ...positionOf(line) });
+      offset += text.length + PARAGRAPH_BREAK.length;
+    }
+    if (passages.length > 0) this.passages[id] = passages;
+    return paragraphs.map((paragraph) => paragraph.text).join(PARAGRAPH_BREAK);
+  }
+
+  unit(
+    init: Omit<Article, 'path' | 'text' | 'page' | 'paragraphs'> & { paragraphs: readonly NumberedParagraph[] },
+    position: PdfPosition,
+  ): Article {
+    const id = this.id(init.id, position);
+    const paragraphs = init.paragraphs.map(({ number, text }) => (number === undefined ? { text } : { number, text }));
+    return { ...init, id, path: [], paragraphs, text: this.text(id, init.paragraphs), page: position.page };
   }
 
   /** A unit for text under a heading, numbered in sequence when the heading prints no number. */
@@ -331,14 +355,12 @@ class Builder {
         number: number ?? String(this.sequence),
         label: number === undefined ? `${SECTION_SIGN} ${this.sequence}` : label,
         ...named,
-        paragraphs: this.paragraphs(lines).map((text) => ({ text })),
+        paragraphs: this.paragraphs(lines),
       },
       heading,
     );
   }
 }
-
-const positionOf = (line: PdfLine): PdfPosition => ({ page: line.page, top: Math.round(line.y + line.size) });
 
 /**
  * Puts the drafts of one level in the outline. Headings that hold nothing but text become units of their parent:
@@ -515,11 +537,10 @@ export function parsePdfContent(content: PdfContent, context: PdfParseContext): 
   const preface = byArticle ? takeRecitals(intro, builder) : intro;
   const introText = builder.paragraphs(preface);
   const firstLine = preface[0];
-  if (firstLine && introText.join('').length >= MIN_PAGE_CHARACTERS) {
-    const paragraphs = introText.map((text) => ({ text }));
+  if (firstLine && introText.reduce((sum, { text }) => sum + text.length, 0) >= MIN_PAGE_CHARACTERS) {
     const name = reference?.shortTitle ?? shortTitle ?? title;
     const unit = builder.unit(
-      { id: 'sec-intro', kind: 'section', number: '0', label: SECTION_SIGN, title: name, paragraphs },
+      { id: 'sec-intro', kind: 'section', number: '0', label: SECTION_SIGN, title: name, paragraphs: introText },
       positionOf(firstLine),
     );
     builder.articles.push(unit);
@@ -560,6 +581,7 @@ export function parsePdfContent(content: PdfContent, context: PdfParseContext): 
         pageCount: content.pages.length,
         pageHeights: content.pages.map((page) => page.height),
         positions: builder.positions,
+        passages: builder.passages,
         footnotes: clean.footnotes,
       },
     },
@@ -591,7 +613,6 @@ function pointUnit(
     restarts && top?.heading.number !== undefined
       ? `${NODE_PREFIX[top.heading.kind]}-${slug(top.heading.number).toUpperCase()}.`
       : '';
-  const paragraphs: Paragraph[] = builder.paragraphs(withoutPrefix(lines, item.prefix)).map((text) => ({ text }));
   const word = language === 'de' ? 'Punkt' : 'Point';
   return builder.unit(
     {
@@ -599,7 +620,7 @@ function pointUnit(
       kind: 'paragraph',
       number: String(item.number),
       label: `${word} ${item.number}`,
-      paragraphs,
+      paragraphs: builder.paragraphs(withoutPrefix(lines, item.prefix)),
     },
     positionOf(first),
   );
@@ -640,7 +661,9 @@ function articleUnit(lines: readonly PdfLine[], item: Numbered, builder: Builder
     } else groups.at(-1)?.lines.push(line);
   }
   const paragraphs = groups.flatMap(({ number: own, lines: grouped }) =>
-    builder.paragraphs(grouped).map((text, at): Paragraph => (own && at === 0 ? { number: own, text } : { text })),
+    builder
+      .paragraphs(grouped)
+      .map((paragraph, at): NumberedParagraph => (own && at === 0 ? { number: own, ...paragraph } : paragraph)),
   );
   const label = /^art\./i.test(first.text) ? `Art. ${printed}` : `Article ${printed}`;
   return builder.unit(
@@ -664,12 +687,9 @@ function takeRecitals(intro: PdfLine[], builder: Builder): PdfLine[] {
     const lines = intro.slice(item.index, chain[at + 1]?.index ?? intro.length);
     const start = lines[0];
     if (!start) return;
-    const text = builder.paragraphs(withoutPrefix(lines, item.prefix)).join('\n\n');
-    builder.recitals.push({
-      id: builder.id(`rct-${item.number}`, positionOf(start)),
-      number: String(item.number),
-      text,
-    });
+    const id = builder.id(`rct-${item.number}`, positionOf(start));
+    const text = builder.text(id, builder.paragraphs(withoutPrefix(lines, item.prefix)));
+    builder.recitals.push({ id, number: String(item.number), text });
   });
   return intro.slice(0, first.index);
 }
@@ -677,11 +697,7 @@ function takeRecitals(intro: PdfLine[], builder: Builder): PdfLine[] {
 function annexOf(heading: PdfHeading, lines: readonly PdfLine[], builder: Builder): Annex {
   const { number = '', label, title } = heading;
   const position = { page: heading.page, top: Math.round(heading.top) };
-  return {
-    id: builder.id(number === '' ? 'anx' : `anx-${number}`, position),
-    number,
-    label,
-    ...(title === undefined ? {} : { title }),
-    text: builder.paragraphs(lines).join('\n\n'),
-  };
+  const id = builder.id(number === '' ? 'anx' : `anx-${number}`, position);
+  const text = builder.text(id, builder.paragraphs(lines));
+  return { id, number, label, ...(title === undefined ? {} : { title }), text };
 }

@@ -1,8 +1,9 @@
 /**
  * Remote provider: OpenAI-compatible and Anthropic endpoints.
  *
- * This is the ONE file in the whole extension that is allowed to call `fetch`, per the ESLint
- * network-call ban. Every byte that leaves the browser goes through here.
+ * One of the two files allowed to call `fetch`, per the ESLint network-call ban. The other one is
+ * src/pdf/download.ts, which downloads the PDF shown in the tab. Every text that the extension sends
+ * goes through here.
  *
  * Security:
  * - The endpoint URL, model and key come from the user's settings. No default is ever provided.

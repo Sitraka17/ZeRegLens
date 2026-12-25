@@ -51,7 +51,7 @@ const parseDocument = vi.fn((dom: Document, context?: ParseContext): RegDocument
 const adapter: SiteAdapter = { id: 'eurlex', hosts: ['eur-lex.europa.eu'], matches: () => true, parseDocument };
 
 /** Loose handles on the not-implemented parts of fakeBrowser that PanelClient calls. */
-function spyOnTabs(name: 'query' | 'sendMessage' | 'connect') {
+function spyOnTabs(name: 'query' | 'get' | 'sendMessage' | 'connect') {
   return vi.spyOn(fakeBrowser.tabs as unknown as Record<typeof name, (...args: unknown[]) => unknown>, name);
 }
 
@@ -124,6 +124,7 @@ beforeEach(() => {
   session = new PageSession({ adapter, dom: document });
   states = [];
   spyOnTabs('query').mockResolvedValue([{ id: 7, windowId: 1, url: URL_A }]);
+  spyOnTabs('get').mockResolvedValue({ id: 7, windowId: 1, url: URL_A });
   sendMessage = spyOnTabs('sendMessage').mockImplementation((_tabId: unknown, message: unknown) => {
     if (!isGetDocumentRequest(message)) return Promise.reject(new Error('unexpected message'));
     return Promise.resolve(session.getDocument(message));

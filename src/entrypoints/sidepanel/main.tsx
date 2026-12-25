@@ -11,6 +11,7 @@ import { browser } from 'wxt/browser';
 import { DATA_COLLECTION_BUILD } from '@/ai/data-collection';
 import type { AiErrorCode, AiErrorInfo, AiErrorReason } from '@/ai/provider';
 import {
+  citedByText,
   csvSeparatorFor,
   excerpt,
   exportFileName,
@@ -33,16 +34,30 @@ import {
   type Attachment,
   type DocNotice,
   type OutlineNode,
+  type PdfPosition,
   type RefGraph,
   type RegDocument,
   type SourceId,
 } from '@/core/model';
-import { isSupportedUrl } from '@/core/urls';
+import type { SearchResult } from '@/core/search';
+import type { SectionName } from '@/core/storage';
+import { isSupportedUrl, withoutFragment } from '@/core/urls';
 import { t, uiLanguage, type MessageKey } from '@/i18n';
 import { MAX_PDF_BYTES, MAX_PDF_PAGES } from '@/pdf/limits';
 import type { OpenPdfFailureReason, OpenPdfProgress } from '@/pdf/open';
-import type { PdfState } from '@/ui/panel-client';
+import { SCROLL_SETTLE_MS, type PdfState } from '@/ui/panel-client';
+import { StartList } from '@/ui/start-list';
 import { usePanel, type PanelViewModel, type SummaryState, type Tab } from '@/ui/use-panel';
+import { SectionsContext, useSection, useSections } from '@/ui/use-sections';
+import {
+  SearchField,
+  SearchHead,
+  SearchResultList,
+  divisionTarget,
+  isSearchKey,
+  moveInResults,
+  useSearch,
+} from './search';
 import './panel.css';
 
 /** Privacy policy, linked from the first-run notice. */
@@ -265,6 +280,9 @@ export const ANNOUNCE_DELAY_MS = 50;
 
 const AnnounceContext = createContext<Announce>(() => undefined);
 
+/** Copies a text, then says "Copied!" or "Copy failed" on screen and aloud. */
+const CopyContext = createContext<(text: string) => void>(() => undefined);
+
 function App() {
   const vm = usePanel();
   return <Panel vm={vm} />;
@@ -273,6 +291,8 @@ function App() {
 export function Panel({ vm }: { vm: PanelViewModel }) {
   const [live, setLive] = useState<Record<Urgency, string>>({ polite: '', assertive: '' });
   const timers = useRef<Partial<Record<Urgency, ReturnType<typeof setTimeout>>>>({});
+  // Here and not in a section: the sections go away while a document loads, the panel stays.
+  const sections = useSections();
 
   const announce = useCallback<Announce>((message, urgency = 'polite') => {
     clearTimeout(timers.current[urgency]);
@@ -292,7 +312,9 @@ export function Panel({ vm }: { vm: PanelViewModel }) {
 
   return (
     <AnnounceContext.Provider value={announce}>
-      <PanelContent vm={vm} />
+      <SectionsContext.Provider value={sections}>
+        <PanelContent vm={vm} />
+      </SectionsContext.Provider>
       <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {live.polite}
       </div>
@@ -310,6 +332,8 @@ function PanelContent({ vm }: { vm: PanelViewModel }) {
       return <StatusScreen message={t('panelLoading')} />;
     case 'unsupported':
       return <StatusScreen message={t('panelUnsupported')} hint={t('panelUnsupportedHint')} />;
+    case 'no-text':
+      return <StartScreen vm={vm} />;
     case 'permission-required':
       return (
         <StatusScreen message={t('panelPermissionRequired')}>
@@ -341,8 +365,43 @@ function PanelContent({ vm }: { vm: PanelViewModel }) {
         </StatusScreen>
       );
     case 'ready':
-      return <ReadyPanel vm={vm} document={state.document} />;
+      return hasText(state.document) ? (
+        // The key: another document starts from nothing, with an empty search field.
+        <ReadyPanel key={withoutFragment(state.document.url)} vm={vm} document={state.document} />
+      ) : (
+        <StartScreen vm={vm} document={state.document} />
+      );
   }
+}
+
+/** False for a page without any entry to show: home page, list of documents, page not found. A PDF was asked for: it always counts. */
+function hasText({ pdf, outline, articles, recitals, annexes }: RegDocument): boolean {
+  return pdf !== undefined || [outline, articles, recitals, annexes].some((entries) => entries.length > 0);
+}
+
+/** A page of a supported site with nothing to read: what the page is, when something is known, and texts to open. */
+function StartScreen({ vm, document }: { vm: PanelViewModel; document?: RegDocument }) {
+  // A notice is about a document ("only published as PDF", "bilingual view"): its title tells which one.
+  const title = document && document.notices.length > 0 ? document.title : '';
+  return (
+    <>
+      <header class="panel-header">
+        <h1 class="panel-title" lang={title ? document?.language : undefined} title={title || undefined}>
+          {title ? keepNumbersTogether(title) : 'ZeRegLens'}
+        </h1>
+        <SettingsLink />
+      </header>
+      {document && <NoticeBanners notices={document.notices} />}
+      {document && <PdfVersions document={document} openInTab={vm.openInTab} />}
+      <main class="start-screen">
+        <p>{t('startIntro')}</p>
+        <StartList open={vm.openInTab} />
+      </main>
+      <footer class="panel-footer">
+        <p class="panel-footer-disclaimer">{t('panelFooterDisclaimer')}</p>
+      </footer>
+    </>
+  );
 }
 
 export interface PdfFailureView {
@@ -473,9 +532,6 @@ function StatusScreen({
   );
 }
 
-/** While the page scrolls to the annex, the articles it passes are not a choice of the reader. */
-export const SCROLL_SETTLE_MS = 1500;
-
 /**
  * The annex or recital the reader chose last. The view model only knows units, so without this the detail pane would
  * keep the article read before. It goes when a unit is chosen, or when the page is scrolled to another one.
@@ -487,11 +543,10 @@ function useChosenItem(vm: PanelViewModel, document: RegDocument) {
   }, [vm.visibleUnitId]);
   const { scrollTo } = vm;
   const choose = useCallback(
-    (id: string, paragraph?: string) => {
+    (id: string, ...inside: [paragraph?: string, place?: PdfPosition]) => {
       const isItem = [...document.annexes, ...document.recitals].some((item) => item.id === id);
       setChosen(isItem ? { document, id, at: Date.now() } : null);
-      if (paragraph === undefined) scrollTo(id);
-      else scrollTo(id, paragraph);
+      scrollTo(id, ...inside);
     },
     [document, scrollTo],
   );
@@ -507,22 +562,46 @@ function ReadyPanel({ vm: model, document }: { vm: PanelViewModel; document: Reg
     [document.articles, vm.visibleUnitId],
   );
   const view = aiStatusView(vm);
+  const announce = useContext(AnnounceContext);
   useAnnouncements(vm, document);
   usePdfArrival(document);
+  const { query, setQuery, found, close, openResult, fieldRef, onFieldKeyDown } = usePanelSearch(document, vm);
+  const { copy, toast } = useCopy();
   /** Set when an arrow key moved the highlight from a focused row: focus then follows the new row. */
   const focusFollows = useRef(false);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
+      // The keys of an input method (Japanese, Chinese) choose a word: they are not for the panel.
+      if (e.isComposing) return;
+      if (isSearchKey(e)) {
+        e.preventDefault();
+        fieldRef.current?.focus();
+        fieldRef.current?.select();
+        return;
+      }
+      if (found && e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
+        close();
+        return;
+      }
       const step = navigationStep(e);
-      if (step === null || !activeUnit) return;
+      if (step === null) return;
+      if (found) {
+        // The results are the list on screen: the keys of the list move in them.
+        const body = globalThis.document.getElementById(PANEL_BODY_ID);
+        if (body) moveInResults(body, fieldRef.current, step);
+        e.preventDefault();
+        return;
+      }
+      if (!activeUnit) return;
       const next = document.articles[document.articles.indexOf(activeUnit) + step];
       if (!next) return;
       e.preventDefault();
       if (e.target instanceof Element && e.target.closest('.panel-body')) focusFollows.current = true;
       vm.scrollTo(next.id);
     },
-    [activeUnit, document.articles, vm],
+    [activeUnit, document.articles, vm, found, close, fieldRef],
   );
 
   // With the paint as well: later, the next key press would find the flag set and the row of the previous one.
@@ -541,7 +620,7 @@ function ReadyPanel({ vm: model, document }: { vm: PanelViewModel; document: Reg
   }, [handleKeyDown]);
 
   return (
-    <>
+    <CopyContext.Provider value={copy}>
       <Header document={document} vm={vm} view={view} />
       {document.notices.length > 0 && <NoticeBanners notices={document.notices} />}
       {document.pdf && (
@@ -549,34 +628,73 @@ function ReadyPanel({ vm: model, document }: { vm: PanelViewModel; document: Reg
           {t('pdfNotice', String(document.pdf.pageCount))}
         </div>
       )}
-      <PdfVersions document={document} showPdf={vm.showPdf} />
-      <WebVersion document={document} open={vm.showPdf} />
+      <PdfVersions document={document} openInTab={vm.openInTab} />
+      <WebVersion document={document} open={vm.openInTab} />
       {vm.showReviewPrompt && vm.reviewUrl && (
         <ReviewBanner
           url={vm.reviewUrl}
           onRate={vm.rateReviewPrompt}
           onDismiss={() => {
             vm.dismissReviewPrompt();
-            // The banner and its button go away: focus moves to the selected tab, not to <body>.
-            globalThis.document.getElementById(TAB_IDS[vm.tab])?.focus();
+            // The banner and its button go away: focus moves to the selected tab, or to the field, not to <body>.
+            (globalThis.document.getElementById(TAB_IDS[vm.tab]) ?? fieldRef.current)?.focus();
           }}
         />
       )}
       <main class="panel-main">
-        <TabBar tab={vm.tab} setTab={vm.setTab} />
-        <div
-          id={PANEL_BODY_ID}
-          class="panel-body"
-          role="tabpanel"
-          aria-labelledby={TAB_IDS[vm.tab]}
-          aria-keyshortcuts="j k ArrowDown ArrowUp"
-        >
-          {vm.tab === 'outline' ? (
-            <OutlineView document={document} visibleUnitId={shownId} scrollTo={vm.scrollTo} />
-          ) : (
-            <ArticleList document={document} visibleUnitId={shownId} scrollTo={vm.scrollTo} />
-          )}
-        </div>
+        <SearchField
+          query={query}
+          setQuery={setQuery}
+          onKeyDown={onFieldKeyDown}
+          controls={PANEL_BODY_ID}
+          inputRef={fieldRef}
+        />
+        {found ? (
+          <>
+            <SearchHead
+              found={found}
+              onClear={() => {
+                setQuery('');
+                fieldRef.current?.focus();
+              }}
+            />
+            <div
+              key="results"
+              id={PANEL_BODY_ID}
+              class="panel-body results-body"
+              role="region"
+              aria-label={t('searchResults')}
+            >
+              <SearchResultList
+                found={found}
+                document={document}
+                activeId={shownId}
+                // On a landing page, the words are most likely in the PDF, which the search does not read.
+                nothingHint={t(documentPdfs(document).length > 0 ? 'searchLandingHint' : 'searchNothingHint')}
+                open={openResult}
+                announce={announce}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <TabBar tab={vm.tab} setTab={vm.setTab} />
+            <div
+              key="list"
+              id={PANEL_BODY_ID}
+              class="panel-body"
+              role="tabpanel"
+              aria-labelledby={TAB_IDS[vm.tab]}
+              aria-keyshortcuts="j k ArrowDown ArrowUp"
+            >
+              {vm.tab === 'outline' ? (
+                <OutlineView document={document} visibleUnitId={shownId} scrollTo={vm.scrollTo} />
+              ) : (
+                <ArticleList document={document} visibleUnitId={shownId} scrollTo={vm.scrollTo} />
+              )}
+            </div>
+          </>
+        )}
         {chosenId !== null ? (
           <ItemDetail id={chosenId} document={document} />
         ) : (
@@ -590,8 +708,107 @@ function ReadyPanel({ vm: model, document }: { vm: PanelViewModel; document: Reg
         {activeUnit && <p class="panel-shortcuts-hint">{t('panelShortcutsHint')}</p>}
         <p class="panel-footer-disclaimer">{t('panelFooterDisclaimer')}</p>
       </footer>
-    </>
+      {toast && (
+        // Visual only: the live regions of the panel read the message.
+        <div class="toast" aria-hidden="true">
+          {toast}
+        </div>
+      )}
+    </CopyContext.Provider>
   );
+}
+
+/** Moves the focus to the row of the list in the Tab order, or to the selected tab when the list has none. */
+function focusList(): void {
+  const row = globalThis.document.querySelector<HTMLElement>(`#${PANEL_BODY_ID} [role="link"][tabindex="0"]`);
+  (row ?? globalThis.document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]'))?.focus();
+}
+
+/** The query, its results, and the keys of the field. */
+function usePanelSearch(document: RegDocument, { scrollTo }: Pick<PanelViewModel, 'scrollTo'>) {
+  const [query, setQuery] = useState('');
+  const found = useSearch(document, query);
+  const fieldRef = useRef<HTMLInputElement>(null);
+
+  /** Set when the results close from the keyboard: the focus goes to the list that comes back. */
+  const listWantsFocus = useRef(false);
+  const close = useCallback(() => {
+    listWantsFocus.current = true;
+    setQuery('');
+  }, []);
+  useLayoutEffect(() => {
+    if (!listWantsFocus.current || query !== '') return;
+    listWantsFocus.current = false;
+    focusList();
+  }, [query]);
+
+  /** What a click on the same entry of the outline does. */
+  const openResult = useCallback(
+    ({ id, kind, paragraph, place }: SearchResult) => {
+      const division = kind === 'division' ? findOutlineNode(document.outline, id) : undefined;
+      const target = division ? divisionTarget(document, division) : id;
+      if (target === undefined) return;
+      if (place) scrollTo(target, paragraph, place);
+      else if (paragraph !== undefined) scrollTo(target, paragraph);
+      else scrollTo(target);
+    },
+    [document, scrollTo],
+  );
+
+  const onFieldKeyDown = (e: KeyboardEvent) => {
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      // Nothing to clear: the list is already there.
+      if (query === '') focusList();
+      else close();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const body = globalThis.document.getElementById(PANEL_BODY_ID);
+      if (found && body) moveInResults(body, fieldRef.current, 1);
+      else focusList();
+    } else if (e.key === 'Enter') {
+      const [best] = found?.results ?? [];
+      if (best) openResult(best);
+    }
+  };
+
+  return { query, setQuery, found, close, openResult, fieldRef, onFieldKeyDown };
+}
+
+/** The clipboard, with the same feedback for every button that copies. */
+function useCopy(): { copy: (text: string) => void; toast: string | null } {
+  const announce = useContext(AnnounceContext);
+  const [toast, setToast] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+    },
+    [],
+  );
+  const copy = useCallback(
+    (text: string) => {
+      const show = (message: string, urgency: Urgency) => {
+        clearTimeout(timer.current);
+        setToast(message);
+        announce(message, urgency);
+        timer.current = setTimeout(() => {
+          setToast(null);
+        }, 2000);
+      };
+      void navigator.clipboard.writeText(text).then(
+        () => {
+          show(t('exportCopied'), 'polite');
+        },
+        () => {
+          show(t('exportCopyFailed'), 'assertive');
+        },
+      );
+    },
+    [announce],
+  );
+  return { copy, toast };
 }
 
 /** What changes on its own, without a click on the element that shows it: summaries and the model download. */
@@ -694,17 +911,23 @@ function Header({ document, vm, view }: { document: RegDocument; vm: PanelViewMo
         )}
       </h1>
       <AiBadge vm={vm} view={view} />
-      <a
-        class="settings-link"
-        href="#"
-        onClick={(e: Event) => {
-          e.preventDefault();
-          openSettings();
-        }}
-      >
-        {t('settingsLink')}
-      </a>
+      <SettingsLink />
     </header>
+  );
+}
+
+function SettingsLink() {
+  return (
+    <a
+      class="settings-link"
+      href="#"
+      onClick={(e: Event) => {
+        e.preventDefault();
+        openSettings();
+      }}
+    >
+      {t('settingsLink')}
+    </a>
   );
 }
 
@@ -799,7 +1022,7 @@ function WebVersion({ document, open }: { document: RegDocument; open: (url: str
 }
 
 /** On a landing page, the way to the text itself: opens the PDF in the tab, where the panel offers to read it. */
-function PdfVersions({ document, showPdf }: { document: RegDocument; showPdf: (url: string) => void }) {
+function PdfVersions({ document, openInTab }: { document: RegDocument; openInTab: (url: string) => void }) {
   const files = documentPdfs(document);
   if (files.length === 0) return null;
   return (
@@ -811,7 +1034,7 @@ function PdfVersions({ document, showPdf }: { document: RegDocument; showPdf: (u
           class={index === 0 ? 'btn btn-small btn-primary' : 'btn btn-small'}
           title={file.title}
           onClick={() => {
-            showPdf(file.url);
+            openInTab(file.url);
           }}
         >
           {file.language ? t('pdfOpenLanguage', file.language.toUpperCase()) : t('pdfOpen')}
@@ -1074,6 +1297,7 @@ function OutlineView({
       </div>
       {recitals.length > 0 && (
         <OutlineGroup
+          name="recitals"
           title={t('outlineRecitals')}
           items={recitals}
           activeId={visibleUnitId}
@@ -1083,6 +1307,7 @@ function OutlineView({
       )}
       {annexes.length > 0 && (
         <OutlineGroup
+          name="annexes"
           title={t('outlineAnnexes')}
           items={annexes}
           activeId={visibleUnitId}
@@ -1105,31 +1330,25 @@ function outlineUnitIds(entries: readonly (OutlineNode | string)[], document: Re
 
 /** Recitals or annexes: a group at the end of the outline, collapsed until opened. */
 function OutlineGroup({
+  name,
   title,
   items,
   activeId,
   lang,
   scrollTo,
 }: {
+  name: SectionName;
   title: string;
   items: readonly { id: string; label: string; page?: number | undefined }[];
   activeId: string | null;
   lang: string;
   scrollTo: (id: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, toggle] = useSection(name, false);
   const bodyId = useId();
   return (
     <div class="outline-group">
-      <button
-        type="button"
-        class="outline-group-toggle"
-        aria-expanded={open}
-        aria-controls={bodyId}
-        onClick={() => {
-          setOpen(!open);
-        }}
-      >
+      <button type="button" class="outline-group-toggle" aria-expanded={open} aria-controls={bodyId} onClick={toggle}>
         <span class="chevron" aria-hidden="true">
           {'▶'}
         </span>
@@ -1206,9 +1425,8 @@ function OutlineNodeView({ node, ...level }: OutlineLevelProps & { node: Outline
   const { document, scrollTo } = level;
   const page = pageOf(document, node.id);
   const goToFirst = () => {
-    // A PDF gives the place of the heading itself, even above a division that only holds other divisions.
-    const target = page === undefined ? node.articleIds[0] : node.id;
-    if (target) scrollTo(target);
+    const target = divisionTarget(document, node);
+    if (target !== undefined) scrollTo(target);
   };
   return (
     <div class="outline-node">
@@ -1323,6 +1541,18 @@ function UnitDetail({
   );
 }
 
+/**
+ * AI turned off, or that cannot run on this computer whatever the reader does: the section is one line until it
+ * is opened (the badge already tells). Every other state has something to click.
+ */
+function summaryStartsOpen(vm: PanelViewModel, view: AiStatusView): boolean {
+  if (view.status === 'off') return false;
+  const { aiAvailability } = vm;
+  if (aiAvailability?.status !== 'unavailable') return true;
+  const reason = vm.aiUnavailableReason ?? aiAvailability.reason;
+  return reason !== 'device-or-policy' && reason !== 'unsupported-browser';
+}
+
 function SummarySection({ unit, vm, view }: { unit: Article; vm: PanelViewModel; view: AiStatusView }) {
   const summary: SummaryState | undefined = vm.summaries[unit.id];
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -1342,11 +1572,13 @@ function SummarySection({ unit, vm, view }: { unit: Article; vm: PanelViewModel;
     if (!body || body.contains(globalThis.document.activeElement)) return;
     (body.querySelector<HTMLElement>('button:not([disabled]):not([aria-disabled="true"])') ?? body).focus();
   });
-  const off = view.status === 'off';
   return (
-    // AI turned off on purpose: the section starts collapsed (the badge already says so). The key
-    // remounts it with the right default when the mode changes.
-    <CollapsibleSection key={off ? 'off' : 'on'} title={t('summaryTitle')} defaultOpen={!off} bodyRef={bodyRef}>
+    <CollapsibleSection
+      name="summary"
+      title={t('summaryTitle')}
+      defaultOpen={summaryStartsOpen(vm, view)}
+      bodyRef={bodyRef}
+    >
       {summary?.result ? (
         <SummaryResultView unit={unit} summary={summary} result={summary.result} vm={vm} onAct={markRefocus} />
       ) : summary?.loading ? (
@@ -1579,7 +1811,7 @@ function GlossarySection({ matches, document }: { matches: GlossaryMatch[]; docu
   const language = glossaryLanguage(document.language) === 'fr' ? 'fr' : 'en';
 
   return (
-    <CollapsibleSection title={t('glossaryTitle')} count={matches.length}>
+    <CollapsibleSection name="glossary" title={t('glossaryTitle')} count={matches.length}>
       {fallback && <p class="glossary-note">{t('glossaryEnglishOnly')}</p>}
       <div class="glossary-list" lang={language}>
         {matches.map((m) => (
@@ -1615,6 +1847,7 @@ function RefsSection({
   );
   const external = references.filter((r) => r.scope === 'external');
   const incoming = graph?.incoming[unit.id] ?? [];
+  const copy = useContext(CopyContext);
 
   if (references.length === 0 && incoming.length === 0) return null;
 
@@ -1624,7 +1857,7 @@ function RefsSection({
   const divisionTitle = (id: string) => findOutlineNode(document.outline, id)?.title;
 
   return (
-    <CollapsibleSection title={t('refsTitle')} count={references.length + incoming.length}>
+    <CollapsibleSection name="references" title={t('refsTitle')} count={references.length + incoming.length}>
       {internal.length > 0 && (
         <div class="ref-group">
           <div class="ref-group-label">{t('refsCited')}</div>
@@ -1652,7 +1885,19 @@ function RefsSection({
       )}
       {incoming.length > 0 && (
         <div class="ref-group">
-          <div class="ref-group-label">{t('refsCitedBy')}</div>
+          <div class="ref-group-head">
+            <div class="ref-group-label">{t('refsCitedBy')}</div>
+            <button
+              type="button"
+              class="text-button"
+              aria-label={t('refsCopyCitedBy')}
+              onClick={() => {
+                copy(citedByText({ document, graph: graph ?? undefined, locale: uiLanguage() }, unit.id));
+              }}
+            >
+              {t('refsCopy')}
+            </button>
+          </div>
           <div lang={document.language}>
             {incoming.map((sourceId) => {
               const source = unitOf(sourceId);
@@ -1671,14 +1916,34 @@ function RefsSection({
           <div class="ref-group-label">{t('refsExternal')}</div>
           <div lang={document.language}>
             {external.map((reference) => (
-              <span key={reference.label} class="ref-link ref-external">
-                {reference.label}
-              </span>
+              <ExternalRef key={reference.label} reference={reference} />
             ))}
           </div>
         </div>
       )}
     </CollapsibleSection>
+  );
+}
+
+/** Another act: a link to EUR-Lex when its address is known for sure, plain text otherwise. */
+function ExternalRef({ reference: { label, externalActUrl } }: { reference: ExportReference }) {
+  if (externalActUrl === null) return <span class="ref-link ref-external">{label}</span>;
+  return (
+    <a
+      class="ref-link ref-act"
+      href={externalActUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={t('refsActTooltip')}
+    >
+      <span class="ref-act-label">{label}</span>
+      <span class="ref-act-arrow" aria-hidden="true">
+        {'\u00a0\u2197'}
+      </span>
+      <span class="sr-only" lang={uiLanguage()}>
+        {t('opensNewTab')}
+      </span>
+    </a>
   );
 }
 
@@ -1707,12 +1972,15 @@ function RefLink({
 
 /** A section of the unit detail: a heading with a toggle button (the WAI-ARIA accordion pattern). */
 function CollapsibleSection({
+  name,
   title,
   count,
   defaultOpen,
   bodyRef,
   children,
 }: {
+  /** The choice of the reader is kept under this name, for the next documents too. */
+  name: SectionName;
   title: string;
   count?: number;
   defaultOpen?: boolean;
@@ -1720,21 +1988,13 @@ function CollapsibleSection({
   bodyRef?: Ref<HTMLDivElement>;
   children: ComponentChildren;
 }) {
-  const [open, setOpen] = useState(defaultOpen ?? false);
+  const [open, toggle] = useSection(name, defaultOpen ?? false);
   const bodyId = useId();
 
   return (
     <div class="section">
       <h3 class="section-heading">
-        <button
-          type="button"
-          class="section-header"
-          aria-expanded={open}
-          aria-controls={bodyId}
-          onClick={() => {
-            setOpen(!open);
-          }}
-        >
+        <button type="button" class="section-header" aria-expanded={open} aria-controls={bodyId} onClick={toggle}>
           <span class="chevron" aria-hidden="true">
             {'▶'}
           </span>
@@ -1768,29 +2028,8 @@ function ToggleRow({ pageLinks, onToggle }: { pageLinks: boolean; onToggle: () =
 }
 
 function ExportBar({ document, vm }: { document: RegDocument; vm: PanelViewModel }) {
-  const announce = useContext(AnnounceContext);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const copy = useContext(CopyContext);
   const locale: ExportLocale = uiLanguage();
-
-  useEffect(
-    () => () => {
-      clearTimeout(toastTimer.current);
-    },
-    [],
-  );
-
-  const showToast = useCallback(
-    (message: string, urgency: Urgency) => {
-      clearTimeout(toastTimer.current);
-      setToast(message);
-      announce(message, urgency);
-      toastTimer.current = setTimeout(() => {
-        setToast(null);
-      }, 2000);
-    },
-    [announce],
-  );
 
   const download = useCallback(
     (content: string, ext: 'csv' | 'md' | 'json') => {
@@ -1807,61 +2046,46 @@ function ExportBar({ document, vm }: { document: RegDocument; vm: PanelViewModel
 
   const copyTsv = () => {
     const { input } = exportRequest(document, vm, locale);
-    void navigator.clipboard.writeText(toTsv(input)).then(
-      () => {
-        showToast(t('exportCopied'), 'polite');
-      },
-      () => {
-        showToast(t('exportCopyFailed'), 'assertive');
-      },
-    );
+    copy(toTsv(input));
   };
 
   return (
-    <>
-      <div class="export-bar">
-        <span class="bar-label">{t('exportTitle')}</span>
-        <button
-          type="button"
-          class="btn btn-small"
-          onClick={() => {
-            const { input } = exportRequest(document, vm, locale);
-            download(toCsv(input, { separator: csvSeparatorFor(vm.csvSeparator, locale) }), 'csv');
-          }}
-        >
-          {t('exportCsv')}
-        </button>
-        <button type="button" class="btn btn-small" onClick={copyTsv}>
-          {t('exportTsv')}
-        </button>
-        <button
-          type="button"
-          class="btn btn-small"
-          onClick={() => {
-            const { input, report } = exportRequest(document, vm, locale);
-            download(toMarkdown(input, report), 'md');
-          }}
-        >
-          {t('exportMarkdown')}
-        </button>
-        <button
-          type="button"
-          class="btn btn-small"
-          onClick={() => {
-            const { input, report } = exportRequest(document, vm, locale);
-            download(toJson(input, report), 'json');
-          }}
-        >
-          {t('exportJson')}
-        </button>
-      </div>
-      {toast && (
-        // Visual only: the live regions of the panel read the message.
-        <div class="toast" aria-hidden="true">
-          {toast}
-        </div>
-      )}
-    </>
+    <div class="export-bar">
+      <span class="bar-label">{t('exportTitle')}</span>
+      <button
+        type="button"
+        class="btn btn-small"
+        onClick={() => {
+          const { input } = exportRequest(document, vm, locale);
+          download(toCsv(input, { separator: csvSeparatorFor(vm.csvSeparator, locale) }), 'csv');
+        }}
+      >
+        {t('exportCsv')}
+      </button>
+      <button type="button" class="btn btn-small" onClick={copyTsv}>
+        {t('exportTsv')}
+      </button>
+      <button
+        type="button"
+        class="btn btn-small"
+        onClick={() => {
+          const { input, report } = exportRequest(document, vm, locale);
+          download(toMarkdown(input, report), 'md');
+        }}
+      >
+        {t('exportMarkdown')}
+      </button>
+      <button
+        type="button"
+        class="btn btn-small"
+        onClick={() => {
+          const { input, report } = exportRequest(document, vm, locale);
+          download(toJson(input, report), 'json');
+        }}
+      >
+        {t('exportJson')}
+      </button>
+    </div>
   );
 }
 

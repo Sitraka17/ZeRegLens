@@ -6,6 +6,8 @@ import {
   anchorUrl,
   buildJson,
   buildRows,
+  citedByText,
+  citedByTsv,
   columnHeaders,
   csvSeparatorFor,
   defaultCsvSeparator,
@@ -35,6 +37,7 @@ import {
   type Reference,
   type RegDocument,
 } from '@/core/model';
+import { buildRefGraph } from '@/core/refs';
 
 const DORA_URL = 'https://eur-lex.europa.eu/eli/reg/2022/2554/oj';
 const BOM = '\ufeff';
@@ -83,8 +86,8 @@ function ref(raw: string, fields: Partial<Reference>): Reference {
   return { raw, start: 0, end: raw.length, kind: 'article', scope: 'internal', ...fields };
 }
 
-function graphOf(outgoing: Record<string, Reference[]>): RefGraph {
-  return { outgoing, incoming: {} };
+function graphOf(outgoing: Record<string, Reference[]>, incoming: RefGraph['incoming'] = {}): RefGraph {
+  return { outgoing, incoming };
 }
 
 /** Splits a CSV made of unquoted or simply quoted cells; enough for the assertions below. */
@@ -122,7 +125,7 @@ function parseCsv(text: string, separator: string): string[][] {
 }
 
 describe('columnHeaders', () => {
-  it('returns the seven French headers, exactly', () => {
+  it('returns the eight French headers, exactly', () => {
     expect(columnHeaders('fr')).toEqual([
       'document',
       'article',
@@ -131,10 +134,11 @@ describe('columnHeaders', () => {
       'termes_clés',
       'renvois',
       'url_ancre',
+      'cité_par',
     ]);
   });
 
-  it('returns the seven German headers, the summary marked as AI output', () => {
+  it('returns the eight German headers, the summary marked as AI output', () => {
     expect(columnHeaders('de')).toEqual([
       'Dokument',
       'Artikel',
@@ -143,10 +147,11 @@ describe('columnHeaders', () => {
       'Schlüsselbegriffe',
       'Querverweise',
       'Anker_URL',
+      'Zitiert_von',
     ]);
   });
 
-  it('returns the seven English headers', () => {
+  it('returns the eight English headers', () => {
     expect(columnHeaders('en')).toEqual([
       'document',
       'article',
@@ -155,6 +160,7 @@ describe('columnHeaders', () => {
       'key_terms',
       'references',
       'anchor_url',
+      'cited_by',
     ]);
   });
 });
@@ -195,6 +201,7 @@ describe('buildRows', () => {
         keyTerms: 'financial entity; ICT third-party service provider',
         references: 'Article 3',
         anchorUrl: `${DORA_URL}#art_2`,
+        citedBy: '',
       },
     ]);
   });
@@ -219,6 +226,7 @@ describe('buildRows', () => {
       keyTerms: '',
       references: '',
       anchorUrl: `${DORA_URL}#art_7`,
+      citedBy: '',
     });
   });
 });
@@ -234,26 +242,28 @@ describe('toCsv', () => {
 
   it('writes RFC 4180 with a BOM, CRLF records and semicolons for the French locale', () => {
     expect(toCsv(input)).toBe(
-      `${BOM}document;article;titre;résumé_ia;termes_clés;renvois;url_ancre\r\n` +
-        `DORA (32022R2554);Article 1;Subject matter;;;;${DORA_URL}#art_1\r\n` +
+      `${BOM}document;article;titre;résumé_ia;termes_clés;renvois;url_ancre;cité_par\r\n` +
+        `DORA (32022R2554);Article 1;Subject matter;;;;${DORA_URL}#art_1;\r\n` +
         'DORA (32022R2554);Article 2;"Scope; ""financial entities"", and more";' +
-        `"• First point\n• Second point\n${SUMMARY_NOTICE_FR}";"ICT risk; resilience";;${DORA_URL}#art_2\r\n`,
+        `"• First point\n• Second point\n${SUMMARY_NOTICE_FR}";"ICT risk; resilience";;${DORA_URL}#art_2;\r\n`,
     );
   });
 
   it('uses commas for the English locale', () => {
     expect(toCsv({ ...input, locale: 'en' })).toBe(
-      `${BOM}document,article,title,ai_summary,key_terms,references,anchor_url\r\n` +
-        `DORA (32022R2554),Article 1,Subject matter,,,,${DORA_URL}#art_1\r\n` +
+      `${BOM}document,article,title,ai_summary,key_terms,references,anchor_url,cited_by\r\n` +
+        `DORA (32022R2554),Article 1,Subject matter,,,,${DORA_URL}#art_1,\r\n` +
         'DORA (32022R2554),Article 2,"Scope; ""financial entities"", and more",' +
-        `"• First point\n• Second point\n${SUMMARY_NOTICE_EN}","ICT risk; resilience",,${DORA_URL}#art_2\r\n`,
+        `"• First point\n• Second point\n${SUMMARY_NOTICE_EN}","ICT risk; resilience",,${DORA_URL}#art_2,\r\n`,
     );
   });
 
   it('uses semicolons for the German locale too, like a German Excel', () => {
     const csv = toCsv({ ...input, locale: 'de' });
-    expect(records(csv)[0]).toBe('Dokument;Artikel;Titel;KI_Zusammenfassung;Schlüsselbegriffe;Querverweise;Anker_URL');
-    expect(records(csv)[1]).toBe(`DORA (32022R2554);Article 1;Subject matter;;;;${DORA_URL}#art_1`);
+    expect(records(csv)[0]).toBe(
+      'Dokument;Artikel;Titel;KI_Zusammenfassung;Schlüsselbegriffe;Querverweise;Anker_URL;Zitiert_von',
+    );
+    expect(records(csv)[1]).toBe(`DORA (32022R2554);Article 1;Subject matter;;;;${DORA_URL}#art_1;`);
   });
 
   it.each([
@@ -269,10 +279,10 @@ describe('toCsv', () => {
 
   it('lets the caller force the separator, and treats undefined as the default', () => {
     expect(records(toCsv(input, { separator: ',' }))[0]).toBe(
-      'document,article,titre,résumé_ia,termes_clés,renvois,url_ancre',
+      'document,article,titre,résumé_ia,termes_clés,renvois,url_ancre,cité_par',
     );
     expect(records(toCsv({ ...input, locale: 'en' }, { separator: ';' }))[0]).toBe(
-      'document;article;title;ai_summary;key_terms;references;anchor_url',
+      'document;article;title;ai_summary;key_terms;references;anchor_url;cited_by',
     );
     expect(records(toCsv(input, { separator: undefined }))[0]).toContain(';');
   });
@@ -294,12 +304,12 @@ describe('toCsv', () => {
 
   it('quotes a cell that contains the separator', () => {
     const csv = toCsv({ document: dora([unit('1', 'Scope, definitions')]), locale: 'en' });
-    expect(records(csv)[1]).toBe(`DORA (32022R2554),Article 1,"Scope, definitions",,,,${DORA_URL}#art_1`);
+    expect(records(csv)[1]).toBe(`DORA (32022R2554),Article 1,"Scope, definitions",,,,${DORA_URL}#art_1,`);
   });
 
   it('doubles the double quotes', () => {
     const csv = toCsv({ document: dora([unit('1', 'The "register" of information')]), locale: 'en' });
-    expect(records(csv)[1]).toBe(`DORA (32022R2554),Article 1,"The ""register"" of information",,,,${DORA_URL}#art_1`);
+    expect(records(csv)[1]).toBe(`DORA (32022R2554),Article 1,"The ""register"" of information",,,,${DORA_URL}#art_1,`);
   });
 
   it('keeps the line breaks of a summary inside one quoted cell', () => {
@@ -336,6 +346,7 @@ describe('toCsv', () => {
         row.keyTerms,
         row.references,
         row.anchorUrl,
+        row.citedBy,
       ]),
     ]);
   });
@@ -362,23 +373,23 @@ describe('formula injection', () => {
     ['@', '@SUM(A1:A9)'],
   ])('prefixes a quote in CSV and TSV when a title starts with %s', (_first, title) => {
     const input: ExportInput = { document: dora([unit('1', title)]), locale: 'en' };
-    expect(records(toCsv(input))[1]).toBe(`DORA (32022R2554),Article 1,'${title},,,,${DORA_URL}#art_1`);
-    expect(toTsv(input).split('\n')[1]).toBe(`DORA (32022R2554)\tArticle 1\t'${title}\t\t\t\t${DORA_URL}#art_1`);
+    expect(records(toCsv(input))[1]).toBe(`DORA (32022R2554),Article 1,'${title},,,,${DORA_URL}#art_1,`);
+    expect(toTsv(input).split('\n')[1]).toBe(`DORA (32022R2554)\tArticle 1\t'${title}\t\t\t\t${DORA_URL}#art_1\t`);
   });
 
   it.each(['\t', '\r'])('neutralises a leading %j that reaches a cell through the page URL', (first) => {
     const document = emptyDocument({ source: 'eurlex', url: `${first}=1+1`, articles: [unit('1')] });
     const input: ExportInput = { document, locale: 'en' };
     // CSV keeps the character, quoted and defused.
-    expect(records(toCsv(input))[1]).toBe(`"'${first}=1+1",Article 1,,,,,"'${first}=1+1#art_1"`);
+    expect(records(toCsv(input))[1]).toBe(`"'${first}=1+1",Article 1,,,,,"'${first}=1+1#art_1",`);
     // TSV flattens it first, then defuses what is left.
-    expect(toTsv(input).split('\n')[1]).toBe("'=1+1\tArticle 1\t\t\t\t\t'=1+1#art_1");
+    expect(toTsv(input).split('\n')[1]).toBe("'=1+1\tArticle 1\t\t\t\t\t'=1+1#art_1\t");
   });
 
   it('quotes after neutralising, so a payload with a separator stays in one cell', () => {
     const csv = toCsv({ document: dora([unit('1', '=HYPERLINK("https://evil.example","x"),1')]), locale: 'en' });
     expect(records(csv)[1]).toBe(
-      `DORA (32022R2554),Article 1,"'=HYPERLINK(""https://evil.example"",""x""),1",,,,${DORA_URL}#art_1`,
+      `DORA (32022R2554),Article 1,"'=HYPERLINK(""https://evil.example"",""x""),1",,,,${DORA_URL}#art_1,`,
     );
   });
 
@@ -398,9 +409,9 @@ describe('toTsv', () => {
       locale: 'fr',
     });
     expect(tsv).toBe(
-      'document\tarticle\ttitre\trésumé_ia\ttermes_clés\trenvois\turl_ancre\n' +
-        `DORA (32022R2554)\tArticle 1\tSubject matter\t\t\t\t${DORA_URL}#art_1\n` +
-        `DORA (32022R2554)\tArticle 2\tScope\t\tICT risk; resilience\t\t${DORA_URL}#art_2`,
+      'document\tarticle\ttitre\trésumé_ia\ttermes_clés\trenvois\turl_ancre\tcité_par\n' +
+        `DORA (32022R2554)\tArticle 1\tSubject matter\t\t\t\t${DORA_URL}#art_1\t\n` +
+        `DORA (32022R2554)\tArticle 2\tScope\t\tICT risk; resilience\t\t${DORA_URL}#art_2\t`,
     );
     expect(tsv).not.toContain(BOM);
     expect(tsv).not.toContain('\r');
@@ -410,7 +421,7 @@ describe('toTsv', () => {
     const document = emptyDocument({ source: 'bis', url: 'https://www.bis.org/a\tb\r\nc', articles: [unit('1')] });
     const tsv = toTsv({ document, summaries: { 'art-1': ['One', 'Two'] }, locale: 'en' });
     const [header, row, ...rest] = tsv.split('\n');
-    expect(header?.split('\t')).toHaveLength(7);
+    expect(header?.split('\t')).toHaveLength(8);
     expect(rest).toEqual([]);
     expect(row?.split('\t')).toEqual([
       'https://www.bis.org/a b c',
@@ -420,6 +431,7 @@ describe('toTsv', () => {
       '',
       '',
       'https://www.bis.org/a b c#art_1',
+      '',
     ]);
   });
 
@@ -532,18 +544,26 @@ describe('references', () => {
 
   it('exposes the structured form used by the JSON export', () => {
     const references = unitReferences({ document, graph }, 'art-28');
-    expect(references[4]).toEqual({ label: 'Article 5', scope: 'internal', targetId: 'art-5', externalAct: null });
+    expect(references[4]).toEqual({
+      label: 'Article 5',
+      scope: 'internal',
+      targetId: 'art-5',
+      externalAct: null,
+      externalActUrl: null,
+    });
     expect(references[10]).toEqual({
       label: 'Article 4(1) of Regulation (EU) No 575/2013',
       scope: 'external',
       targetId: null,
       externalAct: 'Regulation (EU) No 575/2013',
+      externalActUrl: 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32013R0575#art_4',
     });
     expect(references.at(-1)).toEqual({
       label: 'Article 7 (other act)',
       scope: 'external',
       targetId: null,
       externalAct: null,
+      externalActUrl: null,
     });
   });
 
@@ -926,7 +946,7 @@ describe('toJson', () => {
     document,
     summaries: { 'art-1': ['Sets the scope.'] },
     keyTerms: { 'art-1': ['digital operational resilience'] },
-    graph: graphOf({ 'art-1': [ref('Article 2', { article: '2', targetId: 'art-2' })] }),
+    graph: graphOf({ 'art-1': [ref('Article 2', { article: '2', targetId: 'art-2' })] }, { 'art-2': ['art-1'] }),
     locale: 'en',
   };
 
@@ -967,7 +987,10 @@ describe('toJson', () => {
           summaryModel: 'gemini-nano (Summarizer API)',
           summaryEndpoint: null,
           keyTerms: ['digital operational resilience'],
-          references: [{ label: 'Article 2', scope: 'internal', targetId: 'art-2', externalAct: null }],
+          references: [
+            { label: 'Article 2', scope: 'internal', targetId: 'art-2', externalAct: null, externalActUrl: null },
+          ],
+          citedBy: [],
           anchorUrl: `${DORA_URL}#art_1`,
         },
         {
@@ -984,6 +1007,7 @@ describe('toJson', () => {
           summaryEndpoint: null,
           keyTerms: [],
           references: [],
+          citedBy: [{ id: 'art-1', label: 'Article 1' }],
           anchorUrl: `${DORA_URL}#art_2`,
         },
       ],
@@ -1029,6 +1053,7 @@ describe('toJson', () => {
         'summaryEndpoint',
         'keyTerms',
         'references',
+        'citedBy',
         'anchorUrl',
         'text',
       ]);
@@ -1065,13 +1090,13 @@ describe('a document without units (PDF page)', () => {
   it('exports the header row only', () => {
     expect(buildRows({ document: pdf, locale: 'en' })).toEqual([]);
     expect(toCsv({ document: pdf, locale: 'fr' })).toBe(
-      `${BOM}document;article;titre;résumé_ia;termes_clés;renvois;url_ancre\r\n`,
+      `${BOM}document;article;titre;résumé_ia;termes_clés;renvois;url_ancre;cité_par\r\n`,
     );
     expect(toCsv({ document: pdf, locale: 'en' }, { bom: false })).toBe(
-      'document,article,title,ai_summary,key_terms,references,anchor_url\r\n',
+      'document,article,title,ai_summary,key_terms,references,anchor_url,cited_by\r\n',
     );
     expect(toTsv({ document: pdf, locale: 'en' })).toBe(
-      'document\tarticle\ttitle\tai_summary\tkey_terms\treferences\tanchor_url',
+      'document\tarticle\ttitle\tai_summary\tkey_terms\treferences\tanchor_url\tcited_by',
     );
   });
 
@@ -1134,7 +1159,9 @@ describe('a document without units (PDF page)', () => {
 
   it('behaves the same when the selection matches nothing', () => {
     const input: ExportInput = { document: dora([unit('1')]), unitIds: ['art-404'], locale: 'en' };
-    expect(records(toCsv(input))).toEqual(['document,article,title,ai_summary,key_terms,references,anchor_url']);
+    expect(records(toCsv(input))).toEqual([
+      'document,article,title,ai_summary,key_terms,references,anchor_url,cited_by',
+    ]);
     expect(buildJson(input).units).toEqual([]);
     expect(toMarkdown(input)).toContain('_No units to export._');
   });
@@ -1354,7 +1381,7 @@ describe('AI notices in every format', () => {
   it('ends each CSV and TSV summary cell with the AI summary notice, and leaves an empty cell without one', () => {
     const csv = records(toCsv(input));
     expect(csv[1]).toContain(`"• Sets the scope.\n${SUMMARY_NOTICE_EN}"`);
-    expect(csv[2]).toBe(`DORA (32022R2554),Article 2,Scope,,,,${DORA_URL}#art_2`);
+    expect(csv[2]).toBe(`DORA (32022R2554),Article 2,Scope,,,,${DORA_URL}#art_2,`);
     expect(toCsv({ ...input, summaries: {} })).not.toContain('AI-generated');
 
     const tsv = toTsv({ ...input, locale: 'fr' }).split('\n');
@@ -1464,13 +1491,14 @@ describe('a document read from a PDF', () => {
     expect(document.notices).toEqual([]);
   });
 
-  it('adds the section and the page at the end of the table, so that the other columns do not move', () => {
+  it('adds the section and the page after the other columns, which do not move, and the citing units last', () => {
     expect(records(toCsv(input))).toEqual([
-      'document,article,title,ai_summary,key_terms,references,anchor_url,section,page',
-      `CSSF 22/806,Point 21,${words},,,,${url}#page=15,Part I: Outsourcing > Section 4.1.3: Internal control functions,15`,
+      'document,article,title,ai_summary,key_terms,references,anchor_url,section,page,cited_by',
+      `CSSF 22/806,Point 21,${words},,,,${url}#page=15,Part I: Outsourcing > Section 4.1.3: Internal control functions,15,`,
     ]);
-    expect(columnHeaders('de', document).slice(-2)).toEqual(['Abschnitt', 'Seite']);
-    expect(columnHeaders('en')).toHaveLength(7);
+    expect(columnHeaders('de', document).slice(7)).toEqual(['Abschnitt', 'Seite', 'Zitiert_von']);
+    expect(columnHeaders('en', document).slice(0, 7)).toEqual(columnHeaders('en').slice(0, 7));
+    expect(columnHeaders('en')).toHaveLength(8);
   });
 
   it('says in the Markdown header that the text was read from a PDF', () => {
@@ -1484,5 +1512,141 @@ describe('a document read from a PDF', () => {
   it('cuts long first words between two words', () => {
     expect(excerpt('one two three', 9)).toBe('one two\u2026');
     expect(excerpt('short')).toBe('short');
+  });
+});
+
+describe('cited by', () => {
+  const document = dora(
+    [unit('5', 'Governance and organisation'), unit('6', 'ICT risk | *framework*'), unit('28'), unit('30', '=1+1')],
+    { annexes: [{ id: 'anx-I', number: 'I', label: 'ANNEX I', text: '' }] },
+  );
+  const graph = graphOf(
+    { 'art-5': [ref('Article 28', { article: '28', targetId: 'art-28' })] },
+    { 'art-28': ['art-5', 'art-6', 'art-30'], 'anx-I': ['art-6'], 'art-6': ['art-28'] },
+  );
+  const input: ExportInput = { document, graph, locale: 'en' };
+  type Catalogue = Record<string, { message: string } | undefined>;
+
+  it('lists the citing units in the last column, even when the selection leaves them out', () => {
+    const selected: ExportInput = { ...input, unitIds: ['art-28'] };
+    expect(buildRows(selected)[0]?.citedBy).toBe('Article 5; Article 6; Article 30');
+    expect(records(toCsv(selected))[1]).toBe(
+      `DORA (32022R2554),Article 28,,,,,${DORA_URL}#art_28,"Article 5; Article 6; Article 30"`,
+    );
+    expect(toTsv(selected).split('\n')[1]?.split('\t').at(-1)).toBe('Article 5; Article 6; Article 30');
+    expect(buildRows({ ...input, unitIds: ['art-5'] })[0]?.citedBy).toBe('');
+    expect(buildRows({ document, locale: 'en' }).every((row) => row.citedBy === '')).toBe(true);
+  });
+
+  it('writes one line per unit in Markdown, between the references and the link, with the words of the panel', () => {
+    expect(toMarkdown({ ...input, unitIds: ['art-28'] })).toContain(
+      `## Article 28\n\n**Cited by:** Article 5; Article 6; Article 30\n\n**Link:** [Article 28](${DORA_URL}#art_28)`,
+    );
+    expect(toMarkdown({ ...input, unitIds: ['art-5'] })).not.toContain('Cited by');
+    for (const locale of ['en', 'fr', 'de'] as const) {
+      const messages = JSON.parse(
+        readFileSync(resolve(import.meta.dirname, `../../public/_locales/${locale}/messages.json`), 'utf8'),
+      ) as Catalogue;
+      const colon = locale === 'fr' ? '\u00a0:' : ':';
+      expect(toMarkdown({ ...input, locale })).toContain(`**${messages.refsCitedBy?.message}${colon}** Article 5;`);
+    }
+  });
+
+  it('gives the id and the label of each citing unit in JSON', () => {
+    const units = buildJson(input).units;
+    expect(units.map((item) => item.citedBy.map((source) => source.id))).toEqual([
+      [],
+      ['art-28'],
+      ['art-5', 'art-6', 'art-30'],
+      [],
+    ]);
+    expect(units[2]?.citedBy[0]).toEqual({ id: 'art-5', label: 'Article 5' });
+    expect(buildJson(input).schemaVersion).toBe(3);
+  });
+
+  it('ignores a citing id that is not a unit of the document', () => {
+    const stale = { ...input, graph: graphOf({}, { 'art-28': ['art-99', 'art-5'] }) };
+    expect(buildRows(stale)[2]?.citedBy).toBe('Article 5');
+    expect(citedByText(stale, 'art-28').split('\n')).toHaveLength(1);
+  });
+
+  it('gives the list as text, one unit per line with its title and its address', () => {
+    expect(citedByText(input, 'art-28')).toBe(
+      [
+        `Article 5: Governance and organisation, ${DORA_URL}#art_5`,
+        `Article 6: ICT risk | *framework*, ${DORA_URL}#art_6`,
+        `Article 30: =1+1, ${DORA_URL}#art_30`,
+      ].join('\n'),
+    );
+    // No title, and a target that is not a unit.
+    expect(citedByText(input, 'art-6')).toBe(`Article 28, ${DORA_URL}#art_28`);
+    expect(citedByText(input, 'anx-I')).toContain('Article 6: ');
+    expect(citedByText(input, 'art-5')).toBe('');
+    expect(citedByText({ document, locale: 'en' }, 'art-28')).toBe('');
+    // The separator follows the language of the text, not that of the interface.
+    const french = { ...document, language: 'fr' };
+    expect(citedByText({ ...input, document: french }, 'art-28')).toContain('Article 5\u00a0: Governance');
+  });
+
+  it('gives the list as rows for a spreadsheet, without a header, and defuses formulas in both forms', () => {
+    expect(citedByTsv(input, 'art-28').split('\n')).toEqual([
+      `Article 5\tGovernance and organisation\t${DORA_URL}#art_5`,
+      `Article 6\tICT risk | *framework*\t${DORA_URL}#art_6`,
+      `Article 30\t'=1+1\t${DORA_URL}#art_30`,
+    ]);
+    expect(citedByTsv(input, 'art-5')).toBe('');
+    const hostile = dora([unit('1', 'a\tb\nc', { label: '=cmd|1' }), unit('2')]);
+    const hostileGraph = graphOf({}, { 'art-2': ['art-1'] });
+    expect(citedByTsv({ document: hostile, graph: hostileGraph }, 'art-2')).toBe(`'=cmd|1\ta b c\t${DORA_URL}#art_1`);
+    expect(citedByText({ document: hostile, graph: hostileGraph, locale: 'en' }, 'art-2')).toBe(
+      `'=cmd|1: a b c, ${DORA_URL}#art_1`,
+    );
+  });
+
+  it('gives the page instead of the address, and the first words of a point, for a document read from a PDF', () => {
+    const url = 'https://www.cssf.lu/wp-content/uploads/cssf22_806eng.pdf';
+    const point = (number: string, text: string, page: number): Article => ({
+      ...{ id: `pt-${number}`, kind: 'paragraph', number, label: `Point ${number}`, path: [], page },
+      ...{ paragraphs: [{ text }], text },
+    });
+    const circular = emptyDocument({
+      ...{ source: 'cssf', url, title: 'Circular CSSF 22/806' },
+      articles: [point('5', 'The outsourcing policy.', 9), point('101', 'Institutions shall apply point 5.', 31)],
+      pdf: { pageCount: 46, pageHeights: [], positions: {}, footnotes: 0 },
+    });
+    const pdf = { document: circular, graph: buildRefGraph(circular) };
+    expect(citedByText({ ...pdf, locale: 'en' }, 'pt-5')).toBe(
+      'Point 101: Institutions shall apply point 5. (page 31)',
+    );
+    expect(citedByText({ ...pdf, locale: 'de' }, 'pt-5')).toMatch(/ \(Seite 31\)$/);
+    expect(citedByTsv(pdf, 'pt-5')).toBe(`Point 101\tInstitutions shall apply point 5.\t${url}#page=31\t31`);
+    expect(records(toCsv({ ...pdf, locale: 'en' }))[1]).toMatch(/,,9,Point 101$/);
+  });
+});
+
+describe('addresses of other acts in JSON', () => {
+  it('gives the EUR-Lex address of the act or of its article, null when the name is not enough', () => {
+    const external = (raw: string, externalAct: string, fields: Partial<Reference> = {}): Reference =>
+      ref(raw, { scope: 'external', externalAct, ...fields });
+    const document = dora([unit('1')]);
+    const graph = graphOf({
+      'art-1': [
+        external('Article 92', 'Regulation (EU) No 575/2013', { article: '92' }),
+        external('Annex I', 'Directive 2013/36/EU', { kind: 'annex', number: 'I' }),
+        external('Article 61', 'LFS', { article: '61' }),
+      ],
+    });
+    const addresses = (language: string): (string | null)[] =>
+      buildJson({ document: { ...document, language }, graph, locale: 'en' }).units[0]?.references.map(
+        (reference) => reference.externalActUrl,
+      ) ?? [];
+    const page = 'https://eur-lex.europa.eu/legal-content';
+    expect(addresses('en')).toEqual([
+      `${page}/EN/TXT/?uri=CELEX:32013R0575#art_92`,
+      `${page}/EN/TXT/?uri=CELEX:32013L0036`,
+      null,
+    ]);
+    // The language of the document, not the one of the interface.
+    expect(addresses('fr')[0]).toBe(`${page}/FR/TXT/?uri=CELEX:32013R0575#art_92`);
   });
 });

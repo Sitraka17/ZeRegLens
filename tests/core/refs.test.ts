@@ -432,6 +432,15 @@ describe('findReferences, internal versus external', () => {
       [{ raw: 'Article 3', ...external('Delegated Regulation (EU) 2024/1774') }],
     ],
     ['Article 28 of DORA', [{ raw: 'Article 28', ...external('DORA') }]],
+    // The words after an acronym that make it another act are part of its name.
+    [
+      'Article 48 of the MiFID II Delegated Regulation',
+      [{ raw: 'Article 48', ...external('MiFID II Delegated Regulation') }],
+    ],
+    ['Article 3 DORA RTS, as amended', [{ raw: 'Article 3', ...external('DORA RTS') }]],
+    ['Article 4 of CRR II or EMIR 3', [{ raw: 'Article 4', ...external('CRR II') }]],
+    ['Article 5 of the GDPR\n2 months later', [{ raw: 'Article 5', ...external('GDPR') }]],
+    ['Article 5 of DORA acts as a floor', [{ raw: 'Article 5', ...external('DORA') }]],
     ['Article 4 of that Regulation', [{ raw: 'Article 4', ...external('that Regulation') }]],
     [
       'rules transposing Article 3 of Directive (EU) 2022/2555, for the purposes of Article 4 of that Directive',

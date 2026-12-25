@@ -27,6 +27,82 @@
     "message": "Navigate to EUR-Lex, CSSF, EBA, ENISA, ABBL or BIS.",
     "description": "Hint under the unsupported message."
   },
+  "startIntro": {
+    "message": "ZeRegLens found no articles on this page. Texts it can read, for example:",
+    "description": "Start screen: a page of a supported site where no article was recognised (it may hold a text all the same). A list of texts to open follows."
+  },
+  "startNameNis2": {
+    "message": "NIS 2",
+    "description": "Start list: usual name of Directive (EU) 2022/2555."
+  },
+  "startNameAiAct": {
+    "message": "AI Act",
+    "description": "Start list: usual name of Regulation (EU) 2024/1689."
+  },
+  "startNameGdpr": {
+    "message": "GDPR",
+    "description": "Start list: usual name of Regulation (EU) 2016/679."
+  },
+  "startAboutDora": {
+    "message": "Digital operational resilience of the financial sector",
+    "description": "Start list: subject of DORA."
+  },
+  "startAboutNis2": {
+    "message": "Cybersecurity of essential and important entities",
+    "description": "Start list: subject of NIS 2."
+  },
+  "startAboutAiAct": {
+    "message": "Harmonised rules on artificial intelligence",
+    "description": "Start list: subject of the AI Act."
+  },
+  "startAboutGdpr": {
+    "message": "Protection of personal data",
+    "description": "Start list: subject of the GDPR."
+  },
+  "startAboutOutsourcing": {
+    "message": "Outsourcing arrangements",
+    "description": "Start list: subject of Circular CSSF 22/806."
+  },
+  "startAboutIctRisk": {
+    "message": "ICT and security risk management",
+    "description": "Start list: subject of Circular CSSF 20/750."
+  },
+  "startAboutIctRiskGuidelines": {
+    "message": "Guidelines on ICT and security risk management",
+    "description": "Start list: subject of the EBA guidelines EBA/GL/2019/04."
+  },
+  "opensNewTab": {
+    "message": "(opens in a new tab)",
+    "description": "Read by screen readers after the text of a link that opens a new tab."
+  },
+  "welcomeTitle": {
+    "message": "ZeRegLens is installed",
+    "description": "Heading and tab title of the page opened once, after the installation."
+  },
+  "welcomeIntro": {
+    "message": "ZeRegLens shows the outline, the cross-references and a glossary next to the regulatory text you are reading.",
+    "description": "Welcome page: what the extension does, in one sentence."
+  },
+  "welcomeOpenPanel": {
+    "message": "To open the panel: open one of the texts below, then click the ZeRegLens button in the toolbar.",
+    "description": "Welcome page, Chrome and Edge: how to open the panel."
+  },
+  "welcomePin": {
+    "message": "To keep the button in view: click the puzzle piece next to the address bar, then pin ZeRegLens.",
+    "description": "Welcome page, Chrome and Edge: how to pin the toolbar button."
+  },
+  "welcomeOpenSidebar": {
+    "message": "To open the sidebar: open one of the texts below, click the puzzle piece next to the address bar, then ZeRegLens.",
+    "description": "Welcome page, Firefox: how to open the sidebar."
+  },
+  "welcomePinFirefox": {
+    "message": "To keep the button in view: in the same list, right-click ZeRegLens, then choose Pin to Toolbar.",
+    "description": "Welcome page, Firefox: how to pin the toolbar button. The menu item has the words of Firefox."
+  },
+  "welcomeTexts": {
+    "message": "Texts to open",
+    "description": "Welcome page: heading of the list of texts to open."
+  },
   "panelPermissionRequired": {
     "message": "ZeRegLens needs permission to read this page.",
     "description": "Firefox: host permission not granted."
@@ -193,7 +269,7 @@
   },
   "exportTsv": {
     "message": "TSV (clipboard)",
-    "description": "Export as TSV to clipboard."
+    "description": "Export as TSV to the clipboard (15 characters max: the four export buttons share one line)."
   },
   "exportMarkdown": {
     "message": "Markdown",
@@ -471,6 +547,18 @@
     "message": "Other acts",
     "description": "Side panel: title of the group of references to other acts (the labels under it end with \"(other act)\" when the act is not named)."
   },
+  "refsCopy": {
+    "message": "Copy",
+    "description": "Button next to the Cited by heading: copies the list."
+  },
+  "refsCopyCitedBy": {
+    "message": "Copy the “Cited by” list",
+    "description": "Accessible name of the Copy button next to the Cited by heading."
+  },
+  "refsActTooltip": {
+    "message": "Original version on EUR-Lex",
+    "description": "Tooltip of a link to another act. The link opens the act as published, not a consolidated version."
+  },
   "exportCopyFailed": {
     "message": "Copy failed",
     "description": "Toast when the TSV could not be copied to the clipboard."
@@ -490,6 +578,58 @@
   "outlineAnnexes": {
     "message": "Annexes",
     "description": "Collapsible group at the end of the outline: the annexes of the act."
+  },
+  "searchLabel": {
+    "message": "Search in this text",
+    "description": "Search field above the outline: placeholder and accessible name."
+  },
+  "searchResults": {
+    "message": "Search results",
+    "description": "Accessible name of the list of search results."
+  },
+  "searchClear": {
+    "message": "Clear",
+    "description": "Button that empties the search field and brings back the outline."
+  },
+  "searchCountOne": {
+    "message": "1 result",
+    "description": "Number of search results, when there is one."
+  },
+  "searchCount": {
+    "message": "$1 results",
+    "description": "Number of search results. $1: the number, two or more."
+  },
+  "searchCountLimited": {
+    "message": "First $1 of $2 results",
+    "description": "Number of search results when only the first ones are listed. $1: how many are listed, $2: how many there are."
+  },
+  "searchNothing": {
+    "message": "Nothing found",
+    "description": "Shown instead of the number of results."
+  },
+  "searchNothingHint": {
+    "message": "All the words must be in the same part of the text. Try fewer words, or only the beginning of a word.",
+    "description": "Under \"Nothing found\": how the search works."
+  },
+  "searchLandingHint": {
+    "message": "This page only presents the document. Open the PDF to search in its text.",
+    "description": "Under \"Nothing found\" on a page that presents a document published as PDF: the search reads the page only."
+  },
+  "searchSections": {
+    "message": "Sections",
+    "description": "Heading above the search results that are sections of the text."
+  },
+  "searchPrinciples": {
+    "message": "Principles",
+    "description": "Heading above the search results that are principles (BIS texts)."
+  },
+  "searchPoints": {
+    "message": "Points and paragraphs",
+    "description": "Heading above the search results that are numbered points or paragraphs (circulars, guidelines)."
+  },
+  "searchDivisions": {
+    "message": "Chapters and headings",
+    "description": "Heading above the search results that are headings of the outline."
   },
   "optionsPageTitle": {
     "message": "ZeRegLens settings",

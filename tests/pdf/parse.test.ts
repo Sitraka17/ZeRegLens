@@ -82,6 +82,41 @@ describe('Circular CSSF 24/847, English and French', () => {
     }
   });
 
+  it('says where each paragraph is printed, and where a text goes on over the page', () => {
+    const letters = (text: string) => text.replace(/\s+/g, '');
+    for (const [document, content] of [
+      [en, EN],
+      [fr, FR],
+    ] as const) {
+      const passages = document.pdf?.passages ?? {};
+      for (const { id, text } of [...document.articles, ...document.annexes]) {
+        const own = passages[id] ?? [];
+        // A heading above its first line is where the entry starts; the text comes on the same page or later.
+        expect(own[0], id).toMatchObject({ start: 0 });
+        expect(own[0]?.page, id).toBeGreaterThanOrEqual(document.pdf?.positions[id]?.page ?? 0);
+        // Every paragraph, plus the lines that open another page.
+        let paragraph = 0;
+        for (const { length } of text.split('\n\n')) {
+          expect(own.map(({ start }) => start)).toContain(paragraph);
+          paragraph += length + 2;
+        }
+        own.forEach(({ start, page, top }, index) => {
+          const before = own[index - 1];
+          if (before) {
+            expect(start).toBeGreaterThan(before.start);
+            expect(page * 10_000 - top).toBeGreaterThan(before.page * 10_000 - before.top);
+          }
+          // The word at this offset is on this page.
+          const items = content.pages.find(({ number }) => number === page)?.items ?? [];
+          const printed = letters(items.map((item) => item.text).join(''));
+          const word = /[\p{L}\p{N}]+/u.exec(text.slice(start))?.[0] ?? '';
+          expect(printed, `${id} at ${start}`).toContain(word);
+        });
+      }
+    }
+    expect(en.pdf?.passages?.['pt-13']?.map(({ page }) => page)).toEqual([9, 10]);
+  });
+
   it('leaves out running lines, page numbers, contents pages and footnotes, and counts the footnotes', () => {
     expect(allText(en)).not.toMatch(/CIRCULAR CSSF 24\/847|\b\d{1,2}\/24\b|TABLE OF CONTENTS|\.{4}/);
     expect(allText(fr)).not.toMatch(/CIRCULAIRE CSSF 24\/847|TABLE DES MATI\u00c8RES|\.{4}/);

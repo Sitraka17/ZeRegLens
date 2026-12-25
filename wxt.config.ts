@@ -28,7 +28,8 @@ export default defineConfig({
     plugins: [preact()],
     build: {
       // Every supported browser has native modulepreload. Vite's polyfill would only add dead code with
-      // a fetch() call outside src/ai/remote.ts (tests/build/smoke.test.ts checks every bundle for that).
+      // a fetch() call outside the two files that may make one, src/ai/remote.ts and
+      // src/pdf/download.ts (tests/build/smoke.test.ts checks every bundle for that).
       modulePreload: { polyfill: false },
     },
   }),
@@ -77,7 +78,7 @@ export default defineConfig({
   manifest: ({ browser }) => {
     const isFirefox = browser === 'firefox';
     return {
-      // AMO and Edge Add-ons accept at most 45 characters: the long, keyword-rich name is for Chrome only.
+      // AMO and Edge Add-ons accept at most 45 characters: the long name is for Chrome only.
       name: browser === 'chrome' ? '__MSG_extName__' : '__MSG_extNameShort__',
       short_name: 'ZeRegLens',
       description: '__MSG_extDescription__',

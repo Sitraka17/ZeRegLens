@@ -209,6 +209,25 @@ describe('reading', () => {
     expect(openPdf.mock.calls[0]?.[1].signal?.aborted).toBe(true);
   });
 
+  it('goes on while another tab is shown, and after its own comes back', async () => {
+    let finish!: (outcome: OpenPdfOutcome) => void;
+    openPdf.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await start();
+    const reading = client.readPdf();
+    await downloading();
+    const before = states.length;
+    for (const tabId of [TAB + 1, TAB]) {
+      await fakeBrowser.tabs.onActivated.trigger({ tabId, windowId: 1 });
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(openPdf.mock.calls[0]?.[1].signal?.aborted).toBe(false);
+    expect(states).toHaveLength(before);
+    finish({ ok: true, document: DOCUMENT });
+    await reading;
+    expect(last()).toEqual({ kind: 'ready', tabId: TAB, document: DOCUMENT });
+    expect(openPdf).toHaveBeenCalledTimes(1);
+  });
+
   it('withdraws the offer as soon as the tab loads another page, and downloads nothing', async () => {
     await start();
     address = OTHER;
@@ -320,6 +339,16 @@ describe('moving the PDF viewer', () => {
     expect(address).toBe(`${PDF}#page=4&view=FitH,0`);
   });
 
+  it('opens a passage inside an entry, on its own page, and selects the entry', async () => {
+    await start();
+    await client.readPdf();
+    client.scrollTo('pt-1', undefined, { page: 3, top: 400 });
+    expect(events.at(-1)).toEqual({ type: 'visible-unit', unitId: 'pt-1' });
+    await jumped();
+    // 842 - 408 = 434 points from the top.
+    expect(address).toBe(`${PDF}#page=3&view=FitH,579`);
+  });
+
   it('does not reload on Firefox, whose viewer follows the address', async () => {
     vi.stubEnv('FIREFOX', 'true');
     await start();
@@ -344,10 +373,10 @@ describe('moving the PDF viewer', () => {
 describe('opening a PDF from a landing page', () => {
   it('shows it in the tab, on the supported sites only', async () => {
     await start();
-    client.showPdf('https://example.org/a.pdf');
-    client.showPdf('http://www.cssf.lu/a.pdf');
+    client.openInTab('https://example.org/a.pdf');
+    client.openInTab('http://www.cssf.lu/a.pdf');
     expect(update).not.toHaveBeenCalled();
-    client.showPdf(PDF);
+    client.openInTab(PDF);
     expect(update).toHaveBeenCalledExactlyOnceWith(TAB, { url: PDF });
     expect(openPdf).not.toHaveBeenCalled();
   });

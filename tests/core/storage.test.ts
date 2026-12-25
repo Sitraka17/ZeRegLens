@@ -2,7 +2,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { DISCLOSURE_KEY, DISCLOSURE_VERSION, isDisclosureAccepted } from '@/core/consent';
 import { DEFAULT_SETTINGS } from '@/core/settings';
-import { acceptDisclosure, loadDisclosureAccepted, loadSettings, saveSettings, watchStorage } from '@/core/storage';
+import {
+  acceptDisclosure,
+  loadDisclosureAccepted,
+  loadSections,
+  loadSettings,
+  saveSection,
+  saveSettings,
+  watchStorage,
+} from '@/core/storage';
 
 describe('storage', () => {
   it('returns defaults on a fresh profile', async () => {
@@ -14,6 +22,21 @@ describe('storage', () => {
     await saveSettings({ ...DEFAULT_SETTINGS, aiMode: 'off', pageLinks: false });
     expect(await loadSettings()).toMatchObject({ aiMode: 'off', pageLinks: false });
     expect(await fakeBrowser.storage.sync.get(null)).toEqual({});
+  });
+
+  it('keeps the open sections in storage.session only, and drops what it does not know', async () => {
+    expect(await loadSections()).toEqual({});
+    await saveSection('glossary', true);
+    await saveSection('summary', false);
+    expect(await loadSections()).toEqual({ glossary: true, summary: false });
+    expect(await fakeBrowser.storage.local.get(null)).toEqual({});
+    expect(await fakeBrowser.storage.sync.get(null)).toEqual({});
+
+    const [key] = Object.keys(await fakeBrowser.storage.session.get(null));
+    await fakeBrowser.storage.session.set({ [key ?? '']: { glossary: 'yes', recitals: true, unknown: true } });
+    expect(await loadSections()).toEqual({ recitals: true });
+    await fakeBrowser.storage.session.set({ [key ?? '']: 'broken' });
+    expect(await loadSections()).toEqual({});
   });
 
   it('records the disclosure with its version, and asks again when the version changes', async () => {

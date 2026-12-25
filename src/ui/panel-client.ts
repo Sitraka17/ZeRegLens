@@ -1,7 +1,8 @@
 /**
  * Side panel side of the conversation with the page: finds the tab the panel belongs to, asks the
  * content script for the parsed document, keeps a port open while the panel is visible (that port is
- * what keeps the cross-reference links in the page) and follows tab changes.
+ * what keeps the cross-reference links in the page) and follows its tab. On Chrome and Edge that tab never
+ * changes; a Firefox sidebar follows the active tab of its window.
  *
  * A tab that shows a PDF has no page to ask: the client offers to read the file, does it on a click only
  * (src/pdf/open.ts), keeps the result in memory, and moves the browser's PDF viewer through the address.
@@ -10,6 +11,7 @@
  */
 import { browser, type Browser } from 'wxt/browser';
 import { HOST_MATCH_PATTERNS } from '../adapters/hosts';
+import { isFirefoxBuild } from '../core/browser-compat';
 import {
   PANEL_PORT,
   type ContentToPanel,
@@ -17,7 +19,7 @@ import {
   type GetDocumentResponse,
   type PanelToContent,
 } from '../core/messages';
-import type { PdfDetails, RegDocument } from '../core/model';
+import type { PdfDetails, PdfPosition, RegDocument } from '../core/model';
 import { loadDisclosureAccepted } from '../core/storage';
 import { isSupportedUrl, looksLikePdfUrl, withoutFragment } from '../core/urls';
 import type { OpenPdfFailureReason, OpenPdfOptions, OpenPdfOutcome, OpenPdfProgress } from '../pdf/open';
@@ -37,6 +39,8 @@ export type PanelState =
   | { kind: 'loading' }
   /** The active tab is not one of the supported sites. */
   | { kind: 'unsupported' }
+  /** A page of a supported site that never holds a text: the EUR-Lex home page, its search results, a summary. */
+  | { kind: 'no-text' }
   /** Firefox lets users withhold host permissions: the panel must ask, from a click. */
   | { kind: 'permission-required' }
   | PdfState
@@ -53,6 +57,8 @@ const MAX_FILES = 5;
 export const JUMP_DELAY_MS = 150;
 /** Longest wait for the tab to report the new address before the reload. */
 export const ADDRESS_TIMEOUT_MS = 1500;
+/** While the page scrolls to the entry chosen, the units it passes are not a choice of the reader. */
+export const SCROLL_SETTLE_MS = 1500;
 /** Points left above the target, so that its first line is not cut by the edge of the viewer. */
 const JUMP_MARGIN = 8;
 
@@ -70,6 +76,11 @@ interface OpenFile {
 export class PanelClient {
   private state: PanelState = { kind: 'loading' };
   private tabId: number | undefined;
+  /**
+   * Chrome and Edge: the tab the panel was opened in, for good. Each tab has a panel of its own there, which
+   * stays alive, hidden, while another tab is shown. Unset on Firefox, whose sidebar serves all the tabs of a window.
+   */
+  private ownTabId: number | undefined;
   /** Window of the tab the panel follows: tab activations in other windows are not ours. */
   private windowId: number | undefined;
   /** Full URL of the tab when its state was last read: tells a same-page anchor from a reload. */
@@ -81,6 +92,8 @@ export class PanelClient {
   private started = false;
   /** Parsed PDFs by address without fragment, the oldest first. In memory only. */
   private readonly files = new Map<string, OpenFile>();
+  /** The unit the page is scrolling to: the ones it passes on the way are not reported. */
+  private aim: { unitId: string; until: number } | undefined;
   /** The PDF being downloaded and read. */
   private reading: AbortController | undefined;
   private jumpTimer: ReturnType<typeof setTimeout> | undefined;
@@ -110,7 +123,7 @@ export class PanelClient {
     this.stopPdfWork();
   }
 
-  /** Reads the active tab again. Called at start, on tab changes, and after the disclosure is accepted. */
+  /** Reads the tab again. Called at start, on navigations and tab changes, and after the disclosure is accepted. */
   async refresh(): Promise<void> {
     const generation = ++this.generation;
     this.closePort();
@@ -127,6 +140,7 @@ export class PanelClient {
   private async resolveState(): Promise<PanelState> {
     const tab = await this.findTab();
     this.tabId = tab?.id;
+    if (!isFirefoxBuild()) this.ownTabId ??= tab?.id;
     this.windowId = tab?.windowId;
     this.tabUrl = tab?.url;
     if (tab?.id === undefined) return { kind: 'unsupported' };
@@ -147,7 +161,7 @@ export class PanelClient {
     if (!response) return { kind: 'error' };
     if (!response.ok) {
       if (response.reason === 'consent-required') return { kind: 'consent-required' };
-      if (response.reason === 'unsupported') return { kind: 'unsupported' };
+      if (response.reason === 'unsupported') return { kind: 'no-text' };
       return { kind: 'error', ...(response.detail ? { detail: response.detail } : {}) };
     }
     if (response.document.pageKind === 'pdf') return this.pdfState(tab.id, url);
@@ -209,8 +223,11 @@ export class PanelClient {
     this.publish({ kind: 'pdf', tabId, url });
   }
 
-  /** Shows a PDF of a supported site in the tab, as its link in the page does. The panel then offers to read it. */
-  showPdf(url: string): void {
+  /**
+   * Shows a page or a PDF of a supported site in the tab, as its link in a page does. The panel then reads the
+   * page, or offers to read the PDF.
+   */
+  openInTab(url: string): void {
     if (this.tabId === undefined || !isSupportedUrl(url)) return;
     void browser.tabs.update(this.tabId, { url }).catch(() => undefined);
   }
@@ -240,18 +257,31 @@ export class PanelClient {
     return granted;
   }
 
-  scrollTo(targetId: string, paragraph?: string): void {
+  /** Shows an entry of the document: from its start, or from one of its paragraphs (in a PDF, from a `place` in it). */
+  scrollTo(targetId: string, paragraph?: string, place?: PdfPosition): void {
     const file = this.openFile();
     if (file) {
       const { articles, pdf } = file.document;
       const unit = articles.find((u) => u.id === targetId) ?? articles.find((u) => u.path.includes(targetId));
       if (unit) file.unitId = unit.id;
       this.announceFileUnit();
-      const fragment = pdf && pdfFragment(pdf, targetId, isFirefoxBuild());
+      const fragment = pdf && pdfFragment(pdf, place ?? targetId, isFirefoxBuild());
       if (fragment) this.scheduleJump(`${file.document.url}#${fragment}`);
       return;
     }
     this.send({ type: 'scroll-to', targetId, ...(paragraph ? { paragraph } : {}) });
+    // The unit chosen is the one to show at once. The page only reports it at the end of its scroll.
+    const isUnit = this.state.kind === 'ready' && this.state.document.articles.some((unit) => unit.id === targetId);
+    this.aim = isUnit ? { unitId: targetId, until: Date.now() + SCROLL_SETTLE_MS } : undefined;
+    if (isUnit) this.onEvent({ type: 'visible-unit', unitId: targetId });
+  }
+
+  /** True for a unit that the page only passes while it scrolls to the one chosen. */
+  private isOnTheWay(unitId: string | null): boolean {
+    if (!this.aim) return false;
+    const passing = unitId !== this.aim.unitId && Date.now() < this.aim.until;
+    if (!passing) this.aim = undefined;
+    return passing;
   }
 
   private scheduleJump(target: string): void {
@@ -309,7 +339,8 @@ export class PanelClient {
 
   private async findTab(): Promise<Browser.tabs.Tab | undefined> {
     try {
-      if (this.forcedTabId !== undefined) return await browser.tabs.get(this.forcedTabId);
+      const known = this.forcedTabId ?? this.ownTabId;
+      if (known !== undefined) return await browser.tabs.get(known);
       const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
       return tab;
     } catch {
@@ -355,7 +386,7 @@ export class PanelClient {
       port.onMessage.addListener((message: unknown) => {
         const event = message as ContentToPanel;
         if (event.type === 'document-changed') void this.refresh();
-        else this.onEvent(event);
+        else if (event.type !== 'visible-unit' || !this.isOnTheWay(event.unitId)) this.onEvent(event);
       });
       port.onDisconnect.addListener(() => {
         if (this.port === port) this.port = undefined;
@@ -374,15 +405,34 @@ export class PanelClient {
       // already gone
     }
     this.port = undefined;
+    this.aim = undefined;
   }
 
   private readonly handleActivated = (activeInfo?: Browser.tabs.OnActivatedInfo): void => {
     if (this.forcedTabId !== undefined) return;
-    // A panel lives in one window (a Firefox sidebar, a Chrome or Edge side panel): a tab activated
-    // in another window changes nothing here.
+    if (this.ownTabId !== undefined) {
+      // The panel of another tab is not this one, which keeps its text, its search and its download.
+      if (activeInfo?.tabId === this.ownTabId) void this.refreshIfStale();
+      return;
+    }
+    // A Firefox sidebar lives in one window: a tab activated in another window changes nothing here.
     if (activeInfo && this.windowId !== undefined && activeInfo.windowId !== this.windowId) return;
     void this.refresh();
   };
+
+  /**
+   * The tab of the panel is shown again. Its navigations were followed meanwhile, so there is something to do only
+   * if one was missed, or if the panel shows no text: the first-run notice may have been accepted in another tab.
+   */
+  private async refreshIfStale(): Promise<void> {
+    const { kind } = this.state;
+    if (kind === 'loading') return;
+    if (kind === 'ready' || kind === 'pdf') {
+      const tab = await this.findTab();
+      if (withoutFragment(tab?.url ?? '') === withoutFragment(this.tabUrl ?? '')) return;
+    }
+    await this.refresh();
+  }
 
   private readonly handleUpdated = (
     tabId: number,
@@ -430,21 +480,12 @@ export class PanelClient {
 }
 
 /**
- * True on the Firefox build. `import.meta.env.FIREFOX` is a boolean in the build but the string "true"
- * or "false" under Vitest, where "false" would be truthy: compare explicitly.
- */
-function isFirefoxBuild(): boolean {
-  const flag: unknown = import.meta.env.FIREFOX;
-  return flag === true || flag === 'true';
-}
-
-/**
- * The place of an entry, in the parameters that the PDF viewer of the browser reads from the address, with the
+ * The place of an entry, given by its id or as it is, in the parameters that the PDF viewer of the browser reads from the address, with the
  * page as wide as the window. Chrome counts from the top of the page in pixels (96 per inch), Firefox from
  * the bottom in points (72 per inch). A viewer that knows neither still opens the right page.
  */
-export function pdfFragment(pdf: PdfDetails, id: string, firefox: boolean): string | undefined {
-  const position = pdf.positions[id];
+export function pdfFragment(pdf: PdfDetails, entry: string | PdfPosition, firefox: boolean): string | undefined {
+  const position = typeof entry === 'string' ? pdf.positions[entry] : entry;
   if (!position) return undefined;
   const page = `page=${position.page}`;
   const top = position.top + JUMP_MARGIN;

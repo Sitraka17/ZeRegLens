@@ -9,6 +9,7 @@
  * Design rule for doubtful cases: a missing link is harmless, a wrong link misleads a compliance officer.
  * So whenever the owner of a reference is unclear, the reference is marked `external` and never linked.
  */
+import { actCelex } from '@/core/act-links';
 import type { Article, OutlineNode, RefGraph, RefKind, Reference, RegDocument } from '@/core/model';
 
 export type RefLanguage = 'en' | 'fr';
@@ -137,7 +138,15 @@ const EN_ACRONYMS = String.raw`TFEU|TEU|GDPR|DORA|CRR|CRD(?:\s?(?:IV|V|VI))?|MiF
 /** "BRRD Law", "UCITS Law": the Luxembourg law that transposes a directive, not the directive itself. */
 const EN_NATIONAL = String.raw`[A-Z][A-Za-z]*[A-Z][A-Z/]*\s+Law`;
 const EN_GENERIC = String.raw`(?:(?!Th(?:is|at|ose|e)\s)[A-Z][\w-]*\s+){0,4}(?:${EN_ACT_NOUN}|Laws?|Acts?|Codes?|Circulars?|Constitution|Conventions?|Protocols?|Agreements?|Statutes?|Decrees?|Ordinances?|Guidelines|Rules\s+of\s+Procedure)(?:\s+(?:[A-Z]{2,6}\s+)?(?:No\.?\s+)?\d+[/-]\d+)?`;
-const EN_SPECIFIC = `${EN_NUMBERED}|${EN_NAMED}|${EN_DATED}|${EN_NATIONAL}|${EN_ACRONYMS}`;
+/** On the same line only: the next one may start with a number, "2. The institution ...". */
+const GAP = String.raw`[^\S\r\n]+`;
+/**
+ * Words after an acronym that make it the name of another act: "MiFID II Delegated Regulation", "SFDR RTS",
+ * "AIFMD Regulation", "CRR II", "EMIR Refit". They stay in the name, and act-links.ts gives such a name no link.
+ */
+const EN_LEVEL = `[Ll]evel${GAP}[123]`;
+const EN_DERIVED = String.raw`(?:${GAP}(?:(?:(?:${EN_LEVEL}|[Dd]elegated|[Ii]mplementing|[Aa]mending|[Tt]ransposing|(?:[Rr]egulatory|[Ii]mplementing)${GAP}[Tt]echnical)${GAP})*(?:[Rr]egulations?|[Dd]irectives?|[Dd]ecisions?|[Ss]tandards|[Gg]uidelines|Acts?|Laws?)|${EN_LEVEL}|RTSs?|ITSs?|[Rr]efit|REFIT|[Qq]uick${GAP}[Ff]ix|(?:I{2,3}|[2-9])(?:\.\d)?)(?![\p{L}\p{N}_]))?`;
+const EN_SPECIFIC = `${EN_NUMBERED}|${EN_NAMED}|${EN_DATED}|${EN_NATIONAL}|(?:${EN_ACRONYMS})${EN_DERIVED}`;
 
 const EN: Lexicon = {
   keywords: {
@@ -191,10 +200,12 @@ const FR_NUMBERED = String.raw`(?:${FR_ACT_NOUN})(?:\s+(?:d\u00e9l\u00e9gu\u00e9
 const FR_NAMED = String.raw`[Tt]rait\u00e9s?(?:\s+sur\s+(?:le\s+fonctionnement\s+de\s+)?l[\u2019']Union\s+europ\u00e9enne)?|[Cc]harte(?:\s+des\s+droits\s+fondamentaux(?:\s+de\s+l[\u2019']Union\s+europ\u00e9enne)?)?|accord\s+EEE|Constitution`;
 const FR_DATED = String.raw`(?:[Ll]ois?|[Rr]\u00e8glements?\s+grand-ducal|[Aa]rr\u00eat\u00e9s?(?:\s+grand-ducal)?|[Dd]\u00e9crets?|[Oo]rdonnances?)(?:\s+modifi\u00e9e?)?\s+du\s+\d{1,2}(?:er)?\s+\p{L}+\s+\d{4}`;
 const FR_ACRONYMS = String.raw`TFUE|TUE|RGPD|DORA|CRR|CRD(?:\s?(?:IV|V|VI))?|MiFID(?:\s?II)?|MiFIR|EMIR|DSP\s?[23]|PSD\s?[23]|NIS\s?2|SRI\s?2|BRRD|SFDR|MiCAR?|CSDR|OPCVM|AIFMD|eIDAS|CSRD|Solvabilit\u00e9\s+II|LSF|LSP|LFS|LPS`;
+/** As EN_DERIVED: "CRR II", "directive BRRD II", "r\u00e8glement EMIR Refit", "SFDR de niveau 2". */
+const FR_DERIVED = String.raw`(?:${GAP}(?:(?:de${GAP})?[Nn]iveau${GAP}[123]|RTS|ITS|NTR|[Rr]efit|REFIT|(?:I{2,3}|[2-9])(?:\.\d)?)(?![\p{L}\p{N}_]))?`;
 /** "Loi BRRD", "r\u00e8glement DORA". "R\u00e8glement CSSF N\u00b0 12-02" is not one: its number says which. */
-const FR_CALLED = String.raw`(?:[Ll]oi|[Rr]\u00e8glement|[Dd]irective)\s+(?!(?:CSSF|BCL|CAA|UE|CEE?)(?![A-Z]))(?:${FR_ACRONYMS}|[A-Z]{2,}(?:/[A-Z]+)?)`;
+const FR_CALLED = String.raw`(?:[Ll]oi|[Rr]\u00e8glement|[Dd]irective)\s+(?!(?:CSSF|BCL|CAA|UE|CEE?)(?![A-Z]))(?:(?:${FR_ACRONYMS})${FR_DERIVED}|[A-Z]{2,}(?:/[A-Z]+)?)`;
 const FR_GENERIC = String.raw`(?:${FR_ACT_NOUN}|[Ll]ois?|[Cc]ode(?:\s+(?:de\s+la\s+|de\s+|du\s+|des\s+)?\p{L}+)?|[Cc]irculaires?|[Cc]onventions?|[Pp]rotocoles?|[Aa]ccords?|[Ss]tatuts?|[Aa]rr\u00eat\u00e9s?|[Dd]\u00e9crets?|[Oo]rdonnances?)(?:\s+(?:grand-ducal|CSSF|BCL|CAA))?(?:\s+(?:[Nn]\u00b0|n[o\u00ba])?\s*\d+[/-]\d+)?`;
-const FR_SPECIFIC = `${FR_NUMBERED}|${FR_NAMED}|${FR_DATED}|${FR_CALLED}|${FR_ACRONYMS}`;
+const FR_SPECIFIC = `${FR_NUMBERED}|${FR_NAMED}|${FR_DATED}|${FR_CALLED}|(?:${FR_ACRONYMS})${FR_DERIVED}`;
 
 const FR: Lexicon = {
   keywords: {
@@ -1118,7 +1129,13 @@ function indexDocument(document: RegDocument): DocumentIndex {
 
 /** True when the "other act" of a reference is the document itself, as happens inside quoted amendments. */
 function isSelfAct(act: string, index: DocumentIndex): boolean {
-  if (index.shortTitle && act.trim().toLowerCase() === index.shortTitle) return true;
+  const name = act.trim().toLowerCase();
+  if (index.shortTitle && name.startsWith(index.shortTitle)) {
+    if (name === index.shortTitle) return true;
+    // "DORA Regulation" is DORA. "DORA Directive" and "DORA RTS" are not.
+    const celex = actCelex(act);
+    if (celex !== undefined && celex === actCelex(index.shortTitle)) return true;
+  }
   const self = index.self;
   const pairs = Array.from(act.matchAll(/(\d{1,4})\/(\d{1,4})/g));
   const pair = pairs[0];

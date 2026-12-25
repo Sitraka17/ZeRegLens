@@ -171,10 +171,10 @@ describe('unitReferences on detected references', () => {
 
   it('keeps a range that covers the citing unit, and moves its target past it when the range starts there', () => {
     expect(unitReferences({ document: english, graph }, 'art-10')).toEqual([
-      { label: 'Articles 8 to 12', scope: 'internal', targetId: 'art-8', externalAct: null },
+      { label: 'Articles 8 to 12', scope: 'internal', targetId: 'art-8', externalAct: null, externalActUrl: null },
     ]);
     expect(unitReferences({ document: english, graph }, 'art-15')).toEqual([
-      { label: 'Articles 15 to 17', scope: 'internal', targetId: 'art-16', externalAct: null },
+      { label: 'Articles 15 to 17', scope: 'internal', targetId: 'art-16', externalAct: null, externalActUrl: null },
     ]);
   });
 
@@ -185,18 +185,20 @@ describe('unitReferences on detected references', () => {
 
   it('keeps the act of external references, ranges included, after the internal ones', () => {
     expect(unitReferences({ document: english, graph }, 'art-17')).toEqual([
-      { label: 'Article 9', scope: 'internal', targetId: 'art-9', externalAct: null },
+      { label: 'Article 9', scope: 'internal', targetId: 'art-9', externalAct: null, externalActUrl: null },
       {
         label: 'Articles 10 to 14 of Directive 2013/36/EU',
         scope: 'external',
         targetId: null,
         externalAct: 'Directive 2013/36/EU',
+        externalActUrl: 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32013L0036#art_10',
       },
       {
         label: 'Article 3 of Regulation (EU) 2016/679',
         scope: 'external',
         targetId: null,
         externalAct: 'Regulation (EU) 2016/679',
+        externalActUrl: 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32016R0679#art_3',
       },
     ]);
     // An external range is not a range of this document.
@@ -332,7 +334,7 @@ describe('ranges of guideline units', () => {
     const graph = buildRefGraph(document);
     expect(graph.incoming['par-26']).toEqual(['par-28']);
     expect(unitReferences({ document, graph }, 'par-28')).toEqual([
-      { label: 'Paragraphs 25 to 27', scope: 'internal', targetId: 'par-25', externalAct: null },
+      { label: 'Paragraphs 25 to 27', scope: 'internal', targetId: 'par-25', externalAct: null, externalActUrl: null },
     ]);
     expectOutgoingMatchesIncoming(document, graph);
   });
@@ -395,6 +397,8 @@ describe('DORA, real text', () => {
       scope: 'external',
       targetId: null,
       externalAct: 'Regulations (EU) No 1093/2010, (EU) No 1094/2010 and (EU) No 1095/2010',
+      // Three acts: one address would leave two of them out.
+      externalActUrl: null,
     });
     const french = unitReferences({ document: documents.fr, graph: graphs.fr }, 'art-15');
     expect(labels(french)).toContain(
@@ -425,8 +429,14 @@ describe('ranges of points and paragraphs inside one unit', () => {
     const document = sample('en', { 3: 'Article 2(1), points (a) to (d), shall apply to the entities in Article 5.' });
     const graph = buildRefGraph(document);
     expect(unitReferences({ document, graph }, 'art-3')).toEqual([
-      { label: 'Article 2(1), points (a) to (d)', scope: 'internal', targetId: 'art-2', externalAct: null },
-      { label: 'Article 5', scope: 'internal', targetId: 'art-5', externalAct: null },
+      {
+        label: 'Article 2(1), points (a) to (d)',
+        scope: 'internal',
+        targetId: 'art-2',
+        externalAct: null,
+        externalActUrl: null,
+      },
+      { label: 'Article 5', scope: 'internal', targetId: 'art-5', externalAct: null, externalActUrl: null },
     ]);
     expect(toCsv({ document, graph, unitIds: ['art-3'], locale: 'en' })).toContain(
       'Article 2(1), points (a) to (d); Article 5',
@@ -453,6 +463,7 @@ describe('ranges of points and paragraphs inside one unit', () => {
         scope: 'external',
         targetId: null,
         externalAct: 'Directive 2013/36/EU',
+        externalActUrl: 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32013L0036#art_2',
       },
     ]);
   });

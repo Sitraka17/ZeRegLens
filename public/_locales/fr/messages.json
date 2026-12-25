@@ -24,8 +24,84 @@
     "description": "Shown when the active tab is not one of the six supported sites."
   },
   "panelUnsupportedHint": {
-    "message": "Naviguez vers EUR-Lex, CSSF, EBA, ENISA, ABBL ou BIS.",
+    "message": "Ouvrez une page d'EUR-Lex, de la CSSF, de l'EBA, de l'ENISA, de l'ABBL ou de la BIS.",
     "description": "Hint under the unsupported message."
+  },
+  "startIntro": {
+    "message": "ZeRegLens n'a trouvé aucun article sur cette page. Des textes qu'il sait lire, par exemple :",
+    "description": "Start screen: a page of a supported site where no article was recognised (it may hold a text all the same). A list of texts to open follows."
+  },
+  "startNameNis2": {
+    "message": "NIS 2",
+    "description": "Start list: usual name of Directive (EU) 2022/2555."
+  },
+  "startNameAiAct": {
+    "message": "Règlement IA",
+    "description": "Start list: usual name of Regulation (EU) 2024/1689."
+  },
+  "startNameGdpr": {
+    "message": "RGPD",
+    "description": "Start list: usual name of Regulation (EU) 2016/679."
+  },
+  "startAboutDora": {
+    "message": "Résilience opérationnelle numérique du secteur financier",
+    "description": "Start list: subject of DORA."
+  },
+  "startAboutNis2": {
+    "message": "Cybersécurité des entités essentielles et importantes",
+    "description": "Start list: subject of NIS 2."
+  },
+  "startAboutAiAct": {
+    "message": "Règles harmonisées concernant l'intelligence artificielle",
+    "description": "Start list: subject of the AI Act."
+  },
+  "startAboutGdpr": {
+    "message": "Protection des données à caractère personnel",
+    "description": "Start list: subject of the GDPR."
+  },
+  "startAboutOutsourcing": {
+    "message": "Externalisation",
+    "description": "Start list: subject of Circular CSSF 22/806."
+  },
+  "startAboutIctRisk": {
+    "message": "Gestion des risques liés aux TIC et à la sécurité",
+    "description": "Start list: subject of Circular CSSF 20/750."
+  },
+  "startAboutIctRiskGuidelines": {
+    "message": "Orientations sur la gestion des risques liés aux TIC et à la sécurité",
+    "description": "Start list: subject of the EBA guidelines EBA/GL/2019/04."
+  },
+  "opensNewTab": {
+    "message": "(s'ouvre dans un nouvel onglet)",
+    "description": "Read by screen readers after the text of a link that opens a new tab."
+  },
+  "welcomeTitle": {
+    "message": "ZeRegLens est installé",
+    "description": "Heading and tab title of the page opened once, after the installation."
+  },
+  "welcomeIntro": {
+    "message": "ZeRegLens affiche le plan, les renvois et un glossaire à côté du texte réglementaire que vous lisez.",
+    "description": "Welcome page: what the extension does, in one sentence."
+  },
+  "welcomeOpenPanel": {
+    "message": "Pour ouvrir le panneau : ouvrez l'un des textes ci-dessous, puis cliquez sur le bouton ZeRegLens de la barre d'outils.",
+    "description": "Welcome page, Chrome and Edge: how to open the panel."
+  },
+  "welcomePin": {
+    "message": "Pour garder le bouton visible : cliquez sur la pièce de puzzle à côté de la barre d'adresse, puis épinglez ZeRegLens.",
+    "description": "Welcome page, Chrome and Edge: how to pin the toolbar button."
+  },
+  "welcomeOpenSidebar": {
+    "message": "Pour ouvrir le panneau latéral : ouvrez l'un des textes ci-dessous, cliquez sur la pièce de puzzle à côté de la barre d'adresse, puis sur ZeRegLens.",
+    "description": "Welcome page, Firefox: how to open the sidebar."
+  },
+  "welcomePinFirefox": {
+    "message": "Pour garder le bouton visible : dans la même liste, faites un clic droit sur ZeRegLens, puis « Épingler à la barre d'outils ».",
+    "description": "Welcome page, Firefox: how to pin the toolbar button. The menu item has the words of Firefox."
+  },
+  "welcomeTexts": {
+    "message": "Textes à ouvrir",
+    "description": "Welcome page: heading of the list of texts to open."
   },
   "panelPermissionRequired": {
     "message": "ZeRegLens a besoin de l'autorisation de lire cette page.",
@@ -192,8 +268,8 @@
     "description": "Export as CSV button."
   },
   "exportTsv": {
-    "message": "TSV (presse-papiers)",
-    "description": "Export as TSV to clipboard."
+    "message": "TSV (copier)",
+    "description": "Export as TSV to the clipboard (15 characters max: the four export buttons share one line)."
   },
   "exportMarkdown": {
     "message": "Markdown",
@@ -471,6 +547,18 @@
     "message": "Autres actes",
     "description": "Side panel: title of the group of references to other acts (the labels under it end with \"(other act)\" when the act is not named)."
   },
+  "refsCopy": {
+    "message": "Copier",
+    "description": "Button next to the Cited by heading: copies the list."
+  },
+  "refsCopyCitedBy": {
+    "message": "Copier la liste « Cité par »",
+    "description": "Accessible name of the Copy button next to the Cited by heading."
+  },
+  "refsActTooltip": {
+    "message": "Version d'origine sur EUR-Lex",
+    "description": "Tooltip of a link to another act. The link opens the act as published, not a consolidated version."
+  },
   "exportCopyFailed": {
     "message": "Échec de la copie",
     "description": "Toast when the TSV could not be copied to the clipboard."
@@ -490,6 +578,58 @@
   "outlineAnnexes": {
     "message": "Annexes",
     "description": "Collapsible group at the end of the outline: the annexes of the act."
+  },
+  "searchLabel": {
+    "message": "Rechercher dans ce texte",
+    "description": "Search field above the outline: placeholder and accessible name."
+  },
+  "searchResults": {
+    "message": "Résultats de la recherche",
+    "description": "Accessible name of the list of search results."
+  },
+  "searchClear": {
+    "message": "Effacer",
+    "description": "Button that empties the search field and brings back the outline."
+  },
+  "searchCountOne": {
+    "message": "1 résultat",
+    "description": "Number of search results, when there is one."
+  },
+  "searchCount": {
+    "message": "$1 résultats",
+    "description": "Number of search results. $1: the number, two or more."
+  },
+  "searchCountLimited": {
+    "message": "$1 premiers résultats sur $2",
+    "description": "Number of search results when only the first ones are listed. $1: how many are listed, $2: how many there are."
+  },
+  "searchNothing": {
+    "message": "Aucun résultat",
+    "description": "Shown instead of the number of results."
+  },
+  "searchNothingHint": {
+    "message": "Tous les mots doivent se trouver dans la même partie du texte. Essayez avec moins de mots, ou avec le début d'un mot.",
+    "description": "Under \"Nothing found\": how the search works."
+  },
+  "searchLandingHint": {
+    "message": "Cette page ne fait que présenter le document. Ouvrez le PDF pour chercher dans son texte.",
+    "description": "Under \"Nothing found\" on a page that presents a document published as PDF: the search reads the page only."
+  },
+  "searchSections": {
+    "message": "Sections",
+    "description": "Heading above the search results that are sections of the text."
+  },
+  "searchPrinciples": {
+    "message": "Principes",
+    "description": "Heading above the search results that are principles (BIS texts)."
+  },
+  "searchPoints": {
+    "message": "Points et paragraphes",
+    "description": "Heading above the search results that are numbered points or paragraphs (circulars, guidelines)."
+  },
+  "searchDivisions": {
+    "message": "Chapitres et intitulés",
+    "description": "Heading above the search results that are headings of the outline."
   },
   "optionsPageTitle": {
     "message": "Paramètres de ZeRegLens",

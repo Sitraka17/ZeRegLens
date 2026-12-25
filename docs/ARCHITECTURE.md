@@ -13,7 +13,8 @@ background.ts       Service worker. Restricts storage.local to trusted
                     panel on supported tabs only, and follows site access
                     changes (permissions.onAdded / onRemoved). On Firefox
                     without site access, keeps the button enabled so the
-                    sidebar can ask for it.
+                    sidebar can ask for it. After a first installation only,
+                    opens the welcome page, once (claimWelcomePage).
 
 content.ts          Declared in the manifest on the six supported sites,
                     loaded with every page, idle until the panel asks.
@@ -24,16 +25,23 @@ content.ts          Declared in the manifest on the six supported sites,
                     shadow roots.
 
 sidepanel/          Preact app (Chrome/Edge side panel, Firefox sidebar):
-                    outline with recitals and annexes groups, article
-                    detail, AI summary, glossary, references, export
-                    controls, first-run notice, rating prompt (Chrome
-                    build only). On a PDF: the offer to read it, the
-                    progress, the reason of a failure.
+                    search field and results (search.tsx), outline with
+                    recitals and annexes groups, article detail, AI
+                    summary, glossary, references, export controls,
+                    first-run notice, rating prompt (Chrome build only).
+                    On a PDF: the offer to read it, the progress, the
+                    reason of a failure. On a page of a supported site
+                    where no article is found: the start screen, a list of
+                    texts to open.
 
 options/            Preact app: AI mode, remote endpoint and its activation
                     screen, preferences (summary language, CSV separator,
                     page links), cache management, About (version, source
                     code and privacy policy links).
+
+welcome/            Preact page of the package, opened once after a first
+                    installation: how to open the panel and pin the button,
+                    and the list of the start screen. Loads no remote file.
 ```
 
 ## Data flow
@@ -101,29 +109,51 @@ so no page links and no unit in view (the panel shows the entry chosen last);
 `scrollTo` writes the place in the fragment of the tab's address. Chrome and
 Edge get `#page=12&view=FitH,<pixels from the top>` followed by a reload, once
 the tab has reported the new address; Firefox gets
-`#page=12&zoom=page-width,0,<points from the bottom>` and moves by itself. The
-last five files stay in the memory of the panel, so that coming back to a tab
+`#page=12&zoom=page-width,0,<points from the bottom>` and moves by itself. A
+search result goes to its passage: `RegDocument.pdf.passages` holds the page and
+height of each paragraph, and of each line that opens another page. The last
+five files stay in the memory of the panel, so that coming back to a tab
 makes no new request.
 
 The panel keeps summaries and the unit in view per document identity (tab
 id and URL without the fragment): a summary that arrives after the reader
-moved to another document is dropped.
+moved to another document is dropped. The view of a document is keyed by the
+same address, so that another document starts with an empty search field.
+
+What the panel shows follows `PanelState` (`src/ui/panel-client.ts`). Two
+states look alike and are kept apart: `unsupported` is a page of another site,
+`no-text` a page of a supported site that no adapter reads (home page, act
+summary, search results). `no-text`, and a document without a single entry,
+give the start screen, with neither outline nor export.
+
+Chrome and Edge give each tab a panel of its own: it keeps the tab it was opened
+for (`ownTabId`) and ignores the others, so that a search or a download goes on
+while another tab is in front, and no page is read where no panel was opened.
+The Firefox sidebar, one per window, follows the active tab. The sections that
+the reader opened or closed are therefore in `storage.session`, which all these
+panels share and which the browser empties when it closes.
+
+`scrollTo` announces the chosen entry at once. Until the page reaches it, or for
+1.5 s at most (`SCROLL_SETTLE_MS`), the entries that the page passes on the way
+are ignored: pressing j three times moves by three articles.
 
 ## Core modules (src/core/)
 
-| Module            | Responsibility                                                                                                                                       |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| model.ts          | `RegDocument`, `Article`, `Paragraph`, `Recital`, `Annex`, `OutlineNode`, `Reference`, `RefGraph`, `PageKind`                                        |
-| refs.ts           | Cross-reference detection (EN/FR lexicons), ranges, resolution, graph builder, `referenceTargets`                                                    |
-| glossary.ts       | Term matching against `data/glossary.json` (EN/FR, elided French forms), `keyTermsByUnit` for exports                                                |
-| export.ts         | CSV, TSV, Markdown, JSON (schema version 3) with OWASP formula injection protection, CSV separator rules, export notices                             |
-| settings.ts       | `AiMode`, `RemoteConfig`, `RemoteConsent` (the activation record), normalisation, loopback and plain-http checks, `aiModePatch`, `forgetApiKeyPatch` |
-| storage.ts        | Load/save/watch over `storage.local`, `restrictStorageToTrustedContexts`. Not imported by the content script                                         |
-| consent.ts        | First-run disclosure version and acceptance check                                                                                                    |
-| messages.ts       | Typed message protocol between content script and panel, with runtime guards                                                                         |
-| review.ts         | Rating prompt: Chrome build only, counts days of use, snooze and end                                                                                 |
-| urls.ts           | URL utilities                                                                                                                                        |
-| browser-compat.ts | Feature detection for cross-browser differences (Firefox `sidebarAction`)                                                                            |
+| Module            | Responsibility                                                                                                                                                                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| model.ts          | `RegDocument`, `Article`, `Paragraph`, `Recital`, `Annex`, `OutlineNode`, `Reference`, `RefGraph`, `PageKind`                                                                                                                             |
+| refs.ts           | Cross-reference detection (EN/FR lexicons), ranges, resolution, graph builder, `referenceTargets`                                                                                                                                         |
+| act-links.ts      | EUR-Lex address of an act from its printed name (`actUrl`, `referenceActUrl`), or nothing when the name does not tell which act it is                                                                                                     |
+| search.ts         | `buildSearchIndex(document)` and `search(index, query)`: headings and text, references first (with or without the name of the open act), singular of a plural, excerpts with the offsets of the matches, paragraph or page of the passage |
+| glossary.ts       | Term matching against `data/glossary.json` (EN/FR, elided French forms), `keyTermsByUnit` for exports                                                                                                                                     |
+| export.ts         | CSV, TSV, Markdown, JSON (schema version 3), `citedByText` for the clipboard, with OWASP formula injection protection, CSV separator rules, export notices                                                                                |
+| settings.ts       | `AiMode`, `RemoteConfig`, `RemoteConsent` (the activation record), normalisation, loopback and plain-http checks, `aiModePatch`, `forgetApiKeyPatch`                                                                                      |
+| storage.ts        | Load/save/watch over `storage.local`, open sections in `storage.session`, `claimWelcomePage`, `restrictStorageToTrustedContexts`. Not imported by the content script                                                                      |
+| consent.ts        | First-run disclosure version and acceptance check                                                                                                                                                                                         |
+| messages.ts       | Typed message protocol between content script and panel, with runtime guards                                                                                                                                                              |
+| review.ts         | Rating prompt: Chrome build only, counts days of use, snooze and end                                                                                                                                                                      |
+| urls.ts           | URL utilities                                                                                                                                                                                                                             |
+| browser-compat.ts | Feature detection for cross-browser differences (Firefox `sidebarAction`, `isFirefoxBuild`)                                                                                                                                               |
 
 ## Adapter registry (src/adapters/)
 
@@ -173,7 +203,7 @@ modify the page. Recitals and annexes are parsed by the EUR-Lex adapter.
 | index.ts    | `readPdf(bytes)`: extraction, then parsing. Never throws, gives a `RegDocument` or a reason                                                                               |
 | pdfjs.ts    | The only place that loads pdf.js (legacy build: the standard one fails on Chrome 140) and its packaged worker                                                             |
 | extract.ts  | Text items, structure tags and bookmarks, from bytes                                                                                                                      |
-| lines.ts    | Items to lines and paragraphs: running lines, page numbers, contents pages and footnotes removed                                                                          |
+| lines.ts    | Items to lines and paragraphs, with their places: running lines, page numbers, contents pages and footnotes removed                                                       |
 | headings.ts | Headings, from the bookmarks when they match the printed text, from the typography otherwise                                                                              |
 | parse.ts    | Lines to a `RegDocument`: numbered points (`pt-12`, or `prt-II.pt-1` when the numbering restarts), articles, recitals, annexes, sections. Pure: no pdf.js, DOM or network |
 | limits.ts   | 15 MB, 500 pages                                                                                                                                                          |
@@ -217,10 +247,20 @@ instead.
 
 ## UI glue (src/ui/)
 
-| Module          | Responsibility                                                                                                                                        |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| panel-client.ts | Finds the active tab, injects the content script when needed, sends document requests, holds the port, reads PDFs on a click and moves the PDF viewer |
-| use-panel.ts    | Preact hook: view model of the panel (document identity, summaries, AI availability and download, export data)                                        |
+| Module          | Responsibility                                                                                                                                              |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| panel-client.ts | Finds the tab of the panel, injects the content script when needed, sends document requests, holds the port, reads PDFs on a click and moves the PDF viewer |
+| use-panel.ts    | Preact hook: view model of the panel (document identity, summaries, AI availability and download, export data)                                              |
+| use-sections.ts | Which sections are open, shared by every panel of the session                                                                                               |
+| start-texts.ts  | The texts suggested on the start screen and the welcome page, in the language of the interface when the publisher has it                                    |
+| start-list.tsx  | The list of these texts, with its styles (`start-list.css`)                                                                                                 |
+
+The view of the search is in `src/entrypoints/sidepanel/search.tsx`. The words
+found are marked with elements built from the offsets that `search()` gives,
+never with an HTML string. A result does what the entry of the outline does:
+both go through `scrollTo` with the same target (`divisionTarget` for a
+chapter), plus the paragraph or the place of the passage. The query stays in the
+state of the component; the index is built once per document (`searchIndexOf`).
 
 ## i18n
 
@@ -257,3 +297,5 @@ review ruled out.
    or later, the manifest minimum), `storage.local` is also restricted to
    trusted contexts (extension pages and the service worker); Firefox does
    not support that restriction on `storage.local`.
+6. A search query is neither stored nor sent. The links to other pages are
+   opened by the browser on a click; no code of the extension requests them.

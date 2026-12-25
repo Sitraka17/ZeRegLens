@@ -22,7 +22,7 @@ import {
 import type { ExportSummaryMeta } from '@/core/export';
 import { findGlossaryTerms, glossaryLanguage, keyTermsByUnit, type GlossaryMatch } from '@/core/glossary';
 import type { ContentToPanel } from '@/core/messages';
-import type { Article, RefGraph, RegDocument } from '@/core/model';
+import type { Article, PdfPosition, RefGraph, RegDocument } from '@/core/model';
 import { buildRefGraph } from '@/core/refs';
 import { endReview, incrementOpenCount, reviewUrl, shouldShowPrompt, snoozeReview } from '@/core/review';
 import { DEFAULT_SETTINGS, type CsvSeparator, type Settings } from '@/core/settings';
@@ -53,11 +53,11 @@ export interface PanelClientLike {
   stop(): void;
   refresh(): Promise<void>;
   requestHostPermissions(): Promise<boolean>;
-  scrollTo(targetId: string, paragraph?: string): void;
+  scrollTo(targetId: string, paragraph?: string, place?: PdfPosition): void;
   setPageLinks(enabled: boolean): void;
   readPdf(): Promise<void>;
   cancelPdf(): void;
-  showPdf(url: string): void;
+  openInTab(url: string): void;
 }
 
 export interface UsePanelOptions {
@@ -118,10 +118,11 @@ export interface PanelViewModel {
   /** Downloads the PDF of the tab again and reads it. For the click on "Read this PDF" or "Retry" only. */
   readPdf: () => void;
   cancelPdf: () => void;
-  /** Shows a PDF linked from the landing page in the tab. */
-  showPdf: (url: string) => void;
+  /** Shows a page or a PDF of a supported site in the tab: a text of the start screen, a PDF of a landing page. */
+  openInTab: (url: string) => void;
   acceptConsent: () => void;
-  scrollTo: (targetId: string, paragraph?: string) => void;
+  /** `place`: where to go in a PDF, when it is not the start of the entry. */
+  scrollTo: (targetId: string, paragraph?: string, place?: PdfPosition) => void;
   togglePageLinks: () => void;
   /** "Not now": asks again after a few more days of use the first time, never again the second time. */
   dismissReviewPrompt: () => void;
@@ -591,8 +592,8 @@ export function usePanel(options: UsePanelOptions = {}): PanelViewModel {
     clientRef.current?.cancelPdf();
   }, []);
 
-  const showPdf = useCallback((url: string) => {
-    clientRef.current?.showPdf(url);
+  const openInTab = useCallback((url: string) => {
+    clientRef.current?.openInTab(url);
   }, []);
 
   const acceptConsent = useCallback(() => {
@@ -601,8 +602,8 @@ export function usePanel(options: UsePanelOptions = {}): PanelViewModel {
     });
   }, []);
 
-  const scrollTo = useCallback((targetId: string, paragraph?: string) => {
-    clientRef.current?.scrollTo(targetId, paragraph);
+  const scrollTo = useCallback((targetId: string, paragraph?: string, place?: PdfPosition) => {
+    clientRef.current?.scrollTo(targetId, paragraph, place);
   }, []);
 
   const togglePageLinks = useCallback(() => {
@@ -646,7 +647,7 @@ export function usePanel(options: UsePanelOptions = {}): PanelViewModel {
     requestPermissions,
     readPdf,
     cancelPdf,
-    showPdf,
+    openInTab,
     acceptConsent,
     scrollTo,
     togglePageLinks,

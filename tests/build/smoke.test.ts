@@ -255,7 +255,7 @@ describe.each(TARGETS)('%s build output', (target) => {
   });
 
   it('every script and stylesheet referenced by the HTML pages exists', () => {
-    for (const page of ['sidepanel.html', 'options.html']) {
+    for (const page of ['sidepanel.html', 'options.html', 'welcome.html']) {
       const html = readFileSync(resolve(buildDir(target), page), 'utf8');
       const references = [...html.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map((match) => match[1] ?? '');
       expect(
@@ -265,6 +265,21 @@ describe.each(TARGETS)('%s build output', (target) => {
       for (const path of references) expect(buildExists(target, path), `${page}: ${path}`).toBe(true);
     }
     expect(readFileSync(resolve(buildDir(target), 'sidepanel.html'), 'utf8')).toMatch(/href="\/[^"]+\.css"/);
+  });
+
+  it('has the welcome page that the background opens after an installation, made of packaged files only', () => {
+    const html = readFileSync(resolve(buildDir(target), 'welcome.html'), 'utf8');
+    expect(html).not.toMatch(/https?:/);
+    const styles = [...html.matchAll(/href="(\/[^"]+\.css)"/g)].map((match) => match[1] ?? '');
+    expect(styles.length).toBeGreaterThan(0);
+    for (const path of styles) {
+      expect(readFileSync(resolve(buildDir(target), `.${path}`), 'utf8'), path).not.toMatch(/https?:|url\(|@import/);
+    }
+    const m = readManifest(target);
+    const [background] = isFirefox ? (m.background.scripts ?? []) : [m.background.service_worker];
+    expect(readFileSync(resolve(buildDir(target), background ?? ''), 'utf8')).toContain('/welcome.html');
+    // Not a page that a site could open or frame.
+    expect(readFileSync(resolve(buildDir(target), 'manifest.json'), 'utf8')).not.toContain('web_accessible_resources');
   });
 
   it('content script files exist', () => {

@@ -27,6 +27,82 @@
     "message": "Navigieren Sie zu EUR-Lex, CSSF, EBA, ENISA, ABBL oder BIS.",
     "description": "Hint under the unsupported message."
   },
+  "startIntro": {
+    "message": "ZeRegLens hat auf dieser Seite keine Artikel gefunden. Lesbar sind zum Beispiel diese Texte:",
+    "description": "Start screen: a page of a supported site where no article was recognised (it may hold a text all the same). A list of texts to open follows."
+  },
+  "startNameNis2": {
+    "message": "NIS-2",
+    "description": "Start list: usual name of Directive (EU) 2022/2555."
+  },
+  "startNameAiAct": {
+    "message": "KI-Verordnung",
+    "description": "Start list: usual name of Regulation (EU) 2024/1689."
+  },
+  "startNameGdpr": {
+    "message": "DSGVO",
+    "description": "Start list: usual name of Regulation (EU) 2016/679."
+  },
+  "startAboutDora": {
+    "message": "Digitale operationale Resilienz im Finanzsektor",
+    "description": "Start list: subject of DORA."
+  },
+  "startAboutNis2": {
+    "message": "Cybersicherheit wesentlicher und wichtiger Einrichtungen",
+    "description": "Start list: subject of NIS 2."
+  },
+  "startAboutAiAct": {
+    "message": "Harmonisierte Vorschriften für künstliche Intelligenz",
+    "description": "Start list: subject of the AI Act."
+  },
+  "startAboutGdpr": {
+    "message": "Schutz personenbezogener Daten",
+    "description": "Start list: subject of the GDPR."
+  },
+  "startAboutOutsourcing": {
+    "message": "Auslagerungen",
+    "description": "Start list: subject of Circular CSSF 22/806."
+  },
+  "startAboutIctRisk": {
+    "message": "Management von IKT- und Sicherheitsrisiken",
+    "description": "Start list: subject of Circular CSSF 20/750."
+  },
+  "startAboutIctRiskGuidelines": {
+    "message": "Leitlinien für das Management von IKT- und Sicherheitsrisiken",
+    "description": "Start list: subject of the EBA guidelines EBA/GL/2019/04."
+  },
+  "opensNewTab": {
+    "message": "(wird in einem neuen Tab geöffnet)",
+    "description": "Read by screen readers after the text of a link that opens a new tab."
+  },
+  "welcomeTitle": {
+    "message": "ZeRegLens ist installiert",
+    "description": "Heading and tab title of the page opened once, after the installation."
+  },
+  "welcomeIntro": {
+    "message": "ZeRegLens zeigt Gliederung, Querverweise und ein Glossar neben dem Regulierungstext, den Sie lesen.",
+    "description": "Welcome page: what the extension does, in one sentence."
+  },
+  "welcomeOpenPanel": {
+    "message": "So öffnen Sie die Seitenleiste: Öffnen Sie einen der Texte unten und klicken Sie dann in der Symbolleiste auf ZeRegLens.",
+    "description": "Welcome page, Chrome and Edge: how to open the panel."
+  },
+  "welcomePin": {
+    "message": "So bleibt die Schaltfläche sichtbar: Klicken Sie auf das Puzzleteil neben der Adressleiste und heften Sie ZeRegLens an.",
+    "description": "Welcome page, Chrome and Edge: how to pin the toolbar button."
+  },
+  "welcomeOpenSidebar": {
+    "message": "So öffnen Sie die Seitenleiste: Öffnen Sie einen der Texte unten, klicken Sie auf das Puzzleteil neben der Adressleiste und dann auf ZeRegLens.",
+    "description": "Welcome page, Firefox: how to open the sidebar."
+  },
+  "welcomePinFirefox": {
+    "message": "So bleibt die Schaltfläche sichtbar: Klicken Sie in derselben Liste mit der rechten Maustaste auf ZeRegLens und heften Sie es an die Symbolleiste an.",
+    "description": "Welcome page, Firefox: how to pin the toolbar button. The menu item has the words of Firefox."
+  },
+  "welcomeTexts": {
+    "message": "Texte zum Öffnen",
+    "description": "Welcome page: heading of the list of texts to open."
+  },
   "panelPermissionRequired": {
     "message": "ZeRegLens benötigt die Berechtigung, diese Seite zu lesen.",
     "description": "Firefox: host permission not granted."
@@ -192,8 +268,8 @@
     "description": "Export as CSV button."
   },
   "exportTsv": {
-    "message": "TSV (Zwischenablage)",
-    "description": "Export as TSV to clipboard."
+    "message": "TSV (kopieren)",
+    "description": "Export as TSV to the clipboard (15 characters max: the four export buttons share one line)."
   },
   "exportMarkdown": {
     "message": "Markdown",
@@ -236,7 +312,7 @@
     "description": "Shown when the parser finds no units."
   },
   "pageLinksToggle": {
-    "message": "Seitenlinks",
+    "message": "Links auf der Seite",
     "description": "Toggle label for injecting cross-reference links."
   },
   "reviewPrompt": {
@@ -264,7 +340,7 @@
     "description": "Title of the About section on the options page."
   },
   "optionsAboutDescription": {
-    "message": "ZeRegLens ist ein kostenloses, quelloffenes Navigations- und Lesehilfetool für EU-Regulierungstexte. Es bietet keine Rechtsberatung, Compliance-Bewertung oder offizielle Auslegung eines Regulierungstextes.",
+    "message": "ZeRegLens ist eine kostenlose, quelloffene Navigations- und Lesehilfe für EU-Regulierungstexte. Sie bietet keine Rechtsberatung, Compliance-Bewertung oder offizielle Auslegung eines Regulierungstextes.",
     "description": "Description in the About section."
   },
   "optionsAboutOpenSource": {
@@ -471,6 +547,18 @@
     "message": "Andere Rechtsakte",
     "description": "Side panel: title of the group of references to other acts (the labels under it end with \"(other act)\" when the act is not named)."
   },
+  "refsCopy": {
+    "message": "Kopieren",
+    "description": "Button next to the Cited by heading: copies the list."
+  },
+  "refsCopyCitedBy": {
+    "message": "Liste „Zitiert von“ kopieren",
+    "description": "Accessible name of the Copy button next to the Cited by heading."
+  },
+  "refsActTooltip": {
+    "message": "Ursprüngliche Fassung auf EUR-Lex",
+    "description": "Tooltip of a link to another act. The link opens the act as published, not a consolidated version."
+  },
   "exportCopyFailed": {
     "message": "Kopieren fehlgeschlagen",
     "description": "Toast when the TSV could not be copied to the clipboard."
@@ -490,6 +578,58 @@
   "outlineAnnexes": {
     "message": "Anhänge",
     "description": "Collapsible group at the end of the outline: the annexes of the act."
+  },
+  "searchLabel": {
+    "message": "In diesem Text suchen",
+    "description": "Search field above the outline: placeholder and accessible name."
+  },
+  "searchResults": {
+    "message": "Suchergebnisse",
+    "description": "Accessible name of the list of search results."
+  },
+  "searchClear": {
+    "message": "Löschen",
+    "description": "Button that empties the search field and brings back the outline."
+  },
+  "searchCountOne": {
+    "message": "1 Ergebnis",
+    "description": "Number of search results, when there is one."
+  },
+  "searchCount": {
+    "message": "$1 Ergebnisse",
+    "description": "Number of search results. $1: the number, two or more."
+  },
+  "searchCountLimited": {
+    "message": "Die ersten $1 von $2 Ergebnissen",
+    "description": "Number of search results when only the first ones are listed. $1: how many are listed, $2: how many there are."
+  },
+  "searchNothing": {
+    "message": "Nichts gefunden",
+    "description": "Shown instead of the number of results."
+  },
+  "searchNothingHint": {
+    "message": "Alle Wörter müssen im selben Teil des Textes stehen. Versuchen Sie es mit weniger Wörtern oder nur mit dem Wortanfang.",
+    "description": "Under \"Nothing found\": how the search works."
+  },
+  "searchLandingHint": {
+    "message": "Diese Seite stellt das Dokument nur vor. Öffnen Sie die PDF, um in ihrem Text zu suchen.",
+    "description": "Under \"Nothing found\" on a page that presents a document published as PDF: the search reads the page only."
+  },
+  "searchSections": {
+    "message": "Abschnitte",
+    "description": "Heading above the search results that are sections of the text."
+  },
+  "searchPrinciples": {
+    "message": "Grundsätze",
+    "description": "Heading above the search results that are principles (BIS texts)."
+  },
+  "searchPoints": {
+    "message": "Punkte und Absätze",
+    "description": "Heading above the search results that are numbered points or paragraphs (circulars, guidelines)."
+  },
+  "searchDivisions": {
+    "message": "Kapitel und Überschriften",
+    "description": "Heading above the search results that are headings of the outline."
   },
   "optionsPageTitle": {
     "message": "ZeRegLens-Einstellungen",

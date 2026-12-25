@@ -20,9 +20,9 @@ choose.
 account, no server of its own, no analytics and no telemetry.
 
 The extension processes the text of the regulation you are reading, on the
-six supported sites only, once you have accepted the first-run notice and
-opened the panel. By default, this processing happens locally in your
-browser.
+six supported sites only (EUR-Lex, CSSF, EBA, ENISA, ABBL and BIS), once you
+have accepted the first-run notice and opened the panel. By default, this
+processing happens locally in your browser.
 
 ### PDF files
 
@@ -47,6 +47,17 @@ When you choose an entry of the outline, the panel moves the PDF viewer to
 it. On Chrome and Edge this reloads the tab, so the browser may ask the site
 for the file again, as with any reload. "Open the PDF", on a landing page,
 shows the file in the tab like the link of the page does.
+
+### Search and links to other pages
+
+The search runs in the panel, on the text it has already read. What you type
+is neither saved nor sent, and it is cleared when another document opens.
+
+Some entries of the panel are links to pages of the supported sites: a
+reference to another EU act opens that act on EUR-Lex in a new tab, and the
+panel suggests texts to open when it finds no articles on the page, as does
+the page shown once after the installation. The browser opens these pages when you click, as
+it does for any link. The extension does not load them itself.
 
 ### Local AI (default mode)
 
@@ -92,7 +103,10 @@ Remote AI stays off until you turn it on in Settings:
    browsing history, your other settings or any identifier of you or your
    device.
 5. Like any web service, the server also receives connection data such as
-   your IP address. Its own privacy policy applies: the extension does not
+   your IP address, and the technical headers that your browser adds to every
+   request, such as its version and languages. On Firefox, one of these
+   headers (`Origin`) holds an internal address of the extension that is
+   specific to this installation. Its own privacy policy applies: the extension does not
    control what the server does with the data you send to it. Review the
    privacy policy of the service you configure.
 6. ZeRegLens does not follow redirects from the endpoint. If the endpoint
@@ -112,7 +126,11 @@ Everything below is kept in the extension's local storage
 - **Settings**: AI mode, summary language, CSV separator, the page links
   choice and, if you set up remote AI, the endpoint URL, model, API key and
   the activation (origin, model, and the date and time you activated it).
+  The API key is stored as you typed it, without encryption: anyone with
+  access to this browser profile can read it. Use "Forget API key" to delete
+  it.
 - **First-run notice**: its version, and the date and time you accepted it.
+- **Welcome page**: a mark that it has been opened, so that it opens only once.
 - **Summary cache**: up to 400 summaries, so that the same article is not
   summarized twice. Each entry holds the summary bullets, their language,
   the provider and model name, and the number of parts. Its key is a
@@ -129,7 +147,13 @@ Everything below is kept in the extension's local storage
   document is recorded. The Firefox and Edge versions show no rating
   prompt and do not count anything for it.
 
-On Chrome and Edge, this storage is restricted to the extension's own pages
+One more thing is remembered for a shorter time, in the session storage of
+the extension (`storage.session`), which the browser keeps in memory and
+empties when it closes: which sections of the panel you opened or closed (AI
+summary, glossary, cross-references, recitals, annexes). No page, URL or
+document is recorded with it.
+
+On Chrome and Edge, the local storage is restricted to the extension's own pages
 and service worker: scripts running inside web pages, including the
 extension's own content script, cannot read it. On every browser, the
 content script reads no extension storage; the side panel tells it whether
@@ -155,6 +179,15 @@ no scripts loaded from third parties. It makes only two kinds of network
 requests, each after a click of yours: the download of the PDF shown in the
 tab, from its own publisher site, and the requests to the optional remote AI
 endpoint that you configure yourself.
+
+### Limited use
+
+The use of information received from Google APIs will adhere to the
+[Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/),
+including the Limited Use requirements. The text of the pages and files you
+read serves only the features described above. It is not sold, not used for
+advertising and not used to assess creditworthiness, and the developer does
+not receive it.
 
 ### Permissions
 
@@ -192,9 +225,9 @@ ZeRegLens n'a ni compte, ni serveur propre, ni outil de mesure d'audience,
 ni télémétrie.
 
 L'extension traite le texte réglementaire que vous lisez, sur les six sites
-pris en charge uniquement, une fois que vous avez accepté l'avis de première
-utilisation et ouvert le panneau. Par défaut, ce traitement a lieu
-localement dans votre navigateur.
+pris en charge uniquement (EUR-Lex, CSSF, EBA, ENISA, ABBL et BIS), une fois
+que vous avez accepté l'avis de première utilisation et ouvert le panneau.
+Par défaut, ce traitement a lieu localement dans votre navigateur.
 
 ### Fichiers PDF
 
@@ -221,6 +254,19 @@ PDF. Sur Chrome et Edge, cela recharge l'onglet : le navigateur peut alors
 demander à nouveau le fichier au site, comme pour tout rechargement. « Ouvrir
 le PDF », sur une page de présentation, affiche le fichier dans l'onglet comme
 le fait le lien de la page.
+
+### Recherche et liens vers d'autres pages
+
+La recherche a lieu dans le panneau, sur le texte qu'il a déjà lu. Ce que vous
+tapez n'est ni enregistré ni envoyé, et s'efface lorsqu'un autre document
+s'ouvre.
+
+Certaines entrées du panneau sont des liens vers des pages des sites pris en
+charge : un renvoi à un autre acte de l'UE ouvre cet acte sur EUR-Lex dans un
+nouvel onglet, et le panneau propose des textes à ouvrir lorsqu'il ne trouve
+aucun article sur la page, comme la page affichée une seule fois après
+l'installation. Le navigateur ouvre ces pages lorsque vous cliquez, comme pour
+tout lien. L'extension ne les charge pas elle-même.
 
 ### IA locale (mode par défaut)
 
@@ -274,7 +320,10 @@ paramètres :
    autres paramètres, ni aucun identifiant personnel ou lié à votre
    appareil.
 5. Comme tout service web, ce serveur reçoit aussi des données de
-   connexion, comme votre adresse IP. Sa propre politique de
+   connexion, comme votre adresse IP, et les en-têtes techniques que votre
+   navigateur ajoute à chaque requête, comme sa version et ses langues. Sur
+   Firefox, l'un de ces en-têtes (`Origin`) contient une adresse interne de
+   l'extension, propre à cette installation. Sa propre politique de
    confidentialité s'applique : l'extension ne contrôle pas ce que le
    serveur fait des données que vous lui envoyez. Consultez la politique de
    confidentialité du service que vous configurez.
@@ -297,9 +346,13 @@ l'éditeur du navigateur.
 - **Paramètres** : mode IA, langue des résumés, séparateur CSV, choix des
   liens dans la page et, si vous configurez l'IA distante, l'URL du point
   de terminaison, le modèle, la clé API et l'activation (origine, modèle,
-  date et heure de l'activation).
+  date et heure de l'activation). La clé API est conservée telle que vous
+  l'avez saisie, sans chiffrement : toute personne ayant accès à ce profil de
+  navigateur peut la lire. Utilisez « Oublier la clé API » pour la supprimer.
 - **Avis de première utilisation** : sa version, et la date et l'heure
   auxquelles vous l'avez accepté.
+- **Page d'accueil de l'extension** : une marque indiquant qu'elle a déjà été
+  ouverte, pour qu'elle ne s'ouvre qu'une fois.
 - **Cache des résumés** : jusqu'à 400 résumés, pour ne pas résumer deux fois
   le même article. Chaque entrée contient les points du résumé, leur langue,
   le fournisseur et le nom du modèle, et le nombre de parties. Sa clé est un
@@ -318,7 +371,13 @@ l'éditeur du navigateur.
   versions Firefox et Edge n'affichent pas cette invitation et ne tiennent
   aucun décompte des jours d'utilisation.
 
-Sur Chrome et Edge, ce stockage est réservé aux pages et au service worker
+Une autre information est retenue moins longtemps, dans le stockage de session
+de l'extension (`storage.session`), que le navigateur garde en mémoire et vide
+à sa fermeture : les sections du panneau que vous avez ouvertes ou fermées
+(résumé IA, glossaire, renvois, considérants, annexes). Aucune page, aucune URL
+et aucun document n'y sont associés.
+
+Sur Chrome et Edge, le stockage local est réservé aux pages et au service worker
 de l'extension : les scripts qui s'exécutent dans les pages web, y compris
 le script de contenu de l'extension, ne peuvent pas le lire. Sur tous les
 navigateurs, le script de contenu ne lit aucun stockage de l'extension ; le
@@ -347,10 +406,19 @@ part : le téléchargement du PDF affiché dans l'onglet, depuis le site de son
 éditeur, et les requêtes adressées au point de terminaison d'IA distante
 facultatif que vous configurez vous-même.
 
-### Permissions
+### Utilisation limitée
+
+L'utilisation des informations reçues des API de Google respecte la
+[politique du Chrome Web Store relative aux données utilisateur](https://developer.chrome.com/docs/webstore/program-policies/),
+y compris les exigences d'utilisation limitée (« Limited Use »). Le texte des
+pages et des fichiers que vous lisez sert uniquement aux fonctions décrites
+plus haut. Il n'est ni vendu, ni utilisé pour la publicité, ni utilisé pour
+évaluer une solvabilité, et le développeur ne le reçoit pas.
+
+### Autorisations
 
 Voir [PERMISSIONS.md](PERMISSIONS.md) (en anglais) pour une justification
-complète de chaque permission demandée au navigateur.
+complète de chaque autorisation demandée au navigateur.
 
 ### Modifications de cette politique
 
@@ -383,9 +451,10 @@ wählen.
 kein Konto, keinen eigenen Server, keine Analysetools und keine Telemetrie.
 
 Die Erweiterung verarbeitet den Regulierungstext, den Sie gerade lesen, nur
-auf den sechs unterstützten Websites und erst, nachdem Sie den Hinweis beim
-ersten Start akzeptiert und die Seitenleiste geöffnet haben. Standardmäßig
-erfolgt diese Verarbeitung lokal in Ihrem Browser.
+auf den sechs unterstützten Websites (EUR-Lex, CSSF, EBA, ENISA, ABBL und
+BIS) und erst, nachdem Sie den Hinweis beim ersten Start akzeptiert und die
+Seitenleiste geöffnet haben. Standardmäßig erfolgt diese Verarbeitung lokal
+in Ihrem Browser.
 
 ### PDF-Dateien
 
@@ -414,6 +483,19 @@ PDF-Viewer dorthin. In Chrome und Edge wird der Tab dafür neu geladen: Der
 Browser kann die Datei dann erneut bei der Website anfordern, wie bei jedem
 Neuladen. „PDF öffnen“ auf einer Übersichtsseite zeigt die Datei im Tab, wie es
 der Link der Seite tut.
+
+### Suche und Links zu anderen Seiten
+
+Die Suche läuft in der Seitenleiste, in dem Text, den sie bereits gelesen hat.
+Ihre Eingabe wird weder gespeichert noch gesendet und wird gelöscht, wenn sich
+ein anderes Dokument öffnet.
+
+Einige Einträge der Seitenleiste sind Links zu Seiten der unterstützten
+Websites: Ein Verweis auf einen anderen EU-Rechtsakt öffnet diesen auf EUR-Lex
+in einem neuen Tab, und die Seitenleiste schlägt Texte zum Öffnen vor, wenn sie
+auf der Seite keine Artikel findet, ebenso wie die Seite, die einmal nach der
+Installation erscheint. Der Browser öffnet diese Seiten, wenn Sie darauf klicken, wie bei
+jedem Link. Die Erweiterung lädt sie nicht selbst.
 
 ### Lokale KI (Standardmodus)
 
@@ -467,7 +549,10 @@ einschalten:
    Browserverlauf, Ihre übrigen Einstellungen oder eine Kennung Ihrer
    Person oder Ihres Geräts hinzu.
 5. Wie jeder Webdienst erhält dieser Server außerdem Verbindungsdaten wie
-   Ihre IP-Adresse. Es gilt seine eigene Datenschutzerklärung: Die
+   Ihre IP-Adresse sowie die technischen Header, die Ihr Browser jeder Anfrage
+   hinzufügt, etwa seine Version und seine Sprachen. In Firefox enthält einer
+   dieser Header (`Origin`) eine interne Adresse der Erweiterung, die für diese
+   Installation spezifisch ist. Es gilt seine eigene Datenschutzerklärung: Die
    Erweiterung hat keinen Einfluss darauf, was der Server mit den Daten
    macht, die Sie ihm senden. Lesen Sie die Datenschutzerklärung des
    Dienstes, den Sie konfigurieren.
@@ -488,11 +573,16 @@ geschrieben, daher läuft nichts über den Synchronisierungsdienst des
 Browseranbieters.
 
 - **Einstellungen**: KI-Modus, Sprache der Zusammenfassungen,
-  CSV-Trennzeichen, die Wahl der Seitenlinks und, wenn Sie die externe KI
-  einrichten, die URL des Endpunkts, das Modell, der API-Schlüssel und die
-  Aktivierung (Ursprung, Modell sowie Datum und Uhrzeit der Aktivierung).
+  CSV-Trennzeichen, die Wahl zu den Links auf der Seite und, wenn Sie die
+  externe KI einrichten, die URL des Endpunkts, das Modell, der API-Schlüssel
+  und die Aktivierung (Ursprung, Modell sowie Datum und Uhrzeit der
+  Aktivierung). Der API-Schlüssel wird so gespeichert, wie Sie ihn eingegeben
+  haben, ohne Verschlüsselung: Wer Zugriff auf dieses Browserprofil hat, kann
+  ihn lesen. Mit „API-Schlüssel löschen“ entfernen Sie ihn.
 - **Hinweis beim ersten Start**: seine Version sowie Datum und Uhrzeit, zu
   denen Sie ihn akzeptiert haben.
+- **Willkommensseite**: ein Vermerk, dass sie schon geöffnet wurde, damit sie
+  sich nur einmal öffnet.
 - **Zusammenfassungs-Cache**: bis zu 400 Zusammenfassungen, damit derselbe
   Artikel nicht zweimal zusammengefasst wird. Jeder Eintrag enthält die
   Punkte der Zusammenfassung, ihre Sprache, den Anbieter und den Modellnamen
@@ -512,7 +602,13 @@ Browseranbieters.
   Die Versionen für Firefox und Edge zeigen keinen Bewertungshinweis und
   zählen auch keine Nutzungstage.
 
-In Chrome und Edge ist dieser Speicher auf die eigenen Seiten und den
+Eine weitere Angabe wird kürzer aufbewahrt, im Sitzungsspeicher der Erweiterung
+(`storage.session`), den der Browser im Arbeitsspeicher hält und beim Schließen
+leert: welche Abschnitte der Seitenleiste Sie geöffnet oder geschlossen haben
+(KI-Zusammenfassung, Glossar, Querverweise, Erwägungsgründe, Anhänge). Dabei
+werden keine Seite, keine URL und kein Dokument erfasst.
+
+In Chrome und Edge ist der lokale Speicher auf die eigenen Seiten und den
 Service Worker der Erweiterung beschränkt: Skripte, die in Webseiten laufen,
 einschließlich des Content-Scripts der Erweiterung, können ihn nicht lesen.
 In allen Browsern liest das Content-Script keinen Speicher der Erweiterung;
@@ -539,6 +635,16 @@ Tracking-Pixel und keine von Dritten geladenen Skripte. Sie stellt nur zwei
 Arten von Netzwerkanfragen, jeweils nach einem Klick von Ihnen: den Download der
 im Tab gezeigten PDF von der Website ihres Herausgebers und die Anfragen an den
 optionalen externen KI-Endpunkt, den Sie selbst konfigurieren.
+
+### Eingeschränkte Nutzung
+
+Die Nutzung der von Google-APIs erhaltenen Informationen entspricht der
+[Richtlinie des Chrome Web Store zu Nutzerdaten](https://developer.chrome.com/docs/webstore/program-policies/),
+einschließlich der Anforderungen an die eingeschränkte Nutzung („Limited
+Use“). Der Text der Seiten und Dateien, die Sie lesen, dient nur den oben
+beschriebenen Funktionen. Er wird nicht verkauft, nicht für Werbung und nicht
+zur Beurteilung der Kreditwürdigkeit verwendet, und der Entwickler erhält ihn
+nicht.
 
 ### Berechtigungen
 

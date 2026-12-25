@@ -16,10 +16,18 @@ toolbar icon. A side panel (a sidebar on Firefox) appears with:
 - **Outline** of the document: parts, titles, chapters, sections and
   articles. On EUR-Lex, recitals and annexes are listed in two groups at the
   end, collapsed until opened. Each entry scrolls the page to it.
+- **Search** in the headings and the text of the document, recitals and
+  annexes included. Results are grouped by kind, with the matching words
+  marked, and open like the entries of the outline. `/` goes to the field,
+  the arrow keys move in the results, Escape goes back to the list. A
+  reference such as "28(3)" brings Article 28 first.
 - **Cross-references** between articles, both cited and citing, detected in
   English and French texts. Ranges ("Articles 5 to 14", "Article 2(1),
   points (a) to (d)") count as one reference; references to other acts are
-  listed separately. Optional clickable links in web pages.
+  listed separately, with a link to EUR-Lex when the name tells which act it
+  is. The link opens the act as first published, not its consolidated version.
+  The "Cited by" list has a Copy button. Optional clickable links in web
+  pages.
 - **Glossary**: 68 terms from EU financial and cyber acts, found in each
   article (English and French texts). About half of the definitions are
   quoted word for word from the act that defines the term; the others are
@@ -28,7 +36,7 @@ toolbar icon. A side panel (a sidebar on Firefox) appears with:
 - **AI summary** (optional, see below), with the model that produced it.
 - **Export** to CSV, TSV, Markdown and JSON: one entry per article with its
   title, AI summary (if generated, with the AI summary notice), key terms,
-  references and a link back to the article. Markdown and JSON exports
+  references, the articles that cite it and a link back to the article. Markdown and JSON exports
   record the export date and the ZeRegLens version.
 - **PDF files**: when the tab shows a PDF of one of these sites, the panel
   offers to read it. After you click **Read this PDF**, the features above
@@ -36,7 +44,11 @@ toolbar icon. A side panel (a sidebar on Firefox) appears with:
   the right page. On a CSSF, EBA or BIS landing page, a button opens the PDF of the
   document. Limits: 15 MB and 500 pages; scanned files have no text to read.
   The text is rebuilt from the layout of the pages, so headings can be
-  missed or cut: check the original.
+  missed or cut, and the footnotes are left out: check the original.
+
+On a page of these sites where the panel finds no articles, such as a home page
+or a list of search results, it suggests a few texts to open. The same list is on a
+page shown once, after the first installation.
 
 The interface is available in English, French and German.
 
@@ -85,7 +97,7 @@ yours:
 - **Summarize**, in Remote mode only, sends the article text to the endpoint
   you activated.
 
-Everything else is the browser at work: the pages you open, the PDF viewer
+Everything else is the browser at work: the pages and links you open, the PDF viewer
 (on Chrome and Edge, choosing an entry of a PDF reloads the tab at the right
 page), and the download of the local AI model from its vendor.
 
@@ -137,12 +149,13 @@ src/
   ai/             provider interface, local (browser built-in AI), remote,
                   chunking, summary pipeline, prompts, cache
   content/        page session, cross-reference linker, visible unit tracker
-  core/           document model, refs, glossary, export, settings, storage,
-                  messages, review prompt
-  entrypoints/    background, content, sidepanel, options
+  core/           document model, refs, links to other acts, search, glossary,
+                  export, settings, storage, messages, review prompt
+  entrypoints/    background, content, sidepanel, options, welcome
   i18n/           typed t() over browser.i18n
   pdf/            PDF download, text extraction with pdf.js, parser
-  ui/             panel client and the Preact hook behind the panel view
+  ui/             panel client, the Preact hooks behind the panel view, and the
+                  texts suggested on the start screen and the welcome page
 data/
   glossary.json   68 EN/FR entries with their legal references
 public/
@@ -154,13 +167,15 @@ tests/
   ai/             providers, prompts, chunking, summary pipeline, cache
   build/          smoke test on the three built extensions
   content/        page session, linker, panel to page protocol
-  core/           refs, glossary and its data, export, settings, storage, review
+  core/           refs, links to other acts, search, glossary and its data,
+                  export, settings, storage, review
   entrypoints/    background and content script
   fixtures/       real pages downloaded from each domain
-  helpers/        timing helper
-  i18n/           locale parity, lengths, typography and wording tests
+  helpers/        timing and contrast helpers
+  i18n/           locale parity, lengths, typography, wording and store texts
   pdf/            PDF download, extraction and parser, on excerpts of circulars
-  ui/             panel view model, panel and settings views
+  ui/             panel view model, panel, settings and welcome views,
+                  color contrast
 ```
 
 ## Permissions

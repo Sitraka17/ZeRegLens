@@ -3,7 +3,7 @@
 ## 0.2.0 (2026-12-25)
 
 ZeRegLens now reads PDF files, the only form in which many circulars are
-published. No new permission.
+published, and searches the text of a document. No new permission.
 
 ### Added
 
@@ -18,12 +18,34 @@ published. No new permission.
   document, in the languages of the panel.
 - Exports of a PDF say that the text was read from it, and give for each unit
   its page, the sections that hold it and, without a title, its first words. In
-  CSV and TSV, the section and the page are two columns at the end.
+  CSV and TSV, the section and the page are two more columns.
 - On a EUR-Lex PDF with parts that could not be recognised, a button that opens
   the web page of the act.
 - Progress and a Cancel button while a file is downloaded and read, and a
   message for each problem: scanned file, file over 15 MB or 500 pages,
   password, damaged file, redirect, refusal of the site, no connection.
+- **Search** above the outline, on web pages and on PDF files: words in the
+  headings and the text, recitals and annexes included, without regard to
+  accents or case. Results replace the list, grouped by kind, with the passage
+  and the matching words marked and the total. A result opens like the entry of
+  the outline, and goes to the paragraph or the page where the passage is. A
+  reference such as "28(3)", with or without the name of the act, brings Article
+  28 first, and a plural also finds the singular. On a landing page, the search
+  says that the text is in the PDF. Keys: `/` goes to the field, the arrows move
+  in the results, Escape goes back to the list. What is typed is neither saved
+  nor sent.
+- **Cited by**: a Copy button on the list of the units that cite the one being
+  read, and the same list in every export: a last column `cited_by` in CSV and
+  TSV, a "Cited by" line in Markdown, `citedBy` in JSON.
+- **References to other EU acts are links** to EUR-Lex, in a new tab, when the
+  printed name tells which act it is. They open the original version of the act,
+  at the article cited when the page allows it. The others stay plain text.
+  JSON exports carry the address (`externalActUrl`).
+- **Start screen**: on a page of a supported site where the panel finds no
+  articles (home page, summary of an act, list of results), it suggests seven
+  texts to open, in the language of the interface when the publisher has it.
+- A page shown once after a first installation, never after an update: how to
+  open the panel, how to keep its button in view, and the same seven texts.
 - Third-party notices, packaged with the extension and linked from Settings.
   pdf.js (Mozilla, Apache License 2.0) reads the PDF files.
 
@@ -35,10 +57,21 @@ published. No new permission.
   permissions page and the store texts say so.
 - The package grows, because of pdf.js. It is loaded with the first PDF, not
   with the panel.
-- JSON exports use schema version 3: `excerpt`, `path` and `page` for each
-  unit, `pdfNotice` and the notice `pdf` for a document read from a PDF.
+- JSON exports use schema version 3: `excerpt`, `path`, `page` and `citedBy`
+  for each unit, `externalActUrl` for each reference, `pdfNotice` and the notice
+  `pdf` for a document read from a PDF.
+- When AI cannot run on this computer or in this browser, the AI summary section
+  starts as one collapsed line instead of an explanation that filled the detail
+  pane. The explanation is one click away, and the badge still says it.
+- The sections that the reader opens or closes stay so for the other documents,
+  until the browser closes.
 - Choosing an annex or a recital shows it in the detail pane, instead of the
   article read before.
+- On Chrome and Edge, a panel stays with the tab it was opened for. Switching
+  tabs no longer reloads it, nor makes it read a page where the panel was never
+  opened. The Firefox sidebar still follows the active tab.
+- The TSV button has a shorter label in French and German, so that the four
+  export buttons share one line.
 
 ### Fixed
 
@@ -55,8 +88,14 @@ published. No new permission.
   text being read.
 - "articles 11, paragraphe 4, et 24-7, paragraphe 4" gives two articles, and
   "paragraphe 2bis" is read.
-- Pressing j or k several times quickly no longer skips a press, and the focus
-  stays on the selected row.
+- Pressing j or k several times quickly moves by as many articles, without
+  waiting for the page to finish scrolling, and the focus stays on the selected
+  row.
+- On the home page of a supported site, the panel no longer asks to go to a
+  supported site, nor shows "No articles found" above empty exports.
+- In the outline, choosing a chapter whose articles are all in its sections now
+  goes to the first of them.
+- In the detail pane, a long title no longer cuts "Article 47" in two lines.
 
 ### Known limits
 
@@ -64,6 +103,8 @@ published. No new permission.
   and old files without bookmarks give a poor outline. Footnotes are left out.
   Some files hold words cut by spaces, which stay as they are.
 - The panel cannot follow the scrolling of the PDF viewer.
+- A link to another act opens it as first published, not its consolidated
+  version.
 
 ## 0.1.2 (2026-11-27)
 

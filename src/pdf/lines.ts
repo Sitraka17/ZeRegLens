@@ -291,10 +291,16 @@ const LIST_ITEM =
   /^(?:[-\u2013\u2022\u25aa\u25e6\u2192o]\s|\(?(?:[a-z]|([a-z])\1|[ivx]{1,5}|\d{1,2})\)\s|(?:[a-z]|[ivx]{1,5})\.\s)/;
 const SENTENCE_END = /[.;:!?\u00bb\u201d]$/;
 
+export interface PdfParagraph {
+  text: string;
+  /** Its first line, then the first one on each page it runs on to, with their offset in `text`. */
+  places: { start: number; line: PdfLine }[];
+}
+
 /** Groups lines into paragraphs, from the spacing between them. */
-export function paragraphsOf(lines: readonly PdfLine[], body: BodyStyle, words: ReadonlySet<string>): string[] {
-  const paragraphs: string[] = [];
-  let text = '';
+export function paragraphsOf(lines: readonly PdfLine[], body: BodyStyle, words: ReadonlySet<string>): PdfParagraph[] {
+  const paragraphs: PdfParagraph[] = [];
+  let open: PdfParagraph = { text: '', places: [] };
   let previous: PdfLine | undefined;
   for (const line of lines) {
     const breaks =
@@ -303,14 +309,18 @@ export function paragraphsOf(lines: readonly PdfLine[], body: BodyStyle, words: 
       (line.page === previous.page
         ? previous.y - line.y > Math.max(body.leading, line.size * 1.2) * 1.22 || line.size - previous.size > 1
         : SENTENCE_END.test(previous.text));
-    if (breaks && text !== '') {
-      paragraphs.push(text);
-      text = '';
+    if (breaks && open.text !== '') {
+      paragraphs.push(open);
+      open = { text: '', places: [] };
     }
-    text = appendLine(text, line.text, words);
+    const text = appendLine(open.text, line.text, words);
+    if (open.text === '' || line.page !== previous?.page) {
+      open.places.push({ start: text.length - line.text.length, line });
+    }
+    open.text = text;
     previous = line;
   }
-  if (text !== '') paragraphs.push(text);
+  if (open.text !== '') paragraphs.push(open);
   return paragraphs;
 }
 

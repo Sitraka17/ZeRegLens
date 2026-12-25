@@ -1,0 +1,44 @@
+/* Added to the settings page style (../options/options.css), whatever the order of the two files. */
+main > h1 {
+  margin-bottom: 8px;
+}
+
+main > h2 {
+  margin: 24px 0 8px;
+}
+
+.welcome-steps {
+  margin-top: 16px;
+  padding-left: 20px;
+}
+
+.welcome-steps li + li {
+  margin-top: 6px;
+}
+
+/* The list starts and ends with the text around it. Without a margin, a row has no room for a background. */
+main .start-text,
+main .start-text:hover {
+  padding-inline: 0;
+  background: none;
+}
+
+main .start-text:hover .start-name {
+  text-decoration: underline;
+}
+
+.welcome-note {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

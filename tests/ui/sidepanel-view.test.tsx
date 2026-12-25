@@ -3,6 +3,8 @@
  * hand-built view model: the test decides the state, the view is checked for what it shows and calls.
  * Messages come from the English catalogue (tests/setup.ts).
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render } from 'preact';
 import { useState } from 'preact/hooks';
 import { act } from 'preact/test-utils';
@@ -13,10 +15,12 @@ import en from '@@/public/_locales/en/messages.json';
 import fr from '@@/public/_locales/fr/messages.json';
 import glossaryJson from '@data/glossary.json';
 import { AI_ERROR_CODES, UNAVAILABLE_REASONS, type AiErrorInfo, type SummaryResult } from '@/ai/provider';
-import { emptyDocument, type Article, type RegDocument } from '@/core/model';
-import { toJson } from '@/core/export';
+import { emptyDocument, type Article, type OutlineNode, type RegDocument } from '@/core/model';
+import { citedByText, toJson } from '@/core/export';
 import { buildRefGraph } from '@/core/refs';
+import { SEARCH_LIMIT, buildSearchIndex, search } from '@/core/search';
 import { DEFAULT_SETTINGS, type Settings } from '@/core/settings';
+import { loadSections, saveSection } from '@/core/storage';
 import {
   ANNOUNCE_DELAY_MS,
   ERROR_EXPLANATIONS,
@@ -25,7 +29,6 @@ import {
   PDF_FAILURES,
   PRIVACY_POLICY_URL,
   Panel,
-  SCROLL_SETTLE_MS,
   REASON_EXPLANATIONS,
   TAB_IDS,
   aiStatusView,
@@ -38,9 +41,14 @@ import {
   navigationStep,
   pdfProgressText,
 } from '@/entrypoints/sidepanel/main';
+import { COUNT_DELAY_MS, isSearchable, searchIndexOf } from '@/entrypoints/sidepanel/search';
+import { SCROLL_SETTLE_MS } from '@/ui/panel-client';
+import { startTexts } from '@/ui/start-texts';
 import { fakeGetMessage } from '../setup';
 import type { PanelState, PdfState } from '@/ui/panel-client';
-import type { PanelViewModel, SummaryState } from '@/ui/use-panel';
+import { usePanel, type PanelViewModel, type SummaryState } from '@/ui/use-panel';
+
+const PANEL_CSS = readFileSync(resolve(__dirname, '../../src/entrypoints/sidepanel/panel.css'), 'utf8');
 
 // Fixtures
 
@@ -123,7 +131,7 @@ function fakeVm(overrides: Partial<PanelViewModel> = {}): PanelViewModel {
     downloadModel: vi.fn(),
     readPdf: vi.fn(),
     cancelPdf: vi.fn(),
-    showPdf: vi.fn(),
+    openInTab: vi.fn(),
     tab: 'outline',
     setTab: vi.fn(),
     visibleUnitId: 'art-5',
@@ -365,6 +373,8 @@ describe('AI status', () => {
     );
     expect(q('.ai-badge').dataset.status).toBe('setup');
     expect(q('.ai-badge').title).toBe(message('aiReasonBrowser'));
+    // Nothing the reader can do in this browser: one line, until it is opened.
+    click(section(message('summaryTitle')).querySelector('.section-header')!);
     expect(q('.ai-note').textContent).toContain(message('aiReasonBrowser'));
     // Summarize and the way forward are both described by the reason, and only by it.
     const reason = q('#' + CSS.escape(buttonNamed(message('unitSummarize')).getAttribute('aria-describedby') ?? ''));
@@ -403,8 +413,26 @@ describe('AI status', () => {
       canSummarize: false,
     });
     show(vm);
+    click(section(message('summaryTitle')).querySelector('.section-header')!);
     click(buttonNamed(message('unitSummarize')));
     expect(vm.requestSummary).not.toHaveBeenCalled();
+  });
+
+  it('is one collapsed line when AI cannot run on this computer, and open when there is something to do', () => {
+    const expanded = (overrides: Partial<PanelViewModel>) => {
+      show(fakeVm({ canSummarize: false, ...overrides }));
+      return section(message('summaryTitle')).querySelector('.section-header')?.getAttribute('aria-expanded');
+    };
+    const unavailable = (reason: 'device-or-policy' | 'unsupported-browser' | 'unsupported-language') =>
+      expanded({ aiAvailability: { status: 'unavailable', reason }, aiUnavailableReason: reason });
+    expect(unavailable('device-or-policy')).toBe('false');
+    expect(container.querySelector('.ai-note')).toBeNull();
+    expect(unavailable('unsupported-browser')).toBe('false');
+    expect(unavailable('unsupported-language')).toBe('true');
+    expect(expanded({ aiAvailability: { status: 'downloadable' }, aiUnavailableReason: 'download-required' })).toBe(
+      'true',
+    );
+    expect(expanded({ aiAvailability: { status: 'available' }, canSummarize: true })).toBe('true');
   });
 });
 
@@ -510,7 +538,11 @@ describe('cross-references', () => {
     expect(groups).toEqual([
       { label: message('refsCited'), rows: ['Article 6: Governance', 'Articles 7 to 9', 'Annex I'] },
       { label: message('refsCitedBy'), rows: ['Article 6: Governance'] },
-      { label: message('refsExternal'), rows: ['Article 4 of Regulation (EU) No 575/2013'] },
+      {
+        label: message('refsExternal'),
+        // The label, an arrow for the eye, and the same thing in words for a screen reader.
+        rows: [`Article 4 of Regulation (EU) No 575/2013\u00a0\u2197${message('opensNewTab')}`],
+      },
     ]);
     expect(refs.querySelector('.count')?.textContent).toBe('5');
     expect(refs.textContent).not.toContain('art-');
@@ -524,6 +556,577 @@ describe('cross-references', () => {
     const range = [...refs.querySelectorAll('a.ref-link')].find((a) => a.textContent === 'Articles 7 to 9');
     click(range!);
     expect(vm.scrollTo).toHaveBeenCalledWith('art-7');
+  });
+
+  it('links the acts it is sure of to EUR-Lex, in a new tab, and prints the others as text', () => {
+    const document = legalText({
+      articles: [
+        article(
+          '5',
+          'Article 4 of Regulation (EU) No 575/2013 applies. So does Article 12 of the Law of 5 April 1993.',
+          'General principles',
+        ),
+      ],
+      rootArticleIds: ['art-5'],
+    });
+    const vm = fakeVm({ state: { kind: 'ready', tabId: 1, document }, graph: buildRefGraph(document) });
+    show(vm);
+    const refs = section(message('refsTitle'));
+    click(refs.querySelector('.section-header')!);
+    const rows = [...refs.querySelectorAll('.ref-link')];
+    expect(rows.map((row) => row.tagName)).toEqual(['A', 'SPAN']);
+    const link = rows[0] as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe(
+      'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32013R0575#art_4',
+    );
+    expect(link.target).toBe('_blank');
+    expect(link.rel.split(' ').sort()).toEqual(['noopener', 'noreferrer']);
+    expect(link.title).toBe(message('refsActTooltip'));
+    expect(link.classList.contains('ref-act')).toBe(true);
+    // Read aloud: the act, then that a new tab opens. The arrow is for the eye only.
+    expect(link.querySelector('.sr-only')?.textContent).toBe('(opens in a new tab)');
+    expect(link.querySelector('.ref-act-arrow')?.getAttribute('aria-hidden')).toBe('true');
+    expect(rows[1]?.textContent).toMatch(/^Article 12 of/);
+    expect(rows[1]?.querySelector('a, .sr-only')).toBeNull();
+    // Internal links have none of it.
+    click(link);
+    expect(vm.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('copies the "Cited by" list, with the feedback of the export', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    show(fakeVm());
+    const refs = section(message('refsTitle'));
+    click(refs.querySelector('.section-header')!);
+    const button = buttonNamed(message('refsCopy'));
+    // On the line of its heading, and named after it.
+    expect(button.parentElement?.querySelector('.ref-group-label')?.textContent).toBe(message('refsCitedBy'));
+    expect(button.getAttribute('aria-label')).toBe(message('refsCopyCitedBy'));
+    click(button);
+    await settle();
+    const document = legalText();
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(
+      citedByText({ document, graph: buildRefGraph(document), locale: 'en' }, 'art-5'),
+    );
+    expect(writeText.mock.calls[0]?.[0]).toMatch(/^Article 6: Governance, https:\/\/eur-lex\.europa\.eu\//);
+    expect(q('.toast').textContent).toBe(message('exportCopied'));
+    expect(q('[role="status"]').textContent).toBe(message('exportCopied'));
+
+    writeText.mockRejectedValueOnce(new Error('denied'));
+    click(button);
+    await settle();
+    expect(q('.toast').textContent).toBe(message('exportCopyFailed'));
+    expect(q('[role="alert"]').textContent).toBe(message('exportCopyFailed'));
+  });
+});
+
+describe('sections', () => {
+  const states = (): Record<string, string | null> => {
+    const found: Record<string, string | null> = {};
+    for (const header of container.querySelectorAll('.section-header, .outline-group-toggle')) {
+      found[header.querySelector('.section-title, .name')?.textContent ?? ''] = header.getAttribute('aria-expanded');
+    }
+    return found;
+  };
+  const other = () => {
+    const document = legalText({ url: `${URL_A}&other`, title: 'Another act', shortTitle: 'NIS2' });
+    return fakeVm({ state: { kind: 'ready', tabId: 1, document } });
+  };
+
+  it('keep the choice of the reader when another document replaces this one', () => {
+    show(fakeVm());
+    expect(states()).toMatchObject({
+      [message('summaryTitle')]: 'true',
+      [message('refsTitle')]: 'false',
+      [message('outlineRecitals')]: 'false',
+    });
+    click(section(message('summaryTitle')).querySelector('.section-header')!);
+    click(section(message('refsTitle')).querySelector('.section-header')!);
+    click(q('.outline-group-toggle'));
+    // The panel shows "Loading" between two documents: every section goes away.
+    show(fakeVm({ state: { kind: 'loading' } }));
+    show(other());
+    expect(states()).toEqual({
+      [message('summaryTitle')]: 'false',
+      [message('refsTitle')]: 'true',
+      [message('outlineRecitals')]: 'true',
+      [message('outlineAnnexes')]: 'false',
+    });
+  });
+
+  it('are the same in the panel of another tab, and after it was hidden', async () => {
+    show(fakeVm());
+    click(section(message('refsTitle')).querySelector('.section-header')!);
+    await settle();
+    expect(await loadSections()).toEqual({ references: true });
+
+    // A panel opened later, in another tab.
+    render(null, container);
+    show(other());
+    await settle();
+    expect(states()[message('refsTitle')]).toBe('true');
+
+    // Changed elsewhere while this one was hidden: up to date when it is shown again.
+    await saveSection('references', false);
+    void act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await settle();
+    expect(states()[message('refsTitle')]).toBe('false');
+  });
+
+  it('open the AI section that cannot run, once and for all, when the reader asks', () => {
+    const vm = (state?: PanelState) =>
+      fakeVm({
+        ...(state ? { state } : {}),
+        aiAvailability: { status: 'unavailable', reason: 'device-or-policy' },
+        aiUnavailableReason: 'device-or-policy',
+        canSummarize: false,
+      });
+    show(vm());
+    click(section(message('summaryTitle')).querySelector('.section-header')!);
+    show(vm(other().state));
+    expect(states()[message('summaryTitle')]).toBe('true');
+  });
+});
+
+describe('search', () => {
+  const field = () => q('.search-input') as HTMLInputElement;
+  const rows = () => [...container.querySelectorAll<HTMLElement>('.search-result')];
+  const typed = (value: string) => {
+    void act(() => {
+      field().value = value;
+      field().dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+  const press = (key: string, target: EventTarget = document.activeElement ?? document.body, init = {}) => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    void act(() => {
+      target.dispatchEvent(event);
+    });
+    return event;
+  };
+  const names = () => rows().map((row) => row.querySelector('.label')?.textContent);
+
+  it('has a labelled field above the list, with its key', () => {
+    show(fakeVm());
+    expect(field().type).toBe('search');
+    expect(field().getAttribute('aria-label')).toBe(message('searchLabel'));
+    expect(field().placeholder).toBe(message('searchLabel'));
+    expect(field().getAttribute('aria-keyshortcuts')).toBe('/');
+    expect(field().getAttribute('aria-controls')).toBe(PANEL_BODY_ID);
+    expect(field().closest('[role="search"]')).not.toBeNull();
+    expect(field().compareDocumentPosition(q('.tab-bar')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(q('.search-key').getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('replaces the list by the results, by kind, with the total, the excerpt and the words marked', () => {
+    show(fakeVm());
+    typed('ict');
+    expect(container.querySelector('.outline-tree, .tab-bar')).toBeNull();
+    expect(q('.search-count').textContent).toBe('1 result');
+    typed('art');
+    expect(container.querySelector('.outline-tree')).toBeNull();
+
+    typed('governance');
+    expect([...container.querySelectorAll('.search-kind')].map((kind) => kind.textContent)).toEqual([
+      message('articlesTitle'),
+    ]);
+    expect(rows()[0]?.querySelector('.title mark')?.textContent).toBe('Governance');
+
+    typed('annex');
+    expect(names()).toEqual(['ANNEX I', 'Article 5']);
+    expect([...container.querySelectorAll('.search-kind')].map((kind) => kind.textContent)).toEqual([
+      message('outlineAnnexes'),
+      message('articlesTitle'),
+    ]);
+    const groups = [...container.querySelectorAll('[role="group"]')];
+    for (const group of groups) {
+      expect(document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent).toBeTruthy();
+    }
+    expect(q('.search-count').textContent).toBe('2 results');
+    expect(rows()[1]?.querySelector('.result-excerpt mark')?.textContent).toBe('Annex');
+    const body = q(`#${PANEL_BODY_ID}`);
+    expect([body.getAttribute('role'), body.getAttribute('aria-label')]).toEqual(['region', message('searchResults')]);
+    // The text keeps the language of the document.
+    expect(rows()[0]?.closest('[lang]')?.getAttribute('lang')).toBe('en');
+  });
+
+  it('builds the marks as elements: markup in the text stays text', () => {
+    const text = 'The tag <img src=x onerror=alert(1)> and <b>bold</b> words of the page.';
+    const document = legalText({ articles: [article('5', text)], rootArticleIds: ['art-5'] });
+    show(fakeVm({ state: { kind: 'ready', tabId: 1, document }, graph: buildRefGraph(document) }));
+    typed('bold');
+    expect(rows()[0]?.querySelector('.result-excerpt')?.textContent).toBe(text);
+    expect(rows()[0]?.querySelector('img, b')).toBeNull();
+    expect([...rows()[0]!.querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['bold']);
+  });
+
+  it('says when nothing is found, and keeps the list for a single letter', () => {
+    show(fakeVm());
+    typed('g');
+    expect(container.querySelector('.outline-tree')).not.toBeNull();
+    typed('banana');
+    expect(q('.search-count').textContent).toBe(message('searchNothing'));
+    expect(q('.search-hint').textContent).toBe(message('searchNothingHint'));
+    expect(rows()).toEqual([]);
+    // Core and view agree on what is too short to search for.
+    const index = buildSearchIndex(legalText());
+    for (const query of ['', ' ', 'g', '"', '(', '5', 'go']) {
+      if (!isSearchable(query)) expect(search(index, query).total, query).toBe(0);
+    }
+    expect(['5', 'go', 'art. 5'].map(isSearchable)).toEqual([true, true, true]);
+  });
+
+  it('sends to the PDF when nothing is found on the page that only presents it', () => {
+    const file = { title: 'a.pdf', url: 'https://www.cssf.lu/wp-content/uploads/a.pdf', type: 'pdf' } as const;
+    const landing = (attachments: RegDocument['attachments']) =>
+      legalText({ source: 'cssf', url: 'https://www.cssf.lu/en/Document/x/', pageKind: 'landing', attachments });
+    for (const [attachments, hint] of [
+      [[file], 'searchLandingHint'],
+      [[], 'searchNothingHint'],
+    ] as const) {
+      show(fakeVm({ state: { kind: 'ready', tabId: 1, document: landing([...attachments]) } }));
+      typed('banana');
+      expect(q('.search-hint').textContent).toBe(message(hint));
+      expect(container.querySelector('.pdf-versions button') !== null).toBe(attachments.length > 0);
+      typed('');
+    }
+    // Something found on the page: no hint.
+    show(fakeVm({ state: { kind: 'ready', tabId: 1, document: landing([file]) } }));
+    typed('governance');
+    expect(container.querySelector('.search-hint')).toBeNull();
+  });
+
+  it('indexes a document once, however many times the search starts again', () => {
+    const document = legalText();
+    expect(searchIndexOf(document)).toBe(searchIndexOf(document));
+    expect(searchIndexOf(legalText())).not.toBe(searchIndexOf(document));
+  });
+
+  it('says how many results are listed when there are too many', () => {
+    const articles = Array.from({ length: 60 }, (_, i) => article(String(i + 1), 'The same words.'));
+    const document = legalText({ articles, rootArticleIds: articles.map((unit) => unit.id) });
+    show(fakeVm({ state: { kind: 'ready', tabId: 1, document }, graph: null }));
+    typed('same words');
+    expect(rows()).toHaveLength(SEARCH_LIMIT);
+    expect(q('.search-count').textContent).toBe('First 50 of 60 results');
+  });
+
+  it('does on a click or on Enter what the entry of the outline does', () => {
+    const vm = fakeVm();
+    show(vm);
+    typed('governance');
+    click(rows()[0]!);
+    expect(vm.scrollTo).toHaveBeenLastCalledWith('art-6');
+    typed('article 5(1)');
+    press('Enter', field());
+    // The paragraph named by the query, as the page links do.
+    expect(vm.scrollTo).toHaveBeenLastCalledWith('art-5', '1');
+    typed('requirements');
+    rows()[0]!.focus();
+    press('Enter');
+    expect(vm.scrollTo).toHaveBeenLastCalledWith('anx-I');
+    // The detail pane follows, the results stay.
+    expect(q('.unit-detail-header').textContent).toContain('ANNEX I');
+    expect(rows()[0]?.getAttribute('aria-current')).toBe('location');
+    expect(field().value).toBe('requirements');
+  });
+
+  it('opens the passage that is quoted: its paragraph on a page, its place in a PDF', () => {
+    const paragraphs = [
+      { number: '1', text: 'Entities keep a register.' },
+      { number: '2', text: 'Entities report incidents.' },
+    ];
+    const text = paragraphs.map((paragraph) => paragraph.text).join('\n\n');
+    const unit = { ...article('5', text), paragraphs };
+    const vm = fakeVm({ state: { kind: 'ready', tabId: 1, document: legalText({ articles: [unit] }) }, graph: null });
+    show(vm);
+    typed('incidents');
+    click(rows()[0]!);
+    expect(vm.scrollTo).toHaveBeenLastCalledWith('art-5', '2');
+
+    const pdf: RegDocument['pdf'] = {
+      ...{ pageCount: 9, pageHeights: [], footnotes: 0, positions: { 'pt-1': { page: 4, top: 700 } } },
+      passages: {
+        'pt-1': [
+          { start: 0, page: 4, top: 700 },
+          { start: paragraphs[0]!.text.length + 2, page: 5, top: 640 },
+        ],
+      },
+    };
+    const point: Article = { ...unit, id: 'pt-1', kind: 'paragraph', label: 'Point 1', page: 4 };
+    point.paragraphs = paragraphs.map((paragraph) => ({ text: paragraph.text }));
+    const document = legalText({ source: 'cssf', url: 'https://www.cssf.lu/a.pdf', articles: [point], pdf });
+    const pdfVm = fakeVm({ state: { kind: 'ready', tabId: 1, document }, graph: null });
+    show(pdfVm);
+    typed('incidents');
+    expect(rows()[0]?.querySelector('.page')?.textContent).toBe('p. 5');
+    click(rows()[0]!);
+    expect(pdfVm.scrollTo).toHaveBeenLastCalledWith('pt-1', undefined, { page: 5, top: 640 });
+    typed('point 1');
+    expect(rows()[0]?.querySelector('.page')?.textContent).toBe('p. 4');
+    click(rows()[0]!);
+    expect(pdfVm.scrollTo).toHaveBeenLastCalledWith('pt-1');
+  });
+
+  it('gives the results more room than the detail, only while there is a query', () => {
+    /** The rule of panel.css that starts with this selector. happy-dom does not lay out: the sizes were seen in Chrome. */
+    const rule = (selector: string) => PANEL_CSS.split(`\n${selector} {`)[1]?.split('}')[0] ?? '';
+    const share = (selector: string) => Number(/max-height: (\d+)%/.exec(rule(selector))?.[1]);
+    expect(share('.results-body ~ .unit-detail')).toBeLessThan(share('.unit-detail') / 1.5);
+    // The number of the article stays on one line next to a long title.
+    expect(rule('.unit-detail-header .unit-label')).toContain('flex-shrink: 0;');
+
+    const smaller = () => container.querySelector('.results-body ~ .unit-detail');
+    show(fakeVm());
+    expect(container.querySelector('.unit-detail')).not.toBeNull();
+    expect(smaller()).toBeNull();
+    typed('ict');
+    expect(smaller()).not.toBeNull();
+    typed('');
+    expect(smaller()).toBeNull();
+  });
+
+  it('goes to the first article of a chapter, even when only its sections hold articles', () => {
+    const node = (id: string, label: string, title: string, articleIds: string[], children: OutlineNode[] = []) => ({
+      ...{ id, label, title, articleIds, children },
+      kind: 'chapter' as const,
+    });
+    const outline = [
+      node('cpt-I', 'CHAPTER I', 'Zebra', [], [node('cpt-I.sct-1', 'Section 1', 'Stripes', ['art-7', 'art-8'])]),
+    ];
+    const document = legalText({ outline, rootArticleIds: ['art-5', 'art-6', 'art-9'] });
+    const vm = fakeVm({ state: { kind: 'ready', tabId: 1, document } });
+    show(vm);
+    // The entry of the outline and its search result do the same.
+    click(q('.outline-label'));
+    expect(vm.scrollTo).toHaveBeenLastCalledWith('art-7');
+    typed('zebra');
+    expect(q('.search-kind').textContent).toBe(message('searchDivisions'));
+    click(rows()[0]!);
+    expect(vm.scrollTo).toHaveBeenCalledTimes(2);
+    expect(vm.scrollTo).toHaveBeenLastCalledWith('art-7');
+  });
+
+  it('moves in the results with the arrow keys, from the field and back to it', () => {
+    const vm = fakeVm();
+    show(vm);
+    field().focus();
+    typed('article');
+    expect(rows().length).toBeGreaterThan(2);
+    expect(rows().map((row) => row.tabIndex)).toEqual(rows().map((_, i) => (i === 0 ? 0 : -1)));
+    expect(press('ArrowDown').defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(rows()[0]);
+    press('ArrowDown');
+    press('j');
+    expect(document.activeElement).toBe(rows()[2]);
+    // One row in the Tab order: the last one reached.
+    expect(rows().filter((row) => row.tabIndex === 0)).toEqual([rows()[2]]);
+    press('ArrowUp');
+    press('k');
+    expect(document.activeElement).toBe(rows()[0]);
+    press('ArrowUp');
+    expect(document.activeElement).toBe(field());
+    // Moving is not choosing: the page did not move.
+    expect(vm.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('shows the best result of another query, and the one that the arrow keys reach', () => {
+    show(fakeVm());
+    const body = () => q(`#${PANEL_BODY_ID}`);
+    typed('article');
+    body().scrollTop = 300;
+    expect(body().scrollTop).toBe(300);
+    typed('arti');
+    expect(body().scrollTop).toBe(0);
+
+    const reached: Element[] = [];
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element, options) {
+      reached.push(this);
+      expect(options).toEqual({ block: 'nearest' });
+    });
+    field().focus();
+    press('ArrowDown');
+    press('ArrowDown');
+    expect(reached).toEqual(rows().slice(0, 2));
+  });
+
+  it('never acts on j, k, "/" or an arrow while a text is typed', () => {
+    const vm = fakeVm();
+    show(vm);
+    field().focus();
+    for (const key of ['j', 'k', '/', 'ArrowUp', 'ArrowLeft']) {
+      expect(press(key, field()).defaultPrevented, key).toBe(false);
+    }
+    typed('jk');
+    for (const key of ['j', 'k', '/']) expect(press(key, field()).defaultPrevented, key).toBe(false);
+    expect(document.activeElement).toBe(field());
+    expect(vm.scrollTo).not.toHaveBeenCalled();
+    // The keys of an input method are its own.
+    typed('governance');
+    press('Escape', field(), { isComposing: true });
+    expect(field().value).toBe('governance');
+  });
+
+  it('goes to the field with "/", from anywhere but another field', () => {
+    show(fakeVm());
+    typed('governance');
+    rows()[0]!.focus();
+    // With Shift: "/" is on the 7 of a German keyboard.
+    expect(press('/', rows()[0], { shiftKey: true }).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(field());
+    const checkbox = q('.toggle-row input');
+    checkbox.focus();
+    press('/', checkbox);
+    expect(document.activeElement).toBe(field());
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+      expect(press('/', document.body, init).defaultPrevented).toBe(false);
+    }
+    const area = document.createElement('textarea');
+    container.append(area);
+    area.focus();
+    expect(press('/', area).defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(area);
+    area.remove();
+  });
+
+  it('clears with Escape and gives the focus back to the list, on the article in view', () => {
+    for (const from of ['field', 'result', 'page'] as const) {
+      show(fakeVm({ visibleUnitId: 'art-6' }));
+      typed('article');
+      if (from === 'field') field().focus();
+      else if (from === 'result') rows()[1]!.focus();
+      else (document.activeElement as HTMLElement).blur();
+      press('Escape');
+      expect(field().value, from).toBe('');
+      expect(document.activeElement, from).toBe(q('.outline-unit[data-active="true"]'));
+    }
+  });
+
+  it('empties the field with Clear, and keeps the focus in it', () => {
+    show(fakeVm());
+    typed('article');
+    click(buttonNamed(message('searchClear')));
+    expect(field().value).toBe('');
+    expect(document.activeElement).toBe(field());
+    expect(container.querySelector('.outline-tree')).not.toBeNull();
+    // Down from an empty field: the list.
+    press('ArrowDown');
+    expect(document.activeElement).toBe(q('.outline-unit[data-active="true"]'));
+  });
+
+  it('forgets the query when another document loads, and not when the same one is read again', () => {
+    const vmOf = (url: string) => fakeVm({ state: { kind: 'ready', tabId: 1, document: legalText({ url }) } });
+    show(vmOf(URL_A));
+    typed('governance');
+    show(vmOf(`${URL_A}#art_6`));
+    expect(field().value).toBe('governance');
+    show(vmOf(`${URL_A}&other`));
+    expect(field().value).toBe('');
+    expect(container.querySelector('.outline-tree')).not.toBeNull();
+    show(vmOf(URL_A));
+    expect(field().value).toBe('');
+  });
+
+  it('reads the number of results out once the typing stops', async () => {
+    show(fakeVm());
+    typed('annex');
+    typed('governance');
+    await settle(COUNT_DELAY_MS / 2);
+    expect(q('[role="status"]').textContent).toBe('');
+    await settle(COUNT_DELAY_MS / 2 + ANNOUNCE_DELAY_MS + 60);
+    expect(q('[role="status"]').textContent).toBe('1 result');
+    typed('banana');
+    await settle(COUNT_DELAY_MS + ANNOUNCE_DELAY_MS + 60);
+    expect(q('[role="status"]').textContent).toBe(message('searchNothing'));
+  });
+
+  it('moves the focus to the field after "Not now" when the results hide the tabs', () => {
+    show(fakeVm({ showReviewPrompt: true, reviewUrl: 'https://example.org/reviews' }));
+    typed('governance');
+    click(buttonNamed(message('reviewDismiss')));
+    expect(document.activeElement).toBe(field());
+  });
+});
+
+describe('start screen', () => {
+  const HOME = 'https://www.cssf.lu/en/';
+  const homePage = (overrides: Partial<RegDocument> = {}): PanelState => ({
+    kind: 'ready',
+    tabId: 1,
+    document: emptyDocument({ source: 'cssf', url: HOME, title: 'CSSF', pageKind: 'listing', ...overrides }),
+  });
+
+  it.each([
+    ['a page no adapter reads (EUR-Lex home page, summary)', { kind: 'no-text' } as const],
+    ['a page read without any entry (CSSF home page)', homePage()],
+  ])('offers texts to open on %s, without outline, search or export', (_, state) => {
+    const vm = fakeVm({ state, graph: null, visibleUnitId: null });
+    show(vm);
+    expect(q('h1').textContent).toBe('ZeRegLens');
+    expect(q('main p').textContent).toBe(message('startIntro'));
+    expect(container.textContent).not.toContain(message('noArticles'));
+    expect(container.textContent).not.toContain(message('panelUnsupportedHint'));
+    expect(container.querySelector('.export-bar, .tab-bar, .search-row, .toggle-row')).toBeNull();
+    const links = [...container.querySelectorAll<HTMLAnchorElement>('a.start-text')];
+    expect(links.map((a) => a.href)).toEqual(startTexts('en').map((text) => text.url));
+    expect(buttonOrLink(message('settingsLink'))).toBeTruthy();
+    expect(q('.panel-footer-disclaimer').textContent).toBe(message('panelFooterDisclaimer'));
+
+    // In the tab of the page: the panel stays open and reads the text.
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    links[0]!.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(vm.openInTab).toHaveBeenCalledExactlyOnceWith(links[0]!.href);
+    // With a modifier, the browser opens it where the reader asks.
+    const modified = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
+    links[1]!.addEventListener('click', (e) => {
+      expect(e.defaultPrevented).toBe(false);
+      e.preventDefault();
+    });
+    links[1]!.dispatchEvent(modified);
+    expect(vm.openInTab).toHaveBeenCalledTimes(1);
+  });
+
+  const buttonOrLink = (name: string) =>
+    [...container.querySelectorAll('a, button')].find((element) => element.textContent === name);
+
+  it('keeps the notice and the title of a document that has no text of its own', () => {
+    show(
+      fakeVm({
+        state: homePage({ title: 'Regulation (EU) No 1/2020', pageKind: 'landing', notices: ['landing-page'] }),
+        graph: null,
+      }),
+    );
+    expect(q('h1').textContent).toBe('Regulation (EU) No\u00a01/2020');
+    expect(q('.notice-banner').textContent).toBe(message('noticeLandingPage'));
+    expect(container.querySelectorAll('a.start-text').length).toBeGreaterThan(5);
+  });
+
+  it('does not say that the page has no text: a whole act may be there in a view it cannot read', () => {
+    // The bilingual view of EUR-Lex: title, notice, and no article recognised.
+    const url = 'https://eur-lex.europa.eu/legal-content/EN-FR/TXT/?uri=CELEX:32022R2554';
+    const state = homePage({ url, source: 'eurlex', pageKind: 'legal-text', notices: ['multilingual-view'] });
+    show(fakeVm({ state, graph: null }));
+    expect(q('.notice-banner').textContent).toBe(message('noticeMultilingual'));
+    expect(q('main p').textContent).toBe(message('startIntro'));
+    expect(container.textContent).not.toMatch(/no text/i);
+    // Nor in French and German.
+    expect(fr.startIntro.message).not.toMatch(/texte à lire|pas de texte|aucun texte/i);
+    expect(de.startIntro.message).not.toMatch(/kein(?:en)? Text/i);
+  });
+
+  it('is not for the pages of other sites, nor for a document with one entry of any kind', () => {
+    show(fakeVm({ state: { kind: 'unsupported' } }));
+    expect(q('.status-screen').textContent).toBe(message('panelUnsupported') + message('panelUnsupportedHint'));
+    const { recitals, annexes, articles } = legalText();
+    for (const entries of [{ recitals }, { annexes }, { articles }]) {
+      show(fakeVm({ state: homePage(entries), graph: null }));
+      expect(container.querySelector('.start-screen')).toBeNull();
+      expect(container.querySelector('.export-bar')).not.toBeNull();
+    }
   });
 });
 
@@ -1239,7 +1842,7 @@ describe('PDF', () => {
     const vm = fakeVm({ state: { kind: 'ready', tabId: 1, document } });
     show(vm);
     click(buttonNamed(message('pdfWebPage')));
-    expect(vm.showPdf).toHaveBeenCalledExactlyOnceWith(address(''));
+    expect(vm.openInTab).toHaveBeenCalledExactlyOnceWith(address(''));
     expect(actWebPage({ ...circular(), notices: ['partial'] })).toBeUndefined();
   });
 
@@ -1268,7 +1871,7 @@ describe('PDF', () => {
       const buttons = [...container.querySelectorAll('.pdf-versions button')];
       expect(buttons.map((b) => b.textContent)).toEqual(['Open the PDF (EN)', 'Open the PDF (FR)']);
       click(buttons[0]!);
-      expect(vm.showPdf).toHaveBeenCalledExactlyOnceWith('https://www.cssf.lu/wp-content/uploads/a_en.pdf');
+      expect(vm.openInTab).toHaveBeenCalledExactlyOnceWith('https://www.cssf.lu/wp-content/uploads/a_en.pdf');
       expect(vm.readPdf).not.toHaveBeenCalled();
     });
 
@@ -1332,5 +1935,64 @@ describe('choosing an annex or a recital', () => {
     now.mockReturnValue(1000 + SCROLL_SETTLE_MS + 1);
     show({ ...vm, visibleUnitId: 'art-8' });
     expect(q('.unit-label').textContent).toBe('Article 8');
+  });
+});
+
+describe('the panel with its real client', () => {
+  function Live() {
+    return <Panel vm={usePanel()} />;
+  }
+  type Loose = Record<string, (...args: unknown[]) => unknown>;
+  const spyOnTabs = (name: string) => vi.spyOn(fakeBrowser.tabs as unknown as Loose, name);
+  const tab = { id: 7, windowId: 1, url: URL_A };
+
+  async function open(): Promise<void> {
+    spyOnTabs('query').mockResolvedValue([tab]);
+    spyOnTabs('get').mockResolvedValue(tab);
+    spyOnTabs('sendMessage').mockResolvedValue({ ok: true, document: legalText() });
+    spyOnTabs('connect').mockReturnValue({
+      ...{ postMessage: vi.fn(), disconnect: vi.fn() },
+      onMessage: { addListener: vi.fn() },
+      onDisconnect: { addListener: vi.fn() },
+    });
+    void act(() => {
+      render(<Live />, container);
+    });
+    // The effects run at the end of each act: the settings, the tab, then the document.
+    for (let round = 0; round < 20 && !container.querySelector('.search-input'); round++) await settle(5);
+  }
+
+  it('keeps the query and the results when the reader goes to another tab and back', async () => {
+    await open();
+    const field = q('.search-input') as HTMLInputElement;
+    void act(() => {
+      field.value = 'governance';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    field.focus();
+    for (const tabId of [8, 7]) {
+      // Not inside act, which would draw the panel once at the end and hide a "Loading" in between.
+      await fakeBrowser.tabs.onActivated.trigger({ tabId, windowId: 1 });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      // The same element: the panel was not drawn again.
+      expect(q('.search-input')).toBe(field);
+      expect(field.value).toBe('governance');
+      expect(document.activeElement).toBe(field);
+      expect(container.querySelectorAll('.search-result')).toHaveLength(1);
+    }
+  });
+
+  it('moves one article per key, however fast the keys, and shows the one it goes to', async () => {
+    await open();
+    const label = () => q('.unit-detail .unit-label').textContent;
+    const first = [...container.querySelectorAll<HTMLElement>('.outline-unit')][0]!;
+    click(first);
+    expect(label()).toBe('Article 5');
+    for (const expected of ['Article 6', 'Article 7', 'Article 8']) {
+      void act(() => {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true, cancelable: true }));
+      });
+      expect(label()).toBe(expected);
+    }
   });
 });

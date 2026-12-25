@@ -257,3 +257,64 @@ describe('background on Firefox', () => {
     }
   });
 });
+
+describe('welcome page', () => {
+  const welcome = 'chrome-extension://test-extension-id/welcome.html';
+
+  it.each([['Chrome'], ['Firefox']])('opens once after a first installation on %s, in a new tab', async (name) => {
+    vi.stubEnv('FIREFOX', String(name === 'Firefox'));
+    const create = spyOn(fakeBrowser.tabs, 'create').mockResolvedValue(tab(9));
+    startWorker();
+    expect(create).not.toHaveBeenCalled();
+    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'install' });
+    await flush();
+    expect(create.mock.calls).toEqual([[{ url: welcome }]]);
+    // A packaged page: the button and the panel stay off on it.
+    await fakeBrowser.runtime.onStartup.trigger();
+    await flush();
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('never opens a second time, even when the browser reports the installation again', async () => {
+    const create = spyOn(fakeBrowser.tabs, 'create').mockImplementation(async () => {
+      // Marked before it opens: a worker stopped at this moment does not open it twice either.
+      expect(await fakeBrowser.storage.local.get('welcomeShown')).toEqual({ welcomeShown: true });
+      return tab(9);
+    });
+    startWorker();
+    for (let time = 0; time < 2; time++) {
+      await fakeBrowser.runtime.onInstalled.trigger({ reason: 'install' });
+      await flush();
+    }
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens when the storage cannot be read', async () => {
+    vi.spyOn(fakeBrowser.storage.local, 'get').mockRejectedValue(new Error('storage'));
+    const create = spyOn(fakeBrowser.tabs, 'create').mockResolvedValue(tab(9));
+    startWorker();
+    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'install' });
+    await flush();
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('never opens after an update of the extension or of the browser', async () => {
+    const create = spyOn(fakeBrowser.tabs, 'create').mockResolvedValue(tab(9));
+    startWorker();
+    for (const reason of ['update', 'chrome_update', 'shared_module_update'] as const) {
+      await fakeBrowser.runtime.onInstalled.trigger({ reason });
+    }
+    await flush();
+    expect(create).not.toHaveBeenCalled();
+    // The rest of the work is done all the same.
+    expect(enable).toHaveBeenCalledWith(1);
+  });
+
+  it('does not matter when no window can show it', async () => {
+    spyOn(fakeBrowser.tabs, 'create').mockRejectedValue(new Error('No current window'));
+    startWorker();
+    await fakeBrowser.runtime.onInstalled.trigger({ reason: 'install' });
+    await flush();
+    expect(enable).toHaveBeenCalledWith(1);
+  });
+});
