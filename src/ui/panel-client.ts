@@ -3,6 +3,9 @@
  * content script for the parsed document, keeps a port open while the panel is visible (that port is
  * what keeps the cross-reference links in the page) and follows tab changes.
  *
+ * A tab that shows a PDF has no page to ask: the client offers to read the file, does it on a click only
+ * (src/pdf/open.ts), keeps the result in memory, and moves the browser's PDF viewer through the address.
+ *
  * Framework-free on purpose: the Preact components only subscribe to its state.
  */
 import { browser, type Browser } from 'wxt/browser';
@@ -14,9 +17,21 @@ import {
   type GetDocumentResponse,
   type PanelToContent,
 } from '../core/messages';
-import type { RegDocument } from '../core/model';
+import type { PdfDetails, RegDocument } from '../core/model';
 import { loadDisclosureAccepted } from '../core/storage';
-import { isSupportedUrl, looksLikePdfUrl } from '../core/urls';
+import { isSupportedUrl, looksLikePdfUrl, withoutFragment } from '../core/urls';
+import type { OpenPdfFailureReason, OpenPdfOptions, OpenPdfOutcome, OpenPdfProgress } from '../pdf/open';
+
+/** The tab shows a PDF: an offer to read it, then the progress of the reading, or why it failed. */
+export interface PdfState {
+  kind: 'pdf';
+  tabId: number;
+  /** Address of the file, as the tab shows it. */
+  url: string;
+  /** Set while the file is downloaded and read. */
+  progress?: OpenPdfProgress;
+  failure?: { reason: OpenPdfFailureReason; detail?: string };
+}
 
 export type PanelState =
   | { kind: 'loading' }
@@ -24,14 +39,33 @@ export type PanelState =
   | { kind: 'unsupported' }
   /** Firefox lets users withhold host permissions: the panel must ask, from a click. */
   | { kind: 'permission-required' }
-  /** PDF pages are out of scope in v1: the panel says so and offers the empty export. */
-  | { kind: 'pdf'; url: string }
+  | PdfState
   /** First-run disclosure not accepted yet: the page has not been read. */
   | { kind: 'consent-required' }
   | { kind: 'error'; detail?: string }
   | { kind: 'ready'; tabId: number; document: RegDocument };
 
 const CONTENT_SCRIPT_FILE = '/content-scripts/content.js';
+
+/** Parsed PDFs kept while the panel is open, so that coming back to a tab downloads nothing again. */
+const MAX_FILES = 5;
+/** Wait before the PDF viewer moves: holding an arrow key must not reload it at every step. */
+export const JUMP_DELAY_MS = 150;
+/** Longest wait for the tab to report the new address before the reload. */
+export const ADDRESS_TIMEOUT_MS = 1500;
+/** Points left above the target, so that its first line is not cut by the edge of the viewer. */
+const JUMP_MARGIN = 8;
+
+type OpenPdf = (url: string, options: OpenPdfOptions) => Promise<OpenPdfOutcome>;
+
+/** Loads the downloader, the parser and pdf.js on the first click, not with the panel. */
+const openPdfOnDemand: OpenPdf = async (url, options) => (await import('../pdf/open')).openPdf(url, options);
+
+interface OpenFile {
+  document: RegDocument;
+  /** The entry the reader chose last: nothing tells the panel where the PDF viewer is scrolled. */
+  unitId: string | null;
+}
 
 export class PanelClient {
   private state: PanelState = { kind: 'loading' };
@@ -45,12 +79,19 @@ export class PanelClient {
   private pageLinks: boolean | undefined;
   private generation = 0;
   private started = false;
+  /** Parsed PDFs by address without fragment, the oldest first. In memory only. */
+  private readonly files = new Map<string, OpenFile>();
+  /** The PDF being downloaded and read. */
+  private reading: AbortController | undefined;
+  private jumpTimer: ReturnType<typeof setTimeout> | undefined;
+  private jumpSequence = 0;
 
   constructor(
     private readonly onState: (state: PanelState) => void,
     private readonly onEvent: (event: ContentToPanel) => void,
     /** Debug and end-to-end tests open the panel as a plain tab: `sidepanel.html?tabId=12`. */
     private readonly forcedTabId: number | undefined = readForcedTabId(),
+    private readonly openPdf: OpenPdf = openPdfOnDemand,
   ) {}
 
   start(): void {
@@ -66,17 +107,21 @@ export class PanelClient {
     browser.tabs.onActivated.removeListener(this.handleActivated);
     browser.tabs.onUpdated.removeListener(this.handleUpdated);
     this.closePort();
+    this.stopPdfWork();
   }
 
   /** Reads the active tab again. Called at start, on tab changes, and after the disclosure is accepted. */
   async refresh(): Promise<void> {
     const generation = ++this.generation;
     this.closePort();
+    this.stopPdfWork();
     this.publish({ kind: 'loading' });
     const next = await this.resolveState();
     if (generation !== this.generation) return; // a newer refresh took over
-    if (next.kind === 'ready') this.openPort(next.tabId);
+    // The PDF viewer has no page to inject links into, and no visible unit to report.
+    if (next.kind === 'ready' && !next.document.pdf) this.openPort(next.tabId);
     this.publish(next);
+    this.announceFileUnit();
   }
 
   private async resolveState(): Promise<PanelState> {
@@ -91,7 +136,12 @@ export class PanelClient {
       const missing = isFirefoxBuild() && !(await this.hasHostPermissions());
       return { kind: missing ? 'permission-required' : 'unsupported' };
     }
-    if (looksLikePdfUrl(tab.url)) return { kind: 'pdf', url: tab.url ?? '' };
+    const url = tab.url ?? '';
+    if (looksLikePdfUrl(url)) {
+      // Same gate as for a page: nothing is read, or offered, before the first-run notice is accepted.
+      const accepted = await loadDisclosureAccepted().catch(() => false);
+      return accepted ? this.pdfState(tab.id, url) : { kind: 'consent-required' };
+    }
 
     const response = await this.requestDocument(tab.id);
     if (!response) return { kind: 'error' };
@@ -100,8 +150,87 @@ export class PanelClient {
       if (response.reason === 'unsupported') return { kind: 'unsupported' };
       return { kind: 'error', ...(response.detail ? { detail: response.detail } : {}) };
     }
-    if (response.document.pageKind === 'pdf') return { kind: 'pdf', url: response.document.url };
+    if (response.document.pageKind === 'pdf') return this.pdfState(tab.id, url);
     return { kind: 'ready', tabId: tab.id, document: response.document };
+  }
+
+  /** The document when this file was already read in this panel, the offer to read it otherwise. */
+  private pdfState(tabId: number, url: string): PanelState {
+    const file = this.files.get(withoutFragment(url));
+    return file ? { kind: 'ready', tabId, document: file.document } : { kind: 'pdf', tabId, url };
+  }
+
+  /**
+   * Downloads the PDF of the tab from its own site and reads it. Only ever called from the click on "Read
+   * this PDF" or "Retry": nothing else in the panel makes this request.
+   */
+  async readPdf(): Promise<void> {
+    if (this.state.kind !== 'pdf' || this.reading) return;
+    const { tabId, url } = this.state;
+    const controller = new AbortController();
+    this.reading = controller;
+    const base: PdfState = { kind: 'pdf', tabId, url };
+    this.publish({ ...base, progress: { step: 'downloading', done: 0 } });
+    // The browser may not have reported a navigation yet: only the file that the tab shows is downloaded.
+    const tab = await browser.tabs.get(tabId).catch(() => undefined);
+    if (this.reading !== controller) return;
+    if (withoutFragment(tab?.url ?? '') !== withoutFragment(url)) {
+      void this.refresh();
+      return;
+    }
+    const outcome = await this.openPdf(url, {
+      signal: controller.signal,
+      onProgress: (progress) => {
+        if (this.reading === controller) this.publish({ ...base, progress });
+      },
+    }).catch((error: unknown): OpenPdfOutcome => ({ ok: false, reason: 'unreadable', detail: String(error) }));
+    if (this.reading !== controller) return; // cancelled, or the tab went elsewhere
+    this.reading = undefined;
+    if (!outcome.ok) {
+      const { reason, detail } = outcome;
+      this.publish({ ...base, failure: { reason, ...(detail === undefined ? {} : { detail }) } });
+      return;
+    }
+    const { document } = outcome;
+    this.files.set(withoutFragment(url), { document, unitId: firstUnit(document, url) });
+    for (const oldest of this.files.keys()) {
+      if (this.files.size <= MAX_FILES) break;
+      this.files.delete(oldest);
+    }
+    this.publish({ kind: 'ready', tabId, document });
+    this.announceFileUnit();
+  }
+
+  /** Stops the download or the reading, and shows the offer again. */
+  cancelPdf(): void {
+    if (this.state.kind !== 'pdf' || !this.reading) return;
+    const { tabId, url } = this.state;
+    this.stopPdfWork();
+    this.publish({ kind: 'pdf', tabId, url });
+  }
+
+  /** Shows a PDF of a supported site in the tab, as its link in the page does. The panel then offers to read it. */
+  showPdf(url: string): void {
+    if (this.tabId === undefined || !isSupportedUrl(url)) return;
+    void browser.tabs.update(this.tabId, { url }).catch(() => undefined);
+  }
+
+  private stopPdfWork(): void {
+    this.reading?.abort();
+    this.reading = undefined;
+    clearTimeout(this.jumpTimer);
+    this.jumpSequence++;
+  }
+
+  /** The PDF on screen, once it has been read. */
+  private openFile(): OpenFile | undefined {
+    if (this.state.kind !== 'ready' || !this.state.document.pdf) return undefined;
+    return this.files.get(this.state.document.url);
+  }
+
+  private announceFileUnit(): void {
+    const file = this.openFile();
+    if (file) this.onEvent({ type: 'visible-unit', unitId: file.unitId });
   }
 
   /** Must be called from a click handler (Firefox only). */
@@ -112,7 +241,47 @@ export class PanelClient {
   }
 
   scrollTo(targetId: string, paragraph?: string): void {
+    const file = this.openFile();
+    if (file) {
+      const { articles, pdf } = file.document;
+      const unit = articles.find((u) => u.id === targetId) ?? articles.find((u) => u.path.includes(targetId));
+      if (unit) file.unitId = unit.id;
+      this.announceFileUnit();
+      const fragment = pdf && pdfFragment(pdf, targetId, isFirefoxBuild());
+      if (fragment) this.scheduleJump(`${file.document.url}#${fragment}`);
+      return;
+    }
     this.send({ type: 'scroll-to', targetId, ...(paragraph ? { paragraph } : {}) });
+  }
+
+  private scheduleJump(target: string): void {
+    clearTimeout(this.jumpTimer);
+    const sequence = ++this.jumpSequence;
+    this.jumpTimer = setTimeout(() => {
+      void this.jump(target, sequence).catch(() => undefined); // the tab went away
+    }, JUMP_DELAY_MS);
+  }
+
+  /**
+   * Moves the browser's PDF viewer. On Chrome, a new fragment alone changes the address and nothing else:
+   * the viewer reads it when the tab loads, and a reload asked before the tab reports the new address
+   * brings back the old place. Firefox follows the fragment by itself.
+   */
+  private async jump(target: string, sequence: number): Promise<void> {
+    const tabId = this.tabId;
+    if (tabId === undefined) return;
+    const { url } = await browser.tabs.get(tabId);
+    // The reader may have left the file meanwhile: never bring the tab back to it.
+    if (sequence !== this.jumpSequence || url === undefined) return;
+    if (withoutFragment(url) !== withoutFragment(target)) return;
+    const moved = url !== target;
+    if (moved) {
+      const reported = waitForAddress(tabId, target);
+      await browser.tabs.update(tabId, { url: target });
+      await reported;
+      if (sequence !== this.jumpSequence) return;
+    }
+    if (!moved || !isFirefoxBuild()) await browser.tabs.reload(tabId);
   }
 
   /**
@@ -225,14 +394,32 @@ export class PanelClient {
     // the browser reports 'loading' then 'complete'. The document is the same, so the panel keeps
     // everything (open groups and sections, scroll position) instead of reading the page again.
     const url = tab?.url ?? changeInfo.url;
+    if (url !== undefined && this.isFileOnScreen(url)) {
+      if (changeInfo.status === 'complete') this.tabUrl = url;
+      return;
+    }
     if (this.state.kind === 'ready' && url !== undefined && this.isFragmentOnly(url)) {
       if (changeInfo.status === 'complete') this.tabUrl = url;
       return;
     }
     // `complete` covers reloads and navigations, including the EUR-Lex WAF interstitial reloading itself.
     if (changeInfo.status === 'complete') void this.refresh();
-    else if (changeInfo.status === 'loading' && this.state.kind === 'ready') this.publish({ kind: 'loading' });
+    else if (changeInfo.status === 'loading' && (this.state.kind === 'ready' || this.state.kind === 'pdf')) {
+      // The offer goes too: a click must not download a file that the tab no longer shows.
+      this.stopPdfWork();
+      this.publish({ kind: 'loading' });
+    }
   };
+
+  /**
+   * True when `url` is the PDF being read or already read. Every load of it is ignored, reloads included:
+   * the panel reloads the viewer itself to move it, and reading the file again takes a click.
+   */
+  private isFileOnScreen(url: string): boolean {
+    const { state } = this;
+    if (state.kind === 'ready') return state.document.pdf !== undefined && withoutFragment(url) === state.document.url;
+    return state.kind === 'pdf' && this.reading !== undefined && withoutFragment(url) === withoutFragment(state.url);
+  }
 
   /** True when `url` is the page read last time with another fragment only: not a reload, not another page. */
   private isFragmentOnly(url: string): boolean {
@@ -251,8 +438,43 @@ function isFirefoxBuild(): boolean {
   return flag === true || flag === 'true';
 }
 
-function withoutFragment(url: string): string {
-  return url.split('#', 1)[0] ?? '';
+/**
+ * The place of an entry, in the parameters that the PDF viewer of the browser reads from the address, with the
+ * page as wide as the window. Chrome counts from the top of the page in pixels (96 per inch), Firefox from
+ * the bottom in points (72 per inch). A viewer that knows neither still opens the right page.
+ */
+export function pdfFragment(pdf: PdfDetails, id: string, firefox: boolean): string | undefined {
+  const position = pdf.positions[id];
+  if (!position) return undefined;
+  const page = `page=${position.page}`;
+  const top = position.top + JUMP_MARGIN;
+  if (firefox) return `${page}&zoom=page-width,0,${Math.round(top)}`;
+  const height = pdf.pageHeights[position.page - 1];
+  return height === undefined ? page : `${page}&view=FitH,${Math.max(0, Math.round(((height - top) * 96) / 72))}`;
+}
+
+/** The unit to show first: the one at the page named in the address (`#page=12`), else the first one. */
+function firstUnit(document: RegDocument, url: string): string | null {
+  const units = document.articles;
+  const page = Number(/[#&]page=(\d+)/.exec(url)?.[1] ?? '1');
+  const before = units.filter((unit) => (unit.page ?? 1) <= page);
+  return (units.find((unit) => unit.page === page) ?? before.at(-1) ?? units[0])?.id ?? null;
+}
+
+/** Resolves when the tab reports the address, or after a while: some browsers write it differently. */
+function waitForAddress(tabId: number, address: string): Promise<void> {
+  return new Promise((resolve) => {
+    const finish = (): void => {
+      clearTimeout(timer);
+      browser.tabs.onUpdated.removeListener(listener);
+      resolve();
+    };
+    const listener = (id: number, change: Browser.tabs.OnUpdatedInfo, tab?: Browser.tabs.Tab): void => {
+      if (id === tabId && (change.url ?? tab?.url) === address) finish();
+    };
+    const timer = setTimeout(finish, ADDRESS_TIMEOUT_MS);
+    browser.tabs.onUpdated.addListener(listener);
+  });
 }
 
 function readForcedTabId(): number | undefined {

@@ -12,8 +12,9 @@ export function isSupportedUrl(url: string | undefined): boolean {
 }
 
 /**
- * PDF pages cannot be parsed in v1. Besides the obvious `.pdf`, EUR-Lex serves PDFs from
- * `/legal-content/EN/TXT/PDF/?uri=...` and from ELI URLs ending in `/pdf`.
+ * True for the address of a PDF, which has no page to parse: the panel offers to read the file instead.
+ * Besides the obvious `.pdf`, EUR-Lex serves PDFs from `/legal-content/EN/TXT/PDF/?uri=...` and from ELI
+ * URLs ending in `/pdf`.
  */
 export function looksLikePdfUrl(url: string | undefined): boolean {
   if (!url) return false;
@@ -24,4 +25,9 @@ export function looksLikePdfUrl(url: string | undefined): boolean {
   } catch {
     return false;
   }
+}
+
+/** The address without its fragment: two places of the same page or file have the same one. */
+export function withoutFragment(url: string): string {
+  return url.split('#', 1)[0] ?? '';
 }

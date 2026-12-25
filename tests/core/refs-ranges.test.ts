@@ -485,3 +485,204 @@ describe('ranges of points and paragraphs inside one unit', () => {
     expectOutgoingMatchesIncoming(fr, frGraph);
   });
 });
+
+describe('numbered points of a circular', () => {
+  function point(id: string, number: string, text: string, part = 'prt-I'): Article {
+    return { id, kind: 'paragraph', number, label: `Point ${number}`, path: [part], paragraphs: [{ text }], text };
+  }
+  /** Parts I and II both start at point 1, as in Circular CSSF 12/552. */
+  function circular(text: string, language = 'en'): RegDocument {
+    const part = (roman: string, last: number) =>
+      Array.from({ length: last }, (_, i) =>
+        point(`prt-${roman}.pt-${i + 1}`, String(i + 1), roman === 'II' && i === 0 ? text : 'Text.', `prt-${roman}`),
+      );
+    const articles = [...part('I', 12), ...part('II', 8)];
+    return emptyDocument({
+      source: 'cssf',
+      url: 'https://www.cssf.lu/a.pdf',
+      language,
+      pageKind: 'legal-text',
+      articles,
+    });
+  }
+  const cited = (document: RegDocument) =>
+    unitReferences({ document, graph: buildRefGraph(document) }, 'prt-II.pt-1').map((r) => [r.label, r.targetId]);
+
+  it('links "point 5" to that point, not to the one being read', () => {
+    expect(cited(circular('See point 5.'))).toEqual([['Point 5', 'prt-II.pt-5']]);
+    expect(cited(circular('Voir le point 5.', 'fr'))).toEqual([['Point 5', 'prt-II.pt-5']]);
+    expect(cited(circular('See paragraph 5.'))).toEqual([['Point 5', 'prt-II.pt-5']]);
+    expect(cited(circular('See paragraph 5(a).'))).toEqual([['Point 5, point (a)', 'prt-II.pt-5']]);
+  });
+
+  it('looks in the Part being read first, then in the others', () => {
+    expect(cited(circular('See point 11.'))).toEqual([['Point 11', 'prt-I.pt-11']]);
+    expect(cited(circular('See point 50.'))).toEqual([]);
+  });
+
+  it('leaves "point (a)" inside the point being read, and "point 3 of Article 5" out', () => {
+    expect(cited(circular('See point (a) and point 3 of Article 5.'))).toEqual([]);
+  });
+
+  it('counts a range of points for each of them', () => {
+    const document = circular('See points 3 to 5.');
+    expect(cited(document)).toEqual([['Points 3 to 5', 'prt-II.pt-3']]);
+    const { incoming } = buildRefGraph(document);
+    expect(Object.keys(incoming)).toEqual(['prt-II.pt-3', 'prt-II.pt-4', 'prt-II.pt-5']);
+  });
+});
+
+describe('points of another act, in a circular (sentences of Circular CSSF 22/806)', () => {
+  const unit = (number: number, text = 'Text.'): Article => {
+    const label = `Point ${number}`;
+    return {
+      ...{ id: `pt-${number}`, kind: 'paragraph', number: String(number), label, path: ['cpt-2'], text },
+      paragraphs: [{ text }],
+    };
+  };
+  const chapter = (number: string) => {
+    const label = `Chapter ${number}`;
+    return { ...({ id: `cpt-${number}`, kind: 'chapter', number, label } as const), children: [], articleIds: [] };
+  };
+  function references(text: string, language: string) {
+    const document = emptyDocument({
+      ...{ source: 'cssf', url: 'https://www.cssf.lu/a.pdf', language, pageKind: 'legal-text' },
+      outline: [chapter('2'), chapter('16')],
+      articles: [unit(1, text), ...Array.from({ length: 12 }, (_, at) => unit(at + 2))],
+      annexes: [{ id: 'anx', number: '', label: 'Annex', text: 'List of implemented Guidelines.' }],
+    });
+    return unitReferences({ document, graph: buildRefGraph(document) }, 'pt-1').map((r) => [r.label, r.targetId]);
+  }
+
+  it('reads "point 8 of Annex of the LPS" as a point of the law', () => {
+    expect(
+      references('Institutions that only provide the service in point 8 of Annex of the LPS are not included.', 'en'),
+    ).toEqual([['point 8 of Annex of the LPS', null]]);
+    expect(
+      references(
+        'Les établissements qui fournissent uniquement le service visé au point 8 de l’annexe de la LSP.',
+        'fr',
+      ),
+    ).toEqual([['point 8 de l’annexe de la LSP', null]]);
+  });
+
+  it('gives both articles of a French enumeration to their law, each with its paragraph', () => {
+    expect(
+      references(
+        'Conformément aux articles 36-2 et 37-1, paragraphe 5, de la LSF, et aux articles 11, paragraphe 4, et 24-7, ' +
+          'paragraphe 4, de la LSP, le cas échéant.',
+        'fr',
+      ),
+    ).toEqual([
+      ['Article 36-2 de la LSF', null],
+      ['Article 37-1(5) de la LSF', null],
+      ['Article 11(4) de la LSP', null],
+      ['Article 24-7(4) de la LSP', null],
+    ]);
+    expect(references('Voir les articles 11, paragraphe 4, et 24, paragraphe 5, de la LSP.', 'fr')).toEqual([
+      ['Article 11(4) de la LSP', null],
+      ['Article 24(5) de la LSP', null],
+    ]);
+  });
+
+  it('reads an English enumeration where each article comes with its own law', () => {
+    const text = 'In accordance with Articles 36-2 LFS, 37-1(5) LFS, 11(4) LPS and 24-7(4) LPS, where applicable.';
+    expect(references(text, 'en').map(([label]) => label)).toEqual([
+      'Article 36-2 of the LFS',
+      'Article 37-1(5) of the LFS',
+      'Article 11(4) of the LPS',
+      'Article 24-7(4) of the LPS',
+    ]);
+    expect(references('Articles 5 LFS and 12 months later, point 4 applies.', 'en')).toEqual([
+      ['Point 4', 'pt-4'],
+      ['Article 5 of the LFS', null],
+    ]);
+  });
+
+  it('keeps the full name of a Luxembourg law, which is not the directive', () => {
+    expect(references('Companies under Chapter 16 of the UCITS Law and Article 61(1) BRRD Law.', 'en')).toEqual([
+      ['Chapter 16 of the UCITS Law', null],
+      ['Article 61(1) of the BRRD Law', null],
+    ]);
+    expect(references('En vertu du chapitre 16 de la Loi OPCVM et de l’article 66 de la Loi BRRD.', 'fr')).toEqual([
+      ['Chapitre 16 de la Loi OPCVM', null],
+      ['Article 66 de la Loi BRRD', null],
+    ]);
+    expect(references('Article 41(2a) LFS or Article 30(2a) LPS, where applicable.', 'en')).toEqual([
+      ['Article 41(2a) of the LFS', null],
+      ['Article 30(2a) of the LPS', null],
+    ]);
+    expect(references('Article 2 of the BRRD applies.', 'en')).toEqual([['Article 2 of BRRD', null]]);
+  });
+
+  it('reads the Part and the paragraph "2bis" printed before the law', () => {
+    expect(references('In line with the requirements of Chapter 2 of Part IV of the LFS.', 'en')).toEqual([
+      ['Chapter 2 of the LFS', null],
+    ]);
+    expect(references('Conformément à l’article 41, paragraphe 2bis, de la LSF.', 'fr')).toEqual([
+      ['Article 41(2bis) de la LSF', null],
+    ]);
+  });
+
+  it('links nothing to an abbreviation it does not know, and still links what belongs to the circular', () => {
+    expect(references('See point 4 of the XYZ and Chapter 2 of the GHI Guidelines.', 'en').map(([, id]) => id)).toEqual(
+      [null, null],
+    );
+    expect(references('See point 4, Chapter 2 and points 5 to 7 of this circular.', 'en').map(([, id]) => id)).toEqual([
+      'pt-4',
+      'pt-5',
+      'cpt-2',
+    ]);
+    expect(references('Voir le point 4 et l’annexe.', 'fr').map(([, id]) => id)).toEqual(['pt-4', 'anx']);
+  });
+});
+
+describe('sub-sections and sub-chapters of a circular', () => {
+  const node = (id: string, kind: OutlineNode['kind'], label: string, number: string, children: OutlineNode[] = []) => {
+    return { id, kind, label, number, children, articleIds: [] } satisfies OutlineNode;
+  };
+  function targets(text: string, language = 'en') {
+    const document = emptyDocument({
+      ...{ source: 'cssf', url: 'https://www.cssf.lu/a.pdf', language, pageKind: 'legal-text' },
+      outline: [
+        node('sct-1', 'section', 'Section 1', '1'),
+        node('cpt-4', 'chapter', 'Chapter 4', '4', [
+          node('cpt-4.hdg-4-3', 'heading', 'Sub-chapter 4.3', '4.3', [
+            node('cpt-4.sct-4-3-2', 'section', 'Section 4.3.2', '4.3.2', [
+              node('cpt-4.sbs-4-3-2-3', 'subsection', 'Sub-section 4.3.2.3', '4.3.2.3'),
+            ]),
+          ]),
+        ]),
+      ],
+      articles: [
+        { id: 'pt-1', kind: 'paragraph', number: '1', label: 'Point 1', path: [], paragraphs: [{ text }], text },
+      ],
+    });
+    return (buildRefGraph(document).outgoing['pt-1'] ?? []).map((reference) => [reference.raw, reference.targetId]);
+  }
+
+  it('links "sub-section 4.3.2.3" and "sub-chapter 4.3", in English and French (Circular CSSF 22/806)', () => {
+    expect(targets('See section 4.3.2 and sub-section 4.3.2.3, respectively.')).toEqual([
+      ['section 4.3.2', 'cpt-4.sct-4-3-2'],
+      ['sub-section 4.3.2.3', 'cpt-4.sbs-4-3-2-3'],
+    ]);
+    expect(targets('The principles set out in sub-chapter 4.3 apply.')).toEqual([['sub-chapter 4.3', 'cpt-4.hdg-4-3']]);
+    expect(targets('Voir la sous-section 4.3.2.3 et le sous-chapitre 4.3.', 'fr')).toEqual([
+      ['sous-section 4.3.2.3', 'cpt-4.sbs-4-3-2-3'],
+      ['sous-chapitre 4.3', 'cpt-4.hdg-4-3'],
+    ]);
+  });
+
+  it('finds a dotted section under the name it has in the outline', () => {
+    expect(targets('In accordance with Section 4.3.2.3.')).toEqual([['Section 4.3.2.3', 'cpt-4.sbs-4-3-2-3']]);
+  });
+
+  it('never reads "Sub-section 1" of a regulation as Section 1', () => {
+    expect(targets('In accordance with Sub-section 1.')).toEqual([]);
+    expect(targets('Conformément à la sous-section 1.', 'fr')).toEqual([]);
+  });
+
+  it('keeps a sub-section of another act out', () => {
+    expect(targets('See sub-section 4.3.2.3 of Circular CSSF 12/552.').map(([, id]) => id)).toEqual([undefined]);
+  });
+});

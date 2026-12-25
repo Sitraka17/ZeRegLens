@@ -15,13 +15,13 @@ three targets against this set.
 
 ## Permissions NOT requested
 
-| Permission                             | Why it is absent                                                                                                                                                                                                                                                                                                                                     |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tabs`                                 | Not needed: without it the browser hides the URL and title of every tab outside the six hosts below. `tabs.query` serves only to switch the toolbar button and the panel on or off per tab (service worker, at install, at startup and when site access changes) and to find the active tab (panel); both see the URL of tabs on the six hosts only. |
-| `activeTab`                            | Not needed: `scripting` with `host_permissions` is more explicit about which sites are accessed.                                                                                                                                                                                                                                                     |
-| `webRequest` / `declarativeNetRequest` | The extension does not intercept, block or modify network traffic.                                                                                                                                                                                                                                                                                   |
-| `cookies`                              | The extension does not read or write cookies.                                                                                                                                                                                                                                                                                                        |
-| `history` / `bookmarks`                | Not relevant to the extension's purpose.                                                                                                                                                                                                                                                                                                             |
+| Permission                             | Why it is absent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tabs`                                 | Not needed: without it the browser hides the URL and title of every tab outside the six hosts below. `tabs.query` serves only to switch the toolbar button and the panel on or off per tab (service worker, at install, at startup and when site access changes) and to find the active tab (panel); both see the URL of tabs on the six hosts only. For a PDF, the panel also calls `tabs.get`, `tabs.update` and `tabs.reload` on the tab it follows, to open the file from a landing page and to move the PDF viewer; none of them needs the permission. |
+| `activeTab`                            | Not needed: `scripting` with `host_permissions` is more explicit about which sites are accessed.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `webRequest` / `declarativeNetRequest` | The extension does not intercept, block or modify network traffic.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `cookies`                              | The extension does not read or write cookies.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `history` / `bookmarks`                | Not relevant to the extension's purpose.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 ## Host permissions
 
@@ -38,6 +38,10 @@ storage on any browser: the panel sends it the first-run choice and the
 page links choice. Host access also gives the service worker the URL of
 tabs on these domains only: that is how it enables the toolbar button and
 the panel there without the `tabs` permission.
+
+Host access has one more use, since 0.2.0: it lets the panel download the PDF
+that the tab shows, when the user clicks "Read this PDF" (see below). It is
+the same six hosts: no permission was added.
 
 | Host                            | Content parsed                                       |
 | ------------------------------- | ---------------------------------------------------- |
@@ -57,12 +61,40 @@ access without waiting for the next navigation. On Chrome and Edge, site
 access is managed from the browser's extensions menu or the extension's
 details page.
 
+## PDF files
+
+The browser's PDF viewer gives an extension no access to the text, so the
+panel has to get the file itself. `src/pdf/download.ts` does it, under these
+conditions:
+
+- only after a click on "Read this PDF" (or "Retry"), once the first-run
+  notice is accepted. The screen with the button says what will happen and
+  names the site;
+- one GET request for the address shown in the tab, over https, on one of the
+  six hosts, default port. Any other address is refused before the request;
+- redirects are not followed, whatever their target: the reading stops and
+  the panel says so;
+- no cookie, no referrer, no body, no copy in the browser's cache
+  (`credentials: 'omit'`, `referrerPolicy: 'no-referrer'`,
+  `cache: 'no-store'`);
+- the transfer stops at 15 MB. Files over 500 pages are not read.
+
+The file is read in the panel by the packaged pdf.js, which receives bytes and
+never an address. The text stays in the memory of the panel (the last five
+files) and is gone when the panel closes; it is not written to
+`storage.local`.
+
+To show an entry, the panel changes the fragment of the tab's address
+(`#page=12...`). On Chrome and Edge it then reloads the tab, because their
+viewer reads the fragment only when it loads: the browser may ask the site for
+the file again, as with any reload.
+
 ## Remote AI endpoint
 
 The optional remote AI endpoint is not a host permission: the user types
-its URL in Settings, and `src/ai/remote.ts` (the only file allowed to make
-a network request) sends to it only after the user has activated that exact
-origin and model on the activation screen, and, on Firefox, granted the
+its URL in Settings, and `src/ai/remote.ts` (with `src/pdf/download.ts`, one
+of the two files allowed to make a network request) sends to it only after the
+user has activated that exact origin and model on the activation screen, and, on Firefox, granted the
 data collection permission described below. These checks run again before
 every request, so a long article split into several requests stops at the
 next one when the activation ends. Redirects from the endpoint are not
@@ -89,7 +121,9 @@ waiting for the next navigation.
 The `data_collection_permissions` block declares:
 
 - `required: ["none"]`: by default, nothing is collected, and processing
-  happens locally in the browser.
+  happens locally in the browser. The download of a PDF does not change this:
+  the site only gets the address it has just served to the tab, and the text
+  read from the file is not sent.
 - `optional: ["websiteContent"]`: the text of the article to summarize is
   sent to the remote AI endpoint the user typed. Two steps are needed
   before anything is sent:

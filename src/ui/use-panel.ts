@@ -55,6 +55,9 @@ export interface PanelClientLike {
   requestHostPermissions(): Promise<boolean>;
   scrollTo(targetId: string, paragraph?: string): void;
   setPageLinks(enabled: boolean): void;
+  readPdf(): Promise<void>;
+  cancelPdf(): void;
+  showPdf(url: string): void;
 }
 
 export interface UsePanelOptions {
@@ -112,6 +115,11 @@ export interface PanelViewModel {
   /** Reads the page again: the way out of the error screen. */
   retry: () => void;
   requestPermissions: () => void;
+  /** Downloads the PDF of the tab again and reads it. For the click on "Read this PDF" or "Retry" only. */
+  readPdf: () => void;
+  cancelPdf: () => void;
+  /** Shows a PDF linked from the landing page in the tab. */
+  showPdf: (url: string) => void;
   acceptConsent: () => void;
   scrollTo: (targetId: string, paragraph?: string) => void;
   togglePageLinks: () => void;
@@ -575,6 +583,18 @@ export function usePanel(options: UsePanelOptions = {}): PanelViewModel {
     void clientRef.current?.requestHostPermissions();
   }, []);
 
+  const readPdf = useCallback(() => {
+    void clientRef.current?.readPdf();
+  }, []);
+
+  const cancelPdf = useCallback(() => {
+    clientRef.current?.cancelPdf();
+  }, []);
+
+  const showPdf = useCallback((url: string) => {
+    clientRef.current?.showPdf(url);
+  }, []);
+
   const acceptConsent = useCallback(() => {
     void import('@/core/storage').then(({ acceptDisclosure }) => {
       void acceptDisclosure().then(() => clientRef.current?.refresh());
@@ -624,6 +644,9 @@ export function usePanel(options: UsePanelOptions = {}): PanelViewModel {
     regenerate,
     retry,
     requestPermissions,
+    readPdf,
+    cancelPdf,
+    showPdf,
     acceptConsent,
     scrollTo,
     togglePageLinks,

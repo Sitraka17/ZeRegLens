@@ -36,8 +36,100 @@
     "description": "Button to request host permissions."
   },
   "panelPdf": {
-    "message": "Les pages PDF ne sont pas encore prises en charge.",
-    "description": "Shown when the active tab is a PDF."
+    "message": "Cet onglet affiche un PDF. ZeRegLens peut le lire et afficher ici son plan, ses renvois et son glossaire.",
+    "description": "Shown when the active tab is a PDF that has not been read yet."
+  },
+  "pdfOfferHint": {
+    "message": "Si vous cliquez, l'extension télécharge à nouveau ce fichier depuis $1, sans cookies, et le lit dans votre navigateur. Le site reçoit une requête de téléchargement ordinaire.",
+    "description": "Under panelPdf, before anything is downloaded. $1 is the host of the site, for example www.cssf.lu."
+  },
+  "pdfRead": {
+    "message": "Lire ce PDF",
+    "description": "Button that downloads the PDF of the tab again and reads it."
+  },
+  "pdfCancel": {
+    "message": "Annuler",
+    "description": "Button that stops the download or the reading of a PDF."
+  },
+  "pdfDownloading": {
+    "message": "Téléchargement du PDF…",
+    "description": "Shown when the download of a PDF starts."
+  },
+  "pdfDownloadingSize": {
+    "message": "Téléchargement du PDF… $1 Mo",
+    "description": "Shown while a PDF is downloaded. $1 is the size received so far, in megabytes."
+  },
+  "pdfOpening": {
+    "message": "Lecture du PDF…",
+    "description": "Shown when the reading of a downloaded PDF starts, before the number of pages is known."
+  },
+  "pdfReading": {
+    "message": "Lecture de la page $1 sur $2…",
+    "description": "Shown while a PDF is read. $1 is the current page, $2 the number of pages."
+  },
+  "pdfNotice": {
+    "message": "Lu dans le PDF (pages : $1), sans les notes de bas de page. La mise en page peut causer des erreurs : vérifiez dans l'original.",
+    "description": "Banner above the outline of a document read from a PDF. $1 is the number of pages."
+  },
+  "pdfPage": {
+    "message": "p. $1",
+    "description": "Page number at the end of an outline entry, abbreviated."
+  },
+  "pdfOpen": {
+    "message": "Ouvrir le PDF",
+    "description": "Button on a landing page that shows the PDF of the document in the tab."
+  },
+  "pdfOpenLanguage": {
+    "message": "Ouvrir le PDF ($1)",
+    "description": "Same as pdfOpen, when the document has several languages. $1 is a language code, for example EN."
+  },
+  "pdfWebPage": {
+    "message": "Ouvrir la page web de cet acte",
+    "description": "Button on an act read from its PDF with parts missing: shows the web page of the same act in the tab."
+  },
+  "pdfErrorAddress": {
+    "message": "ZeRegLens ne télécharge que des fichiers des sites pris en charge.",
+    "description": "PDF error: the address is not a file of a supported site."
+  },
+  "pdfErrorRedirect": {
+    "message": "Le site a redirigé le téléchargement vers une autre adresse, et ZeRegLens ne suit pas les redirections. Rechargez le PDF dans l'onglet, puis réessayez.",
+    "description": "PDF error: the site answered with another address."
+  },
+  "pdfErrorHttp": {
+    "message": "Le site n'a pas envoyé le fichier. Rechargez le PDF dans l'onglet, puis réessayez.",
+    "description": "PDF error: the site refused to send the file."
+  },
+  "pdfErrorNetwork": {
+    "message": "Le fichier n'a pas pu être téléchargé. Vérifiez votre connexion, puis réessayez.",
+    "description": "PDF error: no connection, or the transfer broke off."
+  },
+  "pdfErrorNotPdf": {
+    "message": "Le site a envoyé autre chose qu'un PDF. Rechargez le PDF dans l'onglet, puis réessayez.",
+    "description": "PDF error: the answer is a web page or another kind of file."
+  },
+  "pdfErrorTooLarge": {
+    "message": "Ce fichier est trop volumineux pour être lu ici (limite : $1 Mo).",
+    "description": "PDF error: file size over the limit. $1 is the limit in megabytes."
+  },
+  "pdfErrorTooManyPages": {
+    "message": "Ce fichier a trop de pages pour être lu ici (limite : $1).",
+    "description": "PDF error: page count over the limit. $1 is the limit."
+  },
+  "pdfErrorPassword": {
+    "message": "Ce fichier est protégé par un mot de passe : son texte ne peut pas être lu.",
+    "description": "PDF error: the file asks for a password."
+  },
+  "pdfErrorScan": {
+    "message": "Ce fichier est un document numérisé : ses pages sont des images, sans texte à lire.",
+    "description": "PDF error: scanned pages without a text layer."
+  },
+  "pdfErrorUnreadable": {
+    "message": "Ce PDF n'a pas pu être lu. Le fichier est peut-être endommagé.",
+    "description": "PDF error: damaged file, or no structure and no text recognized."
+  },
+  "pdfWebPageHint": {
+    "message": "Si le site publie aussi ce texte sous forme de page web, ouvrez cette page : ZeRegLens peut la lire.",
+    "description": "Under a PDF error that a web page version of the text avoids."
   },
   "panelError": {
     "message": "Une erreur est survenue.",
@@ -566,5 +658,9 @@
   "optionsAboutSource": {
     "message": "Code source sur GitHub",
     "description": "Settings page, About section: link to the source code repository (opens in a new tab)."
+  },
+  "optionsAboutThirdParty": {
+    "message": "Logiciels tiers et licences",
+    "description": "Settings page, About section: link to the notices packaged with the extension (pdf.js and others, opens in a new tab)."
   }
 }

@@ -4,6 +4,7 @@
  * Messages come from the English catalogue (tests/setup.ts).
  */
 import { render } from 'preact';
+import { useState } from 'preact/hooks';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
@@ -13,6 +14,7 @@ import fr from '@@/public/_locales/fr/messages.json';
 import glossaryJson from '@data/glossary.json';
 import { AI_ERROR_CODES, UNAVAILABLE_REASONS, type AiErrorInfo, type SummaryResult } from '@/ai/provider';
 import { emptyDocument, type Article, type RegDocument } from '@/core/model';
+import { toJson } from '@/core/export';
 import { buildRefGraph } from '@/core/refs';
 import { DEFAULT_SETTINGS, type Settings } from '@/core/settings';
 import {
@@ -20,19 +22,24 @@ import {
   ERROR_EXPLANATIONS,
   NOTICE_KEYS,
   PANEL_BODY_ID,
+  PDF_FAILURES,
   PRIVACY_POLICY_URL,
   Panel,
+  SCROLL_SETTLE_MS,
   REASON_EXPLANATIONS,
   TAB_IDS,
   aiStatusView,
   applyUiLanguage,
   definitionCitesSource,
+  actWebPage,
+  documentPdfs,
   explainError,
   exportRequest,
   navigationStep,
+  pdfProgressText,
 } from '@/entrypoints/sidepanel/main';
 import { fakeGetMessage } from '../setup';
-import type { PanelState } from '@/ui/panel-client';
+import type { PanelState, PdfState } from '@/ui/panel-client';
 import type { PanelViewModel, SummaryState } from '@/ui/use-panel';
 
 // Fixtures
@@ -114,6 +121,9 @@ function fakeVm(overrides: Partial<PanelViewModel> = {}): PanelViewModel {
     downloadProgress: null,
     downloadError: null,
     downloadModel: vi.fn(),
+    readPdf: vi.fn(),
+    cancelPdf: vi.fn(),
+    showPdf: vi.fn(),
     tab: 'outline',
     setTab: vi.fn(),
     visibleUnitId: 'art-5',
@@ -849,6 +859,31 @@ describe('structure and keyboard focus', () => {
     expect(document.activeElement?.getAttribute('data-active')).toBe('true');
   });
 
+  it('keeps the focus on the selected row when the keys come faster than the page is drawn', async () => {
+    const view = legalText();
+    const ids = view.articles.map((unit) => unit.id);
+    // As the PDF client does: the view model follows each choice at once.
+    function Host() {
+      const [visibleUnitId, setVisible] = useState('art-5');
+      const vm = fakeVm({ state: { kind: 'ready', tabId: 1, document: view }, visibleUnitId, scrollTo: setVisible });
+      return <Panel vm={vm} />;
+    }
+    void act(() => {
+      render(<Host />, container);
+    });
+    q(`#${PANEL_BODY_ID} [data-active="true"]`).focus();
+    for (let press = 0; press < 6; press++) {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'j', bubbles: true, cancelable: true }),
+      );
+      // Preact draws in a microtask, its passive effects come later.
+      for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+      const expected = ids[Math.min(press + 1, ids.length - 1)];
+      expect(document.activeElement?.getAttribute('data-active')).toBe('true');
+      expect(document.activeElement?.textContent).toContain(`Article ${expected?.slice(4) ?? ''}`);
+    }
+  });
+
   it('keeps the focus in the summary section when Summarize removes itself', () => {
     const vm = fakeVm();
     show(vm);
@@ -1024,5 +1059,278 @@ describe('document language and sources', () => {
     expect([...refs.querySelectorAll('a.ref-link')].map((row) => row.textContent)).toContain(
       'Chapter V, Section II: Oversight Framework',
     );
+  });
+});
+
+describe('PDF', () => {
+  const PDF_URL = 'https://www.cssf.lu/wp-content/uploads/cssf22_806eng.pdf';
+  const pdfState = (rest: Partial<PdfState> = {}): PdfState => ({ kind: 'pdf', tabId: 1, url: PDF_URL, ...rest });
+
+  function point(number: string, text: string, page: number): Article {
+    const label = `Point ${number}`;
+    return { id: `pt-${number}`, kind: 'paragraph', number, label, path: [], paragraphs: [{ text }], text, page };
+  }
+
+  /** Chapter 1 holds point 1, section 1.1 with point 2, then point 3 after the section. */
+  function circular(): RegDocument {
+    return emptyDocument({
+      source: 'cssf',
+      url: PDF_URL,
+      title: 'Circular CSSF 22/806',
+      pageKind: 'legal-text',
+      outline: [
+        {
+          ...{ id: 'chp-1', kind: 'chapter', label: 'Chapter 1', title: 'Scope', articleIds: ['pt-1', 'pt-3'] },
+          children: [
+            { id: 'sct-1', kind: 'section', label: 'Section 1.1', children: [], articleIds: ['sec-1', 'pt-2'] },
+          ],
+        },
+      ],
+      articles: [
+        point('1', 'The first point.', 5),
+        {
+          ...point('9', 'Words under the heading.', 5),
+          id: 'sec-1',
+          kind: 'section',
+          label: 'Section 1.1',
+          title: 'Rules',
+        },
+        point('2', 'The second point.', 6),
+        point('3', 'The third point.', 6),
+      ],
+      pdf: {
+        pageCount: 46,
+        pageHeights: [],
+        positions: {
+          'chp-1': { page: 5, top: 700 },
+          'pt-1': { page: 5, top: 600 },
+          'sct-1': { page: 5, top: 400 },
+          'sec-1': { page: 5, top: 390 },
+          'pt-2': { page: 6, top: 700 },
+          'pt-3': { page: 6, top: 500 },
+        },
+        footnotes: 2,
+      },
+    });
+  }
+
+  it('explains what the click does, names the site, and reads only on the click', () => {
+    const vm = fakeVm({ state: pdfState() });
+    show(vm);
+    const screen = q('.status-screen');
+    expect(screen.textContent).toContain(message('panelPdf'));
+    expect(screen.textContent).toContain(message('pdfOfferHint', 'www.cssf.lu'));
+    expect(vm.readPdf).not.toHaveBeenCalled();
+    click(buttonNamed(message('pdfRead')));
+    expect(vm.readPdf).toHaveBeenCalledTimes(1);
+  });
+
+  it('names the button as asked in the three languages', () => {
+    expect([en, fr, de].map((catalogue) => catalogue.pdfRead.message)).toEqual([
+      'Read this PDF',
+      'Lire ce PDF',
+      'Diese PDF lesen',
+    ]);
+  });
+
+  it('shows the progress with a Cancel button that keeps the focus', async () => {
+    show(fakeVm({ state: pdfState() }));
+    const button = buttonNamed(message('pdfRead'));
+    button.focus();
+    const vm = fakeVm({ state: pdfState({ progress: { step: 'downloading', done: 0 } }) });
+    show(vm);
+    expect(q('.status-screen progress').hasAttribute('value')).toBe(false);
+    expect(document.activeElement).toBe(button);
+    expect(button.textContent).toBe(message('pdfCancel'));
+    click(button);
+    expect(vm.cancelPdf).toHaveBeenCalledTimes(1);
+    await settle();
+    expect(q('[role="status"]').textContent).toBe(message('pdfDownloading'));
+
+    show(fakeVm({ state: pdfState({ progress: { step: 'reading', done: 12, total: 83 } }) }));
+    expect(q('.status-screen p').textContent).toBe('Reading page 12 of 83…');
+    expect(q('.status-screen progress').getAttribute('value')).toBe('12');
+    expect(q('.status-screen progress').getAttribute('max')).toBe('83');
+  });
+
+  it('writes the size received so far in the format of the reader', () => {
+    const done = 1.5 * 1024 * 1024;
+    expect(pdfProgressText({ step: 'downloading', done })).toBe('Downloading the PDF… 1.5 MB');
+    vi.spyOn(fakeBrowser.i18n, 'getUILanguage').mockReturnValue('fr');
+    expect(pdfProgressText({ step: 'downloading', done })).toContain('1,5');
+    expect(pdfProgressText({ step: 'reading', done: 0 })).toBe(message('pdfOpening'));
+  });
+
+  it.each(Object.keys(PDF_FAILURES) as (keyof typeof PDF_FAILURES)[])('explains the failure "%s"', (reason) => {
+    const vm = fakeVm({ state: pdfState({ failure: { reason, detail: 'Raw detail' } }) });
+    show(vm);
+    const { message: text, retry, webPage } = PDF_FAILURES[reason];
+    expect(text()).not.toMatch(/^pdf|\$\d/);
+    expect(q('.status-screen [role="alert"]').textContent).toBe(text());
+    expect(q('.status-screen').textContent.includes(message('pdfWebPageHint'))).toBe(webPage ?? false);
+    expect(q('.tech-details code').textContent).toBe('Raw detail');
+    const buttons = [...container.querySelectorAll('.status-screen button')];
+    expect(buttons.map((b) => b.textContent)).toEqual(retry ? [message('actionRetry')] : []);
+    if (retry) {
+      click(buttons[0]!);
+      expect(vm.readPdf).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('names the limits, and tells a scan from a file that is too big', () => {
+    expect(PDF_FAILURES['too-large'].message()).toContain('15 MB');
+    expect(PDF_FAILURES['too-many-pages'].message()).toContain('500');
+    expect(PDF_FAILURES['no-text-layer'].message()).toContain('scan');
+  });
+
+  it('shows the outline in the order of the pages, with the first words of each point and its page', () => {
+    const vm = fakeVm({ state: { kind: 'ready', tabId: 1, document: circular() }, visibleUnitId: 'pt-1' });
+    show(vm);
+    expect([...container.querySelectorAll('.outline-label, .outline-unit')].map((row) => row.textContent)).toEqual([
+      'Chapter 1 Scopep. 5',
+      'Point 1: The first point.p. 5',
+      'Section 1.1p. 5',
+      'Words under the heading.p. 5',
+      'Point 2: The second point.p. 6',
+      'Point 3: The third point.p. 6',
+    ]);
+    expect(q('.unit-detail-header').textContent).toBe('Point 1p. 5');
+    click(container.querySelectorAll('.outline-label')[1]!);
+    expect(vm.scrollTo).toHaveBeenLastCalledWith('sct-1');
+  });
+
+  it('has no page links option, says where the text comes from, and exports links to the pages', () => {
+    const document = circular();
+    const vm = fakeVm({ state: { kind: 'ready', tabId: 1, document } });
+    show(vm);
+    expect(container.querySelector('.toggle-row')).toBeNull();
+    expect(q('.notice-banner').textContent).toBe(message('pdfNotice', '46'));
+    const json = JSON.parse(toJson(exportRequest(document, vm, 'en').input)) as { units: { anchorUrl: string }[] };
+    expect(json.units.map((unit) => unit.anchorUrl)).toEqual([5, 5, 6, 6].map((page) => `${PDF_URL}#page=${page}`));
+    show(fakeVm());
+    expect(container.querySelector('.toggle-row')).not.toBeNull();
+  });
+
+  it('moves the focus to the selected tab when the document arrives', () => {
+    show(fakeVm({ state: pdfState({ progress: { step: 'reading', done: 46, total: 46 } }) }));
+    buttonNamed(message('pdfCancel')).focus();
+    show(fakeVm({ state: { kind: 'ready', tabId: 1, document: circular() } }));
+    expect(document.activeElement?.id).toBe(TAB_IDS.outline);
+  });
+
+  it('does not print a heading without a number twice', () => {
+    const document = circular();
+    const [chapter] = document.outline;
+    const section = chapter!.children[0]!;
+    section.label = 'Governance';
+    const unit = document.articles.find((article) => section.articleIds[0] === article.id)!;
+    Object.assign(unit, { label: '\u00a7 3', title: 'Governance' });
+    show(fakeVm({ state: { kind: 'ready', tabId: 1, document } }));
+    const texts = [...container.querySelectorAll('.outline-label, .outline-unit')].map((row) => row.textContent);
+    expect(texts.filter((text) => text.includes('Governance'))).toHaveLength(1);
+    expect(texts).toContain('Words under the heading.p. 5');
+  });
+
+  it('offers the web page of a EUR-Lex act when parts of its PDF were not recognised', () => {
+    const address = (path: string) => `https://eur-lex.europa.eu/legal-content/EN/TXT/${path}?uri=CELEX:31977L0780`;
+    const act = { ...circular(), source: 'eurlex' as const, celex: '31977L0780', url: address('PDF/') };
+    expect(actWebPage(act)).toBeUndefined();
+    const document: RegDocument = { ...act, notices: ['partial'] };
+    const vm = fakeVm({ state: { kind: 'ready', tabId: 1, document } });
+    show(vm);
+    click(buttonNamed(message('pdfWebPage')));
+    expect(vm.showPdf).toHaveBeenCalledExactlyOnceWith(address(''));
+    expect(actWebPage({ ...circular(), notices: ['partial'] })).toBeUndefined();
+  });
+
+  describe('on a landing page', () => {
+    const file = (name: string, language?: string, type: 'pdf' | 'other' = 'pdf') => ({
+      title: name,
+      url: `https://www.cssf.lu/wp-content/uploads/${name}`,
+      type,
+      ...(language ? { language } : {}),
+    });
+    const landing = (attachments: RegDocument['attachments'], rest: Partial<RegDocument> = {}) =>
+      emptyDocument({
+        ...{ source: 'cssf', url: 'https://www.cssf.lu/en/Document/x/', pageKind: 'landing', attachments },
+        ...rest,
+      });
+
+    it('offers to open the PDF of the document, one per language, the language of the page first', () => {
+      const document = landing([
+        file('a_fr.pdf', 'fr'),
+        file('a_en.pdf', 'en'),
+        file('b_en.pdf', 'en'),
+        file('form.pdf'),
+      ]);
+      const vm = fakeVm({ state: { kind: 'ready', tabId: 1, document } });
+      show(vm);
+      const buttons = [...container.querySelectorAll('.pdf-versions button')];
+      expect(buttons.map((b) => b.textContent)).toEqual(['Open the PDF (EN)', 'Open the PDF (FR)']);
+      click(buttons[0]!);
+      expect(vm.showPdf).toHaveBeenCalledExactlyOnceWith('https://www.cssf.lu/wp-content/uploads/a_en.pdf');
+      expect(vm.readPdf).not.toHaveBeenCalled();
+    });
+
+    it('names no language when the page gives none', () => {
+      show(fakeVm({ state: { kind: 'ready', tabId: 1, document: landing([file('a.pdf')]) } }));
+      expect(q('.pdf-versions').textContent).toBe('Open the PDF');
+    });
+
+    it('leaves the 24 translations of the EBA to the page, except the languages of the panel', () => {
+      const files = ['bg', 'de', 'el', 'en', 'fr', 'sv'].map((language) => file(`gl_${language}.pdf`, language));
+      const shown = documentPdfs(landing(files, { source: 'eba' })).map((pdf) => pdf.language);
+      expect(shown).toEqual(['en', 'de', 'fr']);
+      expect(documentPdfs(landing(files, { source: 'eba', language: 'sv' }))[0]?.language).toBe('sv');
+    });
+
+    it('offers nothing without a PDF on a supported site, or on another page', () => {
+      expect(documentPdfs(landing([file('a.html', 'en', 'other')]))).toEqual([]);
+      expect(documentPdfs(landing([{ title: 'x', url: 'https://example.org/a.pdf', type: 'pdf' }]))).toEqual([]);
+      expect(documentPdfs(landing([file('a.pdf')], { source: 'abbl' }))).toEqual([]);
+      expect(documentPdfs(landing([file('a.pdf')], { source: 'eba' }))).toHaveLength(1);
+      expect(documentPdfs(landing([file('a.pdf')], { source: 'bis' }))).toHaveLength(1);
+      expect(documentPdfs(landing([file('a.pdf')], { pageKind: 'listing' }))).toEqual([]);
+    });
+  });
+});
+
+describe('choosing an annex or a recital', () => {
+  const open = (title: string) => {
+    const toggle = [...container.querySelectorAll<HTMLElement>('.outline-group-toggle')].find((button) =>
+      button.textContent.includes(title),
+    );
+    click(toggle!);
+  };
+  const rowNamed = (text: string) =>
+    [...container.querySelectorAll<HTMLElement>('.outline-unit')].find((row) => row.textContent.includes(text))!;
+
+  it('shows it in the detail pane, instead of the article read before', () => {
+    const vm = fakeVm();
+    show(vm);
+    open(message('outlineAnnexes'));
+    click(rowNamed('ANNEX I'));
+    expect(vm.scrollTo).toHaveBeenLastCalledWith('anx-I');
+    expect(q('.unit-detail').textContent).toBe('ANNEX IRequirements');
+    expect(container.querySelectorAll('.outline-tree [data-active="true"]')).toHaveLength(1);
+    expect(rowNamed('ANNEX I').getAttribute('data-active')).toBe('true');
+    open(message('outlineRecitals'));
+    click(rowNamed('(2)'));
+    expect(q('.unit-detail-header').textContent).toContain('(2)The use of ICT');
+    click(rowNamed('Article 5'));
+    expect(q('.unit-label').textContent).toBe('Article 5');
+  });
+
+  it('goes back to the article in view when the reader scrolls the page, not while the page moves to the annex', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    const vm = fakeVm();
+    show(vm);
+    open(message('outlineAnnexes'));
+    click(rowNamed('ANNEX I'));
+    show({ ...vm, visibleUnitId: 'art-9' });
+    expect(q('.unit-label').textContent).toBe('ANNEX I');
+    now.mockReturnValue(1000 + SCROLL_SETTLE_MS + 1);
+    show({ ...vm, visibleUnitId: 'art-8' });
+    expect(q('.unit-label').textContent).toBe('Article 8');
   });
 });

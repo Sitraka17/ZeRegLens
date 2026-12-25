@@ -110,6 +110,11 @@ body {
   font-size: 12px;
 }
 
+/* A whole line under the message, not a bar as narrow as its content */
+.status-screen .download-progress {
+  max-width: 280px;
+}
+
 .status-screen .tech-details {
   max-width: 280px;
   text-align: left;
@@ -409,6 +414,27 @@ body {
   color: var(--accent);
   font-weight: 500;
   background: var(--bg-secondary);
+}
+
+/* Document read from a PDF: the page at the end of the line, as in a printed table of contents */
+.outline-unit:has(> .page) {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.outline-unit > .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.page {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
 }
 
 /* Recitals and annexes: collapsed groups at the end of the outline */
@@ -841,6 +867,15 @@ body {
   font-size: 12px;
   background: var(--tag-bg);
   color: var(--tag-text);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Landing page: the PDF files of the document, under its banner */
+.pdf-versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--border);
 }
 

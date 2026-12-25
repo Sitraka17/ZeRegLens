@@ -1,0 +1,32 @@
+[
+  {
+    "file": "circular-cssf-24-847-en.json",
+    "url": "https://www.cssf.lu/wp-content/uploads/cssf24_847eng.pdf",
+    "fetchedAt": "2026-12-24",
+    "method": "curl, then src/pdf/extract.ts",
+    "sha256": "9c7dcf2b308ef2e714485afbe0b6b39834c5ec6fce8fd829a356d503a1e9eb31",
+    "language": "en",
+    "pageCount": 24,
+    "pagesKept": [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+  },
+  {
+    "file": "circular-cssf-24-847-fr.json",
+    "url": "https://www.cssf.lu/wp-content/uploads/cssf24_847.pdf",
+    "fetchedAt": "2026-12-24",
+    "method": "curl, then src/pdf/extract.ts",
+    "sha256": "231958d4dcdf8a2c76cedb7ed61d60fd05d14fba08736ad27af51edad7b73212",
+    "language": "fr",
+    "pageCount": 24,
+    "pagesKept": [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+  },
+  {
+    "file": "circular-cssf-12-552-en.json",
+    "url": "https://www.cssf.lu/wp-content/uploads/cssf12_552eng.pdf",
+    "fetchedAt": "2026-12-24",
+    "method": "curl, then src/pdf/extract.ts",
+    "sha256": "dbea9517a19d7946dea29f5b232faeea92e3c5227b486cfb1cd3763f907f677d",
+    "language": "en",
+    "pageCount": 83,
+    "pagesKept": [4, 5, 6, 7, 12, 13]
+  }
+]

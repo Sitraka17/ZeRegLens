@@ -27,7 +27,8 @@ sidepanel/          Preact app (Chrome/Edge side panel, Firefox sidebar):
                     outline with recitals and annexes groups, article
                     detail, AI summary, glossary, references, export
                     controls, first-run notice, rating prompt (Chrome
-                    build only).
+                    build only). On a PDF: the offer to read it, the
+                    progress, the reason of a failure.
 
 options/            Preact app: AI mode, remote endpoint and its activation
                     screen, preferences (summary language, CSV separator,
@@ -78,6 +79,32 @@ The protocol (`src/core/messages.ts`):
   `reference-clicked` and `document-changed`. Malformed messages are
   dropped (`isPanelToContent`, `isGetDocumentRequest`).
 
+A tab that shows a PDF has no content script to ask. The panel offers to read
+the file, and does it itself on a click:
+
+```
+  click on "Read this PDF"
+     |
+     v
+  PanelClient.readPdf()  ---- import() on demand ---->  src/pdf/open.ts
+                                                            |
+                             the site of the tab  <-- GET --+  download.ts
+                                                            |
+                                              pdf.js worker +  extract.ts
+                                                            |
+  usePanel() <------------- RegDocument (pdf set) ----------+  parse.ts
+```
+
+From there the panel works as on a web page, with these differences:
+`RegDocument.pdf` holds the page and height of each entry; there is no port,
+so no page links and no unit in view (the panel shows the entry chosen last);
+`scrollTo` writes the place in the fragment of the tab's address. Chrome and
+Edge get `#page=12&view=FitH,<pixels from the top>` followed by a reload, once
+the tab has reported the new address; Firefox gets
+`#page=12&zoom=page-width,0,<points from the bottom>` and moves by itself. The
+last five files stay in the memory of the panel, so that coming back to a tab
+makes no new request.
+
 The panel keeps summaries and the unit in view per document identity (tab
 id and URL without the fragment): a summary that arrives after the reader
 moved to another document is dropped.
@@ -89,7 +116,7 @@ moved to another document is dropped.
 | model.ts          | `RegDocument`, `Article`, `Paragraph`, `Recital`, `Annex`, `OutlineNode`, `Reference`, `RefGraph`, `PageKind`                                        |
 | refs.ts           | Cross-reference detection (EN/FR lexicons), ranges, resolution, graph builder, `referenceTargets`                                                    |
 | glossary.ts       | Term matching against `data/glossary.json` (EN/FR, elided French forms), `keyTermsByUnit` for exports                                                |
-| export.ts         | CSV, TSV, Markdown, JSON (schema version 2) with OWASP formula injection protection, CSV separator rules, export notices                             |
+| export.ts         | CSV, TSV, Markdown, JSON (schema version 3) with OWASP formula injection protection, CSV separator rules, export notices                             |
 | settings.ts       | `AiMode`, `RemoteConfig`, `RemoteConsent` (the activation record), normalisation, loopback and plain-http checks, `aiModePatch`, `forgetApiKeyPatch` |
 | storage.ts        | Load/save/watch over `storage.local`, `restrictStorageToTrustedContexts`. Not imported by the content script                                         |
 | consent.ts        | First-run disclosure version and acceptance check                                                                                                    |
@@ -137,6 +164,20 @@ modify the page. Recitals and annexes are parsed by the EUR-Lex adapter.
 | tracker.ts   | `VisibleUnitTracker`: IntersectionObserver that reports the unit in view                                                |
 | highlight.ts | Scrolls to an element and flashes a frame in its own closed shadow root                                                 |
 
+## PDF files (src/pdf/)
+
+| Module      | Responsibility                                                                                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| open.ts     | `openPdf(url)`: download, then read. Loaded on the first click with everything below                                                                                      |
+| download.ts | The network call site for PDFs: checks the address, follows no redirect, sends no cookie, stops at the size limit                                                         |
+| index.ts    | `readPdf(bytes)`: extraction, then parsing. Never throws, gives a `RegDocument` or a reason                                                                               |
+| pdfjs.ts    | The only place that loads pdf.js (legacy build: the standard one fails on Chrome 140) and its packaged worker                                                             |
+| extract.ts  | Text items, structure tags and bookmarks, from bytes                                                                                                                      |
+| lines.ts    | Items to lines and paragraphs: running lines, page numbers, contents pages and footnotes removed                                                                          |
+| headings.ts | Headings, from the bookmarks when they match the printed text, from the typography otherwise                                                                              |
+| parse.ts    | Lines to a `RegDocument`: numbered points (`pt-12`, or `prt-II.pt-1` when the numbering restarts), articles, recitals, annexes, sections. Pure: no pdf.js, DOM or network |
+| limits.ts   | 15 MB, 500 pages                                                                                                                                                          |
+
 ## AI layer (src/ai/)
 
 ```
@@ -146,8 +187,8 @@ provider.ts         AiProvider interface, ProviderAvailability, AiError codes an
                     reasons, OUTPUT_LANGUAGES (en, fr, de)
 local.ts            Built-in browser AI: Summarizer and Prompt API (Gemini Nano on
                     Chrome 138+; Edge 158+ developer preview behind edge://flags)
-remote.ts           OpenAI-compatible and Anthropic endpoints (the ONLY network
-                    call site); the activation gate runs before every request,
+remote.ts           OpenAI-compatible and Anthropic endpoints (the network call
+                    site of the AI layer); the activation gate runs before every request,
                     redirects are not followed
 data-collection.ts  Firefox websiteContent data collection permission: request
                     and check
@@ -159,10 +200,15 @@ cache.ts            SHA-256 keyed summary cache in storage.local
 ```
 
 The ESLint config bans `fetch`, `XMLHttpRequest`, `WebSocket` and
-`EventSource` in every file except `src/ai/remote.ts`. The build smoke test
-(`tests/build/smoke.test.ts`) checks the built bundles of the three targets:
-exactly one chunk may contain a network primitive, the one that bundles
-`src/ai/remote.ts`.
+`EventSource` in every file except `src/ai/remote.ts` and
+`src/pdf/download.ts`, which gets `fetch` only. The build smoke test
+(`tests/build/smoke.test.ts`) checks the sources and the built bundles of the
+three targets: the chunk of each of these two files holds one `fetch` call,
+and no other code of the extension holds a network primitive. pdf.js is the
+exception to look at: the library can load a file from an address. The test
+checks that ZeRegLens only gives it bytes, that its worker is the file of the
+npm package, byte for byte, and that its chunk holds exactly the network code
+of the pinned version, so that an update has to be reviewed.
 
 Edge 158+ inserts an invisible watermark (U+200B U+034F U+2060 U+200B) into
 the output of its built-in model. `summarize.ts` and `export.ts` remove it;
@@ -171,10 +217,10 @@ instead.
 
 ## UI glue (src/ui/)
 
-| Module          | Responsibility                                                                                                 |
-| --------------- | -------------------------------------------------------------------------------------------------------------- |
-| panel-client.ts | Finds the active tab, injects the content script when needed, sends document requests, holds the port          |
-| use-panel.ts    | Preact hook: view model of the panel (document identity, summaries, AI availability and download, export data) |
+| Module          | Responsibility                                                                                                                                        |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| panel-client.ts | Finds the active tab, injects the content script when needed, sends document requests, holds the port, reads PDFs on a click and moves the PDF viewer |
+| use-panel.ts    | Preact hook: view model of the panel (document identity, summaries, AI availability and download, export data)                                        |
 
 ## i18n
 
@@ -193,7 +239,10 @@ review ruled out.
    exact origin and model and, on Firefox, granted the `websiteContent`
    data collection permission. Leaving remote mode ends the activation. The
    gate runs again before every request, so a summary in progress stops at
-   its next request once the activation ends.
+   its next request once the activation ends. The only other request is the
+   download of the PDF shown in the tab, from its own site, by
+   `src/pdf/download.ts`: on a click, on the six hosts only, without cookies or
+   redirects. It sends no text.
 2. The summary cache key is `sum:` followed by the first 32 hex characters
    of SHA-256 over (URL without fragment, unit id, output language,
    SHA-256 of the text, and the provider: `local`, or `remote` with a

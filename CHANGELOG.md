@@ -1,5 +1,70 @@
 # Changelog
 
+## 0.2.0 (2026-12-25)
+
+ZeRegLens now reads PDF files, the only form in which many circulars are
+published. No new permission.
+
+### Added
+
+- **Read this PDF**: when the tab shows a PDF of a supported site, the panel
+  says what it will do and shows a button. The click downloads the file once
+  more from the same site, without cookies, and reads it in the browser. The
+  outline, the numbered points, the cross-references, the glossary, the
+  summaries and the exports then work as on a web page.
+- Choosing an entry moves the PDF viewer of the browser to it. Each entry also
+  shows its page number, and exports link to the page.
+- On a CSSF, EBA or BIS landing page, buttons that open the PDF of the
+  document, in the languages of the panel.
+- Exports of a PDF say that the text was read from it, and give for each unit
+  its page, the sections that hold it and, without a title, its first words. In
+  CSV and TSV, the section and the page are two columns at the end.
+- On a EUR-Lex PDF with parts that could not be recognised, a button that opens
+  the web page of the act.
+- Progress and a Cancel button while a file is downloaded and read, and a
+  message for each problem: scanned file, file over 15 MB or 500 pages,
+  password, damaged file, redirect, refusal of the site, no connection.
+- Third-party notices, packaged with the extension and linked from Settings.
+  pdf.js (Mozilla, Apache License 2.0) reads the PDF files.
+
+### Changed
+
+- The extension now has two places that can make a network request, instead of
+  one: the remote AI provider, and the PDF download, which accepts the six
+  supported sites only and follows no redirect. The privacy policy, the
+  permissions page and the store texts say so.
+- The package grows, because of pdf.js. It is loaded with the first PDF, not
+  with the panel.
+- JSON exports use schema version 3: `excerpt`, `path` and `page` for each
+  unit, `pdfNotice` and the notice `pdf` for a document read from a PDF.
+- Choosing an annex or a recital shows it in the detail pane, instead of the
+  article read before.
+
+### Fixed
+
+- "point 101" in a text with numbered points now leads to point 101, instead of
+  the point being read. When the numbering restarts in each Part, the number is
+  looked up in the Part being read first.
+- "sub-section 4.3.2.3" and "sub-chapter 4.3" now lead there, and so does
+  "Section 3.4.2" when the text prints that heading without the word "Section".
+- "paragraph 25" is listed with the label of that paragraph, without repeating
+  the number.
+- References to Luxembourg laws are recognised by their abbreviations (LFS,
+  LPS, LSF, LSP) and keep the full name of the law: "Article 61(1) of the BRRD
+  Law", not "of BRRD". A point or an annex of such a law no longer links to the
+  text being read.
+- "articles 11, paragraphe 4, et 24-7, paragraphe 4" gives two articles, and
+  "paragraphe 2bis" is read.
+- Pressing j or k several times quickly no longer skips a press, and the focus
+  stays on the selected row.
+
+### Known limits
+
+- The text is rebuilt from the layout of the pages: a heading can be missed,
+  and old files without bookmarks give a poor outline. Footnotes are left out.
+  Some files hold words cut by spaces, which stay as they are.
+- The panel cannot follow the scrolling of the PDF viewer.
+
 ## 0.1.2 (2026-11-27)
 
 ZeRegLens is a navigation and reading aid for EU regulatory texts, not legal

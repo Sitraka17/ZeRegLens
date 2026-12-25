@@ -7,7 +7,16 @@
  * extension version in.
  * The source stays ASCII: accents and typographic characters are written as \u escapes.
  */
-import type { Article, DocNotice, OutlineNode, RefGraph, RefKind, Reference, RegDocument } from '@/core/model';
+import {
+  labelSeparator,
+  type Article,
+  type DocNotice,
+  type OutlineNode,
+  type RefGraph,
+  type RefKind,
+  type Reference,
+  type RegDocument,
+} from '@/core/model';
 import { referenceTargets, type DetectedReference } from '@/core/refs';
 
 export type ExportLocale = 'en' | 'fr' | 'de';
@@ -50,10 +59,14 @@ export interface ExportRow {
   keyTerms: string;
   references: string;
   anchorUrl: string;
+  /** Document read from a PDF only: the divisions that hold the unit, outermost first, and its page. */
+  section?: string;
+  page?: string;
 }
 
 /** What a row needs from a unit. `Annex` already has this shape, so annexes can become rows later. */
-export type ExportableUnit = Pick<Article, 'id' | 'label' | 'title' | 'anchor'>;
+export type ExportableUnit = Pick<Article, 'id' | 'label' | 'title' | 'anchor' | 'page' | 'text'> &
+  Partial<Pick<Article, 'path'>>;
 
 export interface ExportReference {
   /** Human readable: "Article 5(2)", "Annex I", "Article 4(1) of Regulation (EU) No 575/2013". */
@@ -87,7 +100,13 @@ export interface ExportJsonUnit {
   id: string;
   label: string;
   title: string | null;
+  /** First words of a unit without a title, so that the points of a circular can be told apart; null otherwise. */
+  excerpt: string | null;
   number: string;
+  /** The divisions that hold the unit, outermost first: "Chapter V: Managing of ICT third-party risk". */
+  path: string[];
+  /** Page of the PDF the document was read from; null for a web page. */
+  page: number | null;
   summary: string[];
   /** `local` or `remote` when the unit has a summary and the caller said where it came from, null otherwise. */
   summaryProvider: string | null;
@@ -106,6 +125,8 @@ export interface ExportJson {
   generator?: string;
   /** The AI summary disclaimer, in the export locale. Present only when at least one unit has a summary. */
   summaryNotice?: string;
+  /** The caution about text read from a PDF, in the export locale. Present only for a document read from a PDF. */
+  pdfNotice?: string;
   /** The reading aid notice (panelFooterDisclaimer), in the export locale. Always present. */
   notice: string;
   document: {
@@ -117,7 +138,8 @@ export interface ExportJson {
     celex: string | null;
     /** True for a consolidated text: a documentation tool without legal effect. */
     consolidated: boolean;
-    notices: DocNotice[];
+    /** `pdf`: read from a PDF file, see `pdfNotice`. */
+    notices: (DocNotice | 'pdf')[];
   };
   units: ExportJsonUnit[];
 }
@@ -127,8 +149,9 @@ export interface ExportJson {
  * 2: generator, summaryNotice, notice, document.consolidated and document.notices, summaryProvider,
  * summaryModel and summaryEndpoint per unit, ranges printed as one reference ("Articles 5 to 14",
  * "Article 2(1), points (a) to (d)").
+ * 3: excerpt, path and page per unit, pdfNotice and the `pdf` notice for a document read from a PDF.
  */
-export const EXPORT_SCHEMA_VERSION = 2;
+export const EXPORT_SCHEMA_VERSION = 3;
 
 /** The generator line of an export, from the extension version: "ZeRegLens 0.1.2". */
 export function exportGenerator(version: string): string {
@@ -157,6 +180,8 @@ interface ExportNotices {
   footer: string;
   /** For a consolidated text, as EUR-Lex itself warns. */
   consolidated: string;
+  /** For a document read from a PDF: the pdfNotice message of the locales, word for word. $1 is the page count. */
+  pdf: string;
 }
 
 const NOTICES: Record<ExportLocale, ExportNotices> = {
@@ -166,6 +191,7 @@ const NOTICES: Record<ExportLocale, ExportNotices> = {
       'This does not constitute legal advice or an official interpretation.',
     footer: 'Navigation and reading aid only. Not legal advice. Verify all content against official sources.',
     consolidated: 'Consolidated text, documentation tool without legal effect.',
+    pdf: 'Read from the PDF (pages: $1), without its footnotes. The layout can cause mistakes: check the original.',
   },
   fr: {
     summary:
@@ -176,6 +202,9 @@ const NOTICES: Record<ExportLocale, ExportNotices> = {
       "Outil de navigation et d'aide \u00e0 la lecture uniquement. Ne constitue pas un avis juridique. " +
       'V\u00e9rifiez avec les sources officielles.',
     consolidated: 'Texte consolid\u00e9, outil de documentation sans effet juridique.',
+    pdf:
+      'Lu dans le PDF (pages\u00a0: $1), sans les notes de bas de page. ' +
+      "La mise en page peut causer des erreurs\u00a0: v\u00e9rifiez dans l'original.",
   },
   de: {
     summary:
@@ -185,6 +214,9 @@ const NOTICES: Record<ExportLocale, ExportNotices> = {
       'Nur Navigations- und Lesehilfe. Keine Rechtsberatung. ' +
       '\u00dcberpr\u00fcfen Sie alle Inhalte anhand offizieller Quellen.',
     consolidated: 'Konsolidierter Text, nur zu Informationszwecken, ohne Rechtswirkung.',
+    pdf:
+      'Aus der PDF gelesen (Seiten: $1), ohne Fu\u00dfnoten. ' +
+      'Das Layout kann Fehler verursachen: Pr\u00fcfen Sie das Original.',
   },
 };
 
@@ -196,6 +228,11 @@ export function exportNotices(locale: ExportLocale): ExportNotices {
 /** EUR-Lex consolidated versions: the adapter sets the flag, the notice, or both. */
 function isConsolidated(document: RegDocument): boolean {
   return document.consolidated === true || document.notices.includes('consolidated');
+}
+
+/** The caution of a document read from a PDF, undefined for a page of a site. */
+function pdfNotice(document: RegDocument, locale: ExportLocale): string | undefined {
+  return document.pdf && NOTICES[locale].pdf.replace('$1', String(document.pdf.pageCount));
 }
 
 const BOM = '\uFEFF';
@@ -218,8 +255,10 @@ const COLUMNS = [
   'references',
   'anchorUrl',
 ] as const satisfies readonly (keyof ExportRow)[];
+/** Added at the end for a document read from a PDF, so that the other columns never move. */
+const PDF_COLUMNS = ['section', 'page'] as const satisfies readonly (keyof ExportRow)[];
 
-const HEADERS: Record<ExportLocale, ExportRow> = {
+const HEADERS: Record<ExportLocale, Required<ExportRow>> = {
   en: {
     document: 'document',
     article: 'article',
@@ -228,6 +267,8 @@ const HEADERS: Record<ExportLocale, ExportRow> = {
     keyTerms: 'key_terms',
     references: 'references',
     anchorUrl: 'anchor_url',
+    section: 'section',
+    page: 'page',
   },
   fr: {
     document: 'document',
@@ -237,6 +278,8 @@ const HEADERS: Record<ExportLocale, ExportRow> = {
     keyTerms: 'termes_cl\u00e9s',
     references: 'renvois',
     anchorUrl: 'url_ancre',
+    section: 'section',
+    page: 'page',
   },
   de: {
     document: 'Dokument',
@@ -246,11 +289,17 @@ const HEADERS: Record<ExportLocale, ExportRow> = {
     keyTerms: 'Schl\u00fcsselbegriffe',
     references: 'Querverweise',
     anchorUrl: 'Anker_URL',
+    section: 'Abschnitt',
+    page: 'Seite',
   },
 };
 
-export function columnHeaders(locale: ExportLocale): string[] {
-  return COLUMNS.map((column) => HEADERS[locale][column]);
+function columnsOf(document?: RegDocument): readonly (keyof ExportRow)[] {
+  return document?.pdf ? [...COLUMNS, ...PDF_COLUMNS] : COLUMNS;
+}
+
+export function columnHeaders(locale: ExportLocale, document?: RegDocument): string[] {
+  return columnsOf(document).map((column) => HEADERS[locale][column]);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -267,16 +316,51 @@ export function selectUnits(input: Pick<ExportInput, 'document' | 'unitIds'>): A
 
 export function buildRows(input: ExportInput): ExportRow[] {
   const targets = indexTargets(input.document);
-  return selectUnits(input).map((unit) => buildRow(input, unit, targets));
+  const divisions = divisionNames(input.document);
+  return selectUnits(input).map((unit) => buildRow(input, unit, targets, divisions));
+}
+
+/** The first words of a text, cut between two words. */
+export function excerpt(text: string, max = 160): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}\u2026`;
+}
+
+/** The title of a unit of a PDF without one: its first words, as the panel shows them. */
+function firstWords(document: RegDocument, unit: Pick<ExportableUnit, 'title' | 'text'>): string | undefined {
+  if (!document.pdf || clean(unit.title ?? '') !== '') return undefined;
+  return excerpt(clean(unit.text)) || undefined;
+}
+
+/** "Section 4.1.3: Internal control functions", by id. */
+function divisionNames(document: RegDocument): Map<string, string> {
+  const separator = labelSeparator(document.language);
+  return new Map(
+    flattenOutline(document.outline).map((node) => {
+      const title = clean(node.title ?? '');
+      return [node.id, title ? `${clean(node.label)}${separator}${title}` : clean(node.label)];
+    }),
+  );
+}
+
+function pathOf(unit: ExportableUnit, divisions: ReadonlyMap<string, string>): string[] {
+  return (unit.path ?? []).map((id) => divisions.get(id)).filter((name) => name !== undefined);
 }
 
 /** Takes any labelled item, not only an Article: units are exported today, annexes and recitals can follow. */
-function buildRow(input: ExportInput, unit: ExportableUnit, targets: Map<string, Target>): ExportRow {
+function buildRow(
+  input: ExportInput,
+  unit: ExportableUnit,
+  targets: Map<string, Target>,
+  divisions: ReadonlyMap<string, string>,
+): ExportRow {
   const bullets = summaryBullets(input, unit.id);
   return {
     document: documentName(input.document),
     article: clean(unit.label),
-    title: clean(unit.title ?? ''),
+    title: clean(unit.title ?? '') || (firstWords(input.document, unit) ?? ''),
     // The cell starts with the bullet character, so formula neutralisation never applies to it.
     summary:
       bullets.length > 0
@@ -287,6 +371,7 @@ function buildRow(input: ExportInput, unit: ExportableUnit, targets: Map<string,
       .map((reference) => reference.label)
       .join('; '),
     anchorUrl: anchorUrl(input.document, unit),
+    ...(input.document.pdf ? { section: pathOf(unit, divisions).join(' > '), page: String(unit.page ?? '') } : {}),
   };
 }
 
@@ -328,6 +413,8 @@ interface Target {
   label?: string;
   /** Position in the document: recitals, then divisions and units interleaved, then annexes. */
   rank: number;
+  /** True for a unit that is itself a numbered paragraph or point: "paragraph 25", "point 101". */
+  numbered?: boolean;
 }
 
 /** Words used when the document itself gives no label: recital targets and references to other acts. */
@@ -357,6 +444,7 @@ const RANGE_WORDS: Record<ExportLocale, RangeWords> = {
       title: 'Titles',
       recital: 'Recitals',
       paragraph: 'Paragraphs',
+      point: 'Points',
     },
   },
   fr: {
@@ -369,6 +457,7 @@ const RANGE_WORDS: Record<ExportLocale, RangeWords> = {
       title: 'Titres',
       recital: 'Consid\u00e9rants',
       paragraph: 'Paragraphes',
+      point: 'Points',
     },
   },
   de: {
@@ -381,6 +470,7 @@ const RANGE_WORDS: Record<ExportLocale, RangeWords> = {
       title: 'Titel',
       recital: 'Erw\u00e4gungsgr\u00fcnde',
       paragraph: 'Abs\u00e4tze',
+      point: 'Punkte',
     },
   },
 };
@@ -398,6 +488,9 @@ const FRENCH_OF = new Map<string, string>([
   ['recommandation', 'de la '],
   ['convention', 'de la '],
   ['loi', 'de la '],
+  ['lsf', 'de la '],
+  ['lsp', 'de la '],
+  ['lps', 'de la '],
   ['circulaire', 'de la '],
   ['charte', 'de la '],
   ['accord', "de l'"],
@@ -482,7 +575,7 @@ function collectReferences(
         ? subRangeHead(ref, language, target?.label) + subRange
         : target?.label === undefined
           ? describeByFields(ref, language)
-          : target.label + subdivision(ref, language);
+          : target.label + subdivision(target.numbered ? withoutUnitNumber(ref) : ref, language);
     if (internal.has(label)) continue;
     const reference: ExportReference = { label, scope: 'internal', targetId: ref.targetId, externalAct: null };
     internal.set(label, { reference, rank: target?.rank ?? Number.MAX_SAFE_INTEGER, ref });
@@ -518,7 +611,11 @@ function indexTargets(document: RegDocument): Map<string, Target> {
   const unitIndex = new Map<string, number>();
   document.articles.forEach((unit, index) => {
     unitIndex.set(unit.id, index);
-    targets.set(unit.id, { label: clean(unit.label) || undefined, rank: bodyStart + index * stride + nodes.length });
+    targets.set(unit.id, {
+      label: clean(unit.label) || undefined,
+      rank: bodyStart + index * stride + nodes.length,
+      numbered: unit.kind === 'paragraph',
+    });
   });
   const labels = divisionLabels(document.outline);
   nodes.forEach((node, order) => {
@@ -588,6 +685,8 @@ function describeByFields(ref: Reference, language: ExportLocale | undefined): s
   if (language === undefined) return clean(ref.raw);
   if (ref.article !== undefined) return `${ARTICLE_WORD[language]} ${ref.article}${subdivision(ref, language)}`;
   const word = REF_WORDS[language][ref.kind];
+  // "the Annex" of an act with a single annex has no number: "point 8 of Annex" is then clearer as printed.
+  if (word !== undefined && ref.number === '') return ref.point === undefined ? word : clean(ref.raw);
   return word !== undefined && ref.number !== undefined ? `${word} ${ref.number}` : clean(ref.raw);
 }
 
@@ -599,10 +698,23 @@ function subdivision(ref: Reference, language: ExportLocale | undefined): string
   return language === 'fr' ? `, point ${ref.point})` : `, point (${ref.point})`;
 }
 
-/** Number of the unit a reference names: the article, the paragraph of a guideline, or the division. */
+/** "point 101" of a circular, as opposed to "point (a)" of an article. */
+function isNumberedPoint(ref: Reference): boolean {
+  return (
+    ref.kind === 'point' && ref.article === undefined && ref.paragraph === undefined && /^\d+$/.test(ref.point ?? '')
+  );
+}
+
+/** What is left to print after the label of a numbered unit, which already gives the number: "Point 17, point (a)". */
+function withoutUnitNumber(ref: Reference): Reference {
+  return { ...ref, paragraph: undefined, ...(isNumberedPoint(ref) ? { point: undefined } : {}) };
+}
+
+/** Number of the unit a reference names: the article, the paragraph or point of a guideline, or the division. */
 function unitNumber(ref: Reference): string | undefined {
   if (ref.kind === 'article') return ref.article;
   if (ref.kind === 'paragraph') return ref.paragraph;
+  if (isNumberedPoint(ref)) return ref.point;
   return ref.number;
 }
 
@@ -615,7 +727,8 @@ function closingReference(opening: DetectedReference, next: DetectedReference | 
   if (next.kind !== opening.kind || next.scope !== opening.scope || next.externalAct !== opening.externalAct) {
     return undefined;
   }
-  if (next.point !== undefined || (next.kind !== 'paragraph' && next.paragraph !== undefined)) return undefined;
+  if (next.point !== undefined && !isNumberedPoint(next)) return undefined;
+  if (next.kind !== 'paragraph' && next.paragraph !== undefined) return undefined;
   return unitNumber(next) === opening.rangeTo ? next : undefined;
 }
 
@@ -681,7 +794,8 @@ function rangeLabel(ref: DetectedReference, language: ExportLocale | undefined):
   const plural = words.plural[ref.kind];
   const start = unitNumber(ref);
   if (plural === undefined || start === undefined || ref.rangeTo === undefined) return undefined;
-  if (ref.point !== undefined || (ref.kind !== 'paragraph' && ref.paragraph !== undefined)) return undefined;
+  if (ref.point !== undefined && !isNumberedPoint(ref)) return undefined;
+  if (ref.kind !== 'paragraph' && ref.paragraph !== undefined) return undefined;
   return `${plural} ${clean(start)} ${words.to} ${clean(ref.rangeTo)}`;
 }
 
@@ -692,7 +806,8 @@ function externalLabel(ref: Reference, act: string, language: ExportLocale | und
     return `${base} (${language === 'fr' ? 'autre acte' : language === 'de' ? 'anderer Rechtsakt' : 'other act'})`;
   if (base.includes(act)) return base;
   if (language === 'de') return `${base} der ${act}`;
-  if (language === 'en') return `${base} of ${act}`;
+  // "of the BRRD Law", "of the LFS", but "of Regulation (EU) No 575/2013" and "of DORA".
+  if (language === 'en') return `${base} of ${/\bLaw\b|^L[FP]S$/.test(act) ? 'the ' : ''}${act}`;
   if (language === 'fr') {
     if (/^(?:du |de |des |d')/i.test(act)) return `${base} ${act}`;
     const firstWord = /^[\p{L}-]+/u.exec(act)?.[0].toLowerCase() ?? '';
@@ -724,13 +839,17 @@ function compareNatural(a: string | undefined, b: string | undefined): number {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Deep link to a unit that works without the extension: the native anchor of the page when there is
+ * Deep link to a unit that works without the extension: the page of a PDF, the native anchor of the page when there is
  * one, otherwise a Text Fragment (`#:~:text=start,end`) from the label to the first words of the title.
  * The `start,end` form is used because label and title usually sit in two blocks, or are separated by
  * punctuation that differs from site to site; a single term cannot match across either.
  */
-export function anchorUrl(document: RegDocument, unit: Pick<ExportableUnit, 'label' | 'title' | 'anchor'>): string {
+export function anchorUrl(
+  document: RegDocument,
+  unit: Pick<ExportableUnit, 'label' | 'title' | 'anchor' | 'page'>,
+): string {
   const base = document.url.split('#')[0] ?? '';
+  if (document.pdf && unit.page !== undefined) return `${base}#page=${unit.page}`;
   if (unit.anchor) return `${base}#${encodeFragment(unit.anchor)}`;
   const start = clean(unit.label);
   const end = clean(unit.title ?? '')
@@ -797,8 +916,9 @@ export function neutralizeFormula(cell: string): string {
 }
 
 function table(input: ExportInput): string[][] {
-  const rows = buildRows(input).map((row) => COLUMNS.map((column) => row[column]));
-  return [columnHeaders(input.locale), ...rows];
+  const columns = columnsOf(input.document);
+  const rows = buildRows(input).map((row) => columns.map((column) => row[column] ?? ''));
+  return [columnHeaders(input.locale, input.document), ...rows];
 }
 
 /**
@@ -850,6 +970,7 @@ interface MarkdownWords {
   keyTerms: string;
   references: string;
   link: string;
+  section: string;
   text: string;
   untitled: string;
   empty: string;
@@ -866,6 +987,7 @@ const MARKDOWN_WORDS: Record<ExportLocale, MarkdownWords> = {
     keyTerms: 'Key terms',
     references: 'References',
     link: 'Link',
+    section: 'Section',
     text: 'Text',
     untitled: 'Untitled document',
     empty: 'No units to export.',
@@ -881,6 +1003,7 @@ const MARKDOWN_WORDS: Record<ExportLocale, MarkdownWords> = {
     keyTerms: 'Termes cl\u00e9s',
     references: 'Renvois',
     link: 'Lien',
+    section: 'Section',
     text: 'Texte',
     untitled: 'Document sans titre',
     empty: 'Aucune unit\u00e9 \u00e0 exporter.',
@@ -895,6 +1018,7 @@ const MARKDOWN_WORDS: Record<ExportLocale, MarkdownWords> = {
     keyTerms: 'Schl\u00fcsselbegriffe',
     references: 'Querverweise',
     link: 'Link',
+    section: 'Abschnitt',
     text: 'Text',
     untitled: 'Dokument ohne Titel',
     empty: 'Keine Einheiten zum Exportieren.',
@@ -933,14 +1057,19 @@ export function toMarkdown(input: ExportInput, options: ReportOptions = {}): str
 
   const blocks = [`# ${escapeInline(heading || words.untitled)}`, metadata.map((line) => `- ${line}`).join('\n')];
   if (isConsolidated(document)) blocks.push(`_${escapeInline(notices.consolidated)}_`);
+  const caution = pdfNotice(document, input.locale);
+  if (caution !== undefined) blocks.push(`_${escapeInline(caution)}_`);
+  const divisions = divisionNames(document);
   const units = selectUnits(input);
   let hasSummary = false;
 
   for (const unit of units) {
     const label = clean(unit.label);
-    const unitTitle = clean(unit.title ?? '');
+    const unitTitle = clean(unit.title ?? '') || (firstWords(document, unit) ?? '');
     const name = label || unitTitle || unit.id;
     blocks.push(`## ${escapeInline(label && unitTitle ? `${label}${words.colon} ${unitTitle}` : name)}`);
+    const path = pathOf(unit, divisions);
+    if (document.pdf && path.length > 0) blocks.push(field(words.section, escapeInline(path.join(' > '))));
 
     const bullets = summaryBullets(input, unit.id);
     if (bullets.length > 0) {
@@ -1013,8 +1142,9 @@ function markdownDestination(url: string): string {
 
 /**
  * Keys are always written in this order, and unknown values are null rather than absent: diffs stay stable.
- * Three keys are only written when they apply: `exportedAt` and `generator` when the caller gives them (the
- * same input then gives the same bytes), `summaryNotice` when at least one exported unit has a summary.
+ * Four keys are only written when they apply: `exportedAt` and `generator` when the caller gives them (the
+ * same input then gives the same bytes), `summaryNotice` when at least one exported unit has a summary,
+ * `pdfNotice` when the document was read from a PDF.
  * `notice`, the reading aid line, is always written.
  */
 export function buildJson(input: ExportInput, options: ReportOptions = {}): ExportJson {
@@ -1022,6 +1152,8 @@ export function buildJson(input: ExportInput, options: ReportOptions = {}): Expo
   const targets = indexTargets(document);
   const exportedAt = options.exportedAt ?? input.exportedAt;
   const generator = options.generator ?? input.generator;
+  const divisions = divisionNames(document);
+  const caution = pdfNotice(document, input.locale);
   const units = selectUnits(input).map((unit): ExportJsonUnit => {
     const summary = summaryBullets(input, unit.id);
     const meta = summary.length > 0 ? input.summaryMeta?.[unit.id] : undefined;
@@ -1029,7 +1161,10 @@ export function buildJson(input: ExportInput, options: ReportOptions = {}): Expo
       id: unit.id,
       label: unit.label,
       title: unit.title ?? null,
+      excerpt: firstWords(document, unit) ?? null,
       number: unit.number,
+      path: pathOf(unit, divisions),
+      page: unit.page ?? null,
       summary,
       summaryProvider: nonEmpty(meta?.provider),
       summaryModel: nonEmpty(meta?.model),
@@ -1046,6 +1181,7 @@ export function buildJson(input: ExportInput, options: ReportOptions = {}): Expo
     ...(exportedAt === undefined ? {} : { exportedAt }),
     ...(generator === undefined ? {} : { generator }),
     ...(hasSummary ? { summaryNotice: NOTICES[input.locale].summary } : {}),
+    ...(caution === undefined ? {} : { pdfNotice: caution }),
     notice: NOTICES[input.locale].footer,
     document: {
       id: document.id,
@@ -1055,7 +1191,7 @@ export function buildJson(input: ExportInput, options: ReportOptions = {}): Expo
       language: document.language,
       celex: document.celex ?? null,
       consolidated: isConsolidated(document),
-      notices: [...document.notices],
+      notices: [...document.notices, ...(document.pdf ? (['pdf'] as const) : [])],
     },
     units,
   };

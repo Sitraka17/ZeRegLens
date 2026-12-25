@@ -1,8 +1,8 @@
 # Privacy policy / Politique de confidentialité / Datenschutzerklärung
 
-_Last updated: 2026-11-27_
-_Dernière mise à jour : 27 novembre 2026_
-_Zuletzt aktualisiert: 27. November 2026_
+_Last updated: 2026-12-25_
+_Dernière mise à jour : 25 décembre 2026_
+_Zuletzt aktualisiert: 25. Dezember 2026_
 
 ---
 
@@ -23,6 +23,30 @@ The extension processes the text of the regulation you are reading, on the
 six supported sites only, once you have accepted the first-run notice and
 opened the panel. By default, this processing happens locally in your
 browser.
+
+### PDF files
+
+The PDF viewer of the browser does not let an extension read the text of a
+file. When the tab shows a PDF of one of the six supported sites, the panel
+therefore offers to read it, and does nothing until you click "Read this
+PDF". The click has these effects:
+
+- The extension downloads the file shown in the tab once more, from the same
+  publisher site, over an encrypted connection (https). It accepts no other
+  address and does not follow redirects.
+- The site receives an ordinary download request: the address of the file
+  and, as with any visit, connection data such as your IP address and your
+  browser version. The extension sends no cookie, does not name the page you
+  come from and adds no identifier. The site's own privacy policy applies.
+- The file is read locally in your browser. The extension keeps the text of
+  the last five files in memory while the panel is open, and does not save
+  the file or its text. The summaries you ask for are cached as described
+  below.
+
+When you choose an entry of the outline, the panel moves the PDF viewer to
+it. On Chrome and Edge this reloads the tab, so the browser may ask the site
+for the file again, as with any reload. "Open the PDF", on a landing page,
+shows the file in the tab like the link of the page does.
 
 ### Local AI (default mode)
 
@@ -127,8 +151,10 @@ remote AI.
 ### Analytics and tracking
 
 The extension contains no analytics, no telemetry, no tracking pixels and
-no third-party scripts. Its only network requests are those to the optional
-remote AI endpoint that you configure yourself.
+no scripts loaded from third parties. It makes only two kinds of network
+requests, each after a click of yours: the download of the PDF shown in the
+tab, from its own publisher site, and the requests to the optional remote AI
+endpoint that you configure yourself.
 
 ### Permissions
 
@@ -169,6 +195,32 @@ L'extension traite le texte réglementaire que vous lisez, sur les six sites
 pris en charge uniquement, une fois que vous avez accepté l'avis de première
 utilisation et ouvert le panneau. Par défaut, ce traitement a lieu
 localement dans votre navigateur.
+
+### Fichiers PDF
+
+La visionneuse PDF du navigateur ne permet pas à une extension de lire le
+texte d'un fichier. Lorsque l'onglet affiche un PDF de l'un des six sites
+pris en charge, le panneau propose donc de le lire, et ne fait rien tant que
+vous n'avez pas cliqué sur « Lire ce PDF ». Ce clic a les effets suivants :
+
+- L'extension télécharge à nouveau le fichier affiché dans l'onglet, depuis
+  le même site d'éditeur, par une connexion chiffrée (https). Elle n'accepte
+  aucune autre adresse et ne suit pas les redirections.
+- Le site reçoit une requête de téléchargement ordinaire : l'adresse du
+  fichier et, comme pour toute visite, des données de connexion comme votre
+  adresse IP et la version de votre navigateur. L'extension n'envoie aucun
+  cookie, n'indique pas la page d'où vous venez et n'ajoute aucun
+  identifiant. La politique de confidentialité du site s'applique.
+- Le fichier est lu localement dans votre navigateur. L'extension garde le
+  texte des cinq derniers fichiers en mémoire tant que le panneau est ouvert,
+  et n'enregistre ni le fichier ni son texte. Les résumés que vous demandez
+  sont mis en cache comme indiqué plus bas.
+
+Lorsque vous choisissez une entrée du plan, le panneau y amène la visionneuse
+PDF. Sur Chrome et Edge, cela recharge l'onglet : le navigateur peut alors
+demander à nouveau le fichier au site, comme pour tout rechargement. « Ouvrir
+le PDF », sur une page de présentation, affiche le fichier dans l'onglet comme
+le fait le lien de la page.
 
 ### IA locale (mode par défaut)
 
@@ -289,9 +341,11 @@ de terminaison pour l'IA distante.
 ### Mesure d'audience et suivi
 
 L'extension ne contient aucun outil de mesure d'audience, aucune
-télémétrie, aucun pixel de suivi et aucun script tiers. Ses seules
-requêtes réseau sont celles adressées au point de terminaison d'IA
-distante facultatif que vous configurez vous-même.
+télémétrie, aucun pixel de suivi et aucun script chargé depuis un tiers. Elle
+n'effectue que deux sortes de requêtes réseau, chacune après un clic de votre
+part : le téléchargement du PDF affiché dans l'onglet, depuis le site de son
+éditeur, et les requêtes adressées au point de terminaison d'IA distante
+facultatif que vous configurez vous-même.
 
 ### Permissions
 
@@ -332,6 +386,34 @@ Die Erweiterung verarbeitet den Regulierungstext, den Sie gerade lesen, nur
 auf den sechs unterstützten Websites und erst, nachdem Sie den Hinweis beim
 ersten Start akzeptiert und die Seitenleiste geöffnet haben. Standardmäßig
 erfolgt diese Verarbeitung lokal in Ihrem Browser.
+
+### PDF-Dateien
+
+Der PDF-Viewer des Browsers lässt eine Erweiterung den Text einer Datei nicht
+lesen. Wenn der Tab eine PDF von einer der sechs unterstützten Websites zeigt,
+bietet die Seitenleiste daher an, sie zu lesen, und tut nichts, bis Sie auf
+„Diese PDF lesen“ klicken. Der Klick hat folgende Wirkung:
+
+- Die Erweiterung lädt die im Tab gezeigte Datei noch einmal herunter, von
+  derselben Website des Herausgebers und über eine verschlüsselte Verbindung
+  (https). Sie akzeptiert keine andere Adresse und folgt keinen
+  Weiterleitungen.
+- Die Website erhält eine gewöhnliche Download-Anfrage: die Adresse der Datei
+  und, wie bei jedem Besuch, Verbindungsdaten wie Ihre IP-Adresse und die
+  Version Ihres Browsers. Die Erweiterung sendet keine Cookies, nennt nicht
+  die Seite, von der Sie kommen, und fügt keine Kennung hinzu. Es gilt die
+  Datenschutzerklärung der Website.
+- Die Datei wird lokal in Ihrem Browser gelesen. Die Erweiterung behält den
+  Text der letzten fünf Dateien im Arbeitsspeicher, solange die Seitenleiste
+  geöffnet ist, und speichert weder die Datei noch ihren Text. Die
+  Zusammenfassungen, die Sie anfordern, werden wie unten beschrieben
+  zwischengespeichert.
+
+Wenn Sie einen Eintrag der Gliederung wählen, bewegt die Seitenleiste den
+PDF-Viewer dorthin. In Chrome und Edge wird der Tab dafür neu geladen: Der
+Browser kann die Datei dann erneut bei der Website anfordern, wie bei jedem
+Neuladen. „PDF öffnen“ auf einer Übersichtsseite zeigt die Datei im Tab, wie es
+der Link der Seite tut.
 
 ### Lokale KI (Standardmodus)
 
@@ -453,9 +535,10 @@ externer KI den Endpunkt.
 ### Nutzungsanalyse und Tracking
 
 Die Erweiterung enthält keine Analysetools, keine Telemetrie, keine
-Tracking-Pixel und keine Skripte von Drittanbietern. Ihre einzigen
-Netzwerkanfragen gehen an den optionalen externen KI-Endpunkt, den Sie
-selbst konfigurieren.
+Tracking-Pixel und keine von Dritten geladenen Skripte. Sie stellt nur zwei
+Arten von Netzwerkanfragen, jeweils nach einem Klick von Ihnen: den Download der
+im Tab gezeigten PDF von der Website ihres Herausgebers und die Anfragen an den
+optionalen externen KI-Endpunkt, den Sie selbst konfigurieren.
 
 ### Berechtigungen
 

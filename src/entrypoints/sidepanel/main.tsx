@@ -12,6 +12,7 @@ import { DATA_COLLECTION_BUILD } from '@/ai/data-collection';
 import type { AiErrorCode, AiErrorInfo, AiErrorReason } from '@/ai/provider';
 import {
   csvSeparatorFor,
+  excerpt,
   exportFileName,
   exportGenerator,
   toCsv,
@@ -29,12 +30,18 @@ import {
   findOutlineNode,
   labelSeparator,
   type Article,
+  type Attachment,
   type DocNotice,
   type OutlineNode,
   type RefGraph,
   type RegDocument,
+  type SourceId,
 } from '@/core/model';
+import { isSupportedUrl } from '@/core/urls';
 import { t, uiLanguage, type MessageKey } from '@/i18n';
+import { MAX_PDF_BYTES, MAX_PDF_PAGES } from '@/pdf/limits';
+import type { OpenPdfFailureReason, OpenPdfProgress } from '@/pdf/open';
+import type { PdfState } from '@/ui/panel-client';
 import { usePanel, type PanelViewModel, type SummaryState, type Tab } from '@/ui/use-panel';
 import './panel.css';
 
@@ -312,7 +319,7 @@ function PanelContent({ vm }: { vm: PanelViewModel }) {
         </StatusScreen>
       );
     case 'pdf':
-      return <StatusScreen message={t('panelPdf')} />;
+      return <PdfScreen vm={vm} state={state} />;
     case 'consent-required':
       return (
         <StatusScreen message={t('panelConsentRequired')}>
@@ -338,6 +345,113 @@ function PanelContent({ vm }: { vm: PanelViewModel }) {
   }
 }
 
+export interface PdfFailureView {
+  message: () => string;
+  /** False when a second try would give the same answer. */
+  retry: boolean;
+  /** True when a web page version of the text, if the site has one, avoids the problem. */
+  webPage?: boolean;
+}
+
+/** One message per way a PDF can fail. A new reason without a message is a compile error. */
+export const PDF_FAILURES: Record<OpenPdfFailureReason, PdfFailureView> = {
+  address: { message: () => t('pdfErrorAddress'), retry: false },
+  redirect: { message: () => t('pdfErrorRedirect'), retry: true },
+  http: { message: () => t('pdfErrorHttp'), retry: true },
+  network: { message: () => t('pdfErrorNetwork'), retry: true },
+  // EUR-Lex may answer a request without cookies with a check meant for browsers: the web page then still works.
+  'not-a-pdf': { message: () => t('pdfErrorNotPdf'), retry: true, webPage: true },
+  'too-large': {
+    message: () => t('pdfErrorTooLarge', String(MAX_PDF_BYTES / (1024 * 1024))),
+    retry: false,
+    webPage: true,
+  },
+  'too-many-pages': { message: () => t('pdfErrorTooManyPages', String(MAX_PDF_PAGES)), retry: false, webPage: true },
+  encrypted: { message: () => t('pdfErrorPassword'), retry: false, webPage: true },
+  'no-text-layer': { message: () => t('pdfErrorScan'), retry: false, webPage: true },
+  unreadable: { message: () => t('pdfErrorUnreadable'), retry: true, webPage: true },
+  aborted: { message: () => t('pdfErrorUnreadable'), retry: true },
+};
+
+/** "Reading page 12 of 83", or the size received so far. */
+export function pdfProgressText({ step, done, total }: OpenPdfProgress): string {
+  if (step === 'reading') {
+    return total === undefined ? t('pdfOpening') : t('pdfReading', [String(done), String(total)]);
+  }
+  if (done === 0) return t('pdfDownloading');
+  const format = new Intl.NumberFormat(uiLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return t('pdfDownloadingSize', format.format(done / (1024 * 1024)));
+}
+
+/** A tab that shows a PDF: what reading it does, the button, the progress, or why it failed. */
+function PdfScreen({ vm, state }: { vm: PanelViewModel; state: PdfState }) {
+  const announce = useContext(AnnounceContext);
+  const { progress } = state;
+  const step = progress?.step;
+  useEffect(() => {
+    // Once per step: the page counter itself would be read out without end.
+    if (step) announce(t(step === 'downloading' ? 'pdfDownloading' : 'pdfOpening'));
+  }, [step, announce]);
+
+  const failure = state.failure && PDF_FAILURES[state.failure.reason];
+  const canRead = !failure || failure.retry;
+  return (
+    <div class="status-screen">
+      {progress ? (
+        <>
+          <p key="message">{pdfProgressText(progress)}</p>
+          <progress
+            key="progress"
+            class="download-progress"
+            aria-label={t(step === 'downloading' ? 'pdfDownloading' : 'pdfOpening')}
+            {...(progress.total === undefined
+              ? {}
+              : { max: progress.total, value: Math.min(progress.done, progress.total) })}
+          />
+        </>
+      ) : failure ? (
+        <>
+          <p key="message" role="alert">
+            {failure.message()}
+          </p>
+          {failure.webPage && (
+            <p key="hint" class="hint">
+              {t('pdfWebPageHint')}
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <p key="message">{t('panelPdf')}</p>
+          <p key="hint" class="hint">
+            {t('pdfOfferHint', hostOf(state.url))}
+          </p>
+        </>
+      )}
+      {(progress ?? canRead) && (
+        // One button for every step: it stays in place, so the focus stays on it.
+        <button
+          key="action"
+          type="button"
+          class={progress ? 'btn' : 'btn btn-primary'}
+          onClick={progress ? vm.cancelPdf : vm.readPdf}
+        >
+          {t(progress ? 'pdfCancel' : failure ? 'actionRetry' : 'pdfRead')}
+        </button>
+      )}
+      {state.failure?.detail && <TechnicalDetails detail={state.failure.detail} />}
+    </div>
+  );
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return '';
+  }
+}
+
 function StatusScreen({
   message,
   hint,
@@ -359,13 +473,42 @@ function StatusScreen({
   );
 }
 
-function ReadyPanel({ vm, document }: { vm: PanelViewModel; document: RegDocument }) {
+/** While the page scrolls to the annex, the articles it passes are not a choice of the reader. */
+export const SCROLL_SETTLE_MS = 1500;
+
+/**
+ * The annex or recital the reader chose last. The view model only knows units, so without this the detail pane would
+ * keep the article read before. It goes when a unit is chosen, or when the page is scrolled to another one.
+ */
+function useChosenItem(vm: PanelViewModel, document: RegDocument) {
+  const [chosen, setChosen] = useState<{ document: RegDocument; id: string; at: number } | null>(null);
+  useEffect(() => {
+    setChosen((current) => (current && Date.now() - current.at > SCROLL_SETTLE_MS ? null : current));
+  }, [vm.visibleUnitId]);
+  const { scrollTo } = vm;
+  const choose = useCallback(
+    (id: string, paragraph?: string) => {
+      const isItem = [...document.annexes, ...document.recitals].some((item) => item.id === id);
+      setChosen(isItem ? { document, id, at: Date.now() } : null);
+      if (paragraph === undefined) scrollTo(id);
+      else scrollTo(id, paragraph);
+    },
+    [document, scrollTo],
+  );
+  return { chosenId: chosen?.document === document ? chosen.id : null, choose };
+}
+
+function ReadyPanel({ vm: model, document }: { vm: PanelViewModel; document: RegDocument }) {
+  const { chosenId, choose } = useChosenItem(model, document);
+  const vm = useMemo(() => ({ ...model, scrollTo: choose }), [model, choose]);
+  const shownId = chosenId ?? vm.visibleUnitId;
   const activeUnit = useMemo(
     () => (vm.visibleUnitId ? document.articles.find((a) => a.id === vm.visibleUnitId) : undefined),
     [document.articles, vm.visibleUnitId],
   );
   const view = aiStatusView(vm);
   useAnnouncements(vm, document);
+  usePdfArrival(document);
   /** Set when an arrow key moved the highlight from a focused row: focus then follows the new row. */
   const focusFollows = useRef(false);
 
@@ -382,13 +525,15 @@ function ReadyPanel({ vm, document }: { vm: PanelViewModel; document: RegDocumen
     [activeUnit, document.articles, vm],
   );
 
-  useEffect(() => {
+  // With the paint as well: later, the next key press would find the flag set and the row of the previous one.
+  useLayoutEffect(() => {
     if (!focusFollows.current) return;
     focusFollows.current = false;
     globalThis.document.querySelector<HTMLElement>(`#${PANEL_BODY_ID} [data-active="true"]`)?.focus();
   }, [vm.visibleUnitId]);
 
-  useEffect(() => {
+  // Before the paint: a key pressed quickly after another one must start from the new article.
+  useLayoutEffect(() => {
     globalThis.addEventListener('keydown', handleKeyDown);
     return () => {
       globalThis.removeEventListener('keydown', handleKeyDown);
@@ -399,6 +544,13 @@ function ReadyPanel({ vm, document }: { vm: PanelViewModel; document: RegDocumen
     <>
       <Header document={document} vm={vm} view={view} />
       {document.notices.length > 0 && <NoticeBanners notices={document.notices} />}
+      {document.pdf && (
+        <div class="notice-banner" role="note">
+          {t('pdfNotice', String(document.pdf.pageCount))}
+        </div>
+      )}
+      <PdfVersions document={document} showPdf={vm.showPdf} />
+      <WebVersion document={document} open={vm.showPdf} />
       {vm.showReviewPrompt && vm.reviewUrl && (
         <ReviewBanner
           url={vm.reviewUrl}
@@ -420,13 +572,18 @@ function ReadyPanel({ vm, document }: { vm: PanelViewModel; document: RegDocumen
           aria-keyshortcuts="j k ArrowDown ArrowUp"
         >
           {vm.tab === 'outline' ? (
-            <OutlineView document={document} visibleUnitId={vm.visibleUnitId} scrollTo={vm.scrollTo} />
+            <OutlineView document={document} visibleUnitId={shownId} scrollTo={vm.scrollTo} />
           ) : (
-            <ArticleList document={document} visibleUnitId={vm.visibleUnitId} scrollTo={vm.scrollTo} />
+            <ArticleList document={document} visibleUnitId={shownId} scrollTo={vm.scrollTo} />
           )}
         </div>
-        {activeUnit && <UnitDetail unit={activeUnit} document={document} vm={vm} view={view} />}
-        <ToggleRow pageLinks={vm.pageLinks} onToggle={vm.togglePageLinks} />
+        {chosenId !== null ? (
+          <ItemDetail id={chosenId} document={document} />
+        ) : (
+          activeUnit && <UnitDetail unit={activeUnit} document={document} vm={vm} view={view} />
+        )}
+        {/* A PDF has no page to add links to. */}
+        {!document.pdf && <ToggleRow pageLinks={vm.pageLinks} onToggle={vm.togglePageLinks} />}
         <ExportBar document={document} vm={vm} />
       </main>
       <footer class="panel-footer">
@@ -474,6 +631,20 @@ function useAnnouncements(vm: PanelViewModel, document: RegDocument): void {
   useEffect(() => {
     if (downloadError) announce(t(REASON_EXPLANATIONS[downloadError.reason ?? 'download-failed'].key), 'assertive');
   }, [downloadError, announce]);
+}
+
+/** A PDF has just been read: said aloud, and the focus, lost with the Cancel button, goes to the selected tab. */
+function usePdfArrival(document: RegDocument): void {
+  const announce = useContext(AnnounceContext);
+  const pages = document.pdf?.pageCount;
+  useEffect(() => {
+    if (pages === undefined) return;
+    announce(t('pdfNotice', String(pages)));
+    const { activeElement, body } = globalThis.document;
+    if (activeElement === null || activeElement === body) {
+      body.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+    }
+  }, [document.url, pages, announce]);
 }
 
 /**
@@ -578,6 +749,78 @@ function NoticeBanners({ notices }: { notices: readonly DocNotice[] }) {
   );
 }
 
+/** Sites whose landing pages list the PDF of the document itself first. The others mix it with annexes and forms. */
+const LANDING_SOURCES: readonly SourceId[] = ['cssf', 'eba', 'bis'];
+/** Languages of the panel. The EBA translates some texts into 24: the page itself lists them all. */
+const PDF_LANGUAGES: readonly string[] = ['', 'en', 'fr', 'de'];
+
+/**
+ * The PDF files of the document a landing page describes, one per language, the language of the page
+ * first. Empty on every other page.
+ */
+export function documentPdfs(document: RegDocument): Attachment[] {
+  if (!LANDING_SOURCES.includes(document.source) || document.pageKind !== 'landing') return [];
+  const byLanguage = new Map<string, Attachment>();
+  for (const file of document.attachments) {
+    if (file.type !== 'pdf' || !isSupportedUrl(file.url)) continue;
+    const language = file.language ?? '';
+    if (language !== document.language && !PDF_LANGUAGES.includes(language)) continue;
+    if (!byLanguage.has(language)) byLanguage.set(language, file);
+  }
+  // A file without a language, next to language versions, is something else linked from the text.
+  if (byLanguage.size > 1) byLanguage.delete('');
+  const own = (file: Attachment): number => (file.language === document.language ? 0 : 1);
+  return [...byLanguage.values()].sort((a, b) => own(a) - own(b));
+}
+
+/** The web page of a EUR-Lex act read from its PDF, when the PDF gives a poor outline: the page has the full one. */
+export function actWebPage(document: RegDocument): string | undefined {
+  if (document.source !== 'eurlex' || !document.pdf || !document.celex) return undefined;
+  if (!document.notices.includes('partial') || !document.url.includes('/TXT/PDF/')) return undefined;
+  return document.url.replace('/TXT/PDF/', '/TXT/');
+}
+
+function WebVersion({ document, open }: { document: RegDocument; open: (url: string) => void }) {
+  const url = actWebPage(document);
+  if (url === undefined) return null;
+  return (
+    <div class="pdf-versions">
+      <button
+        type="button"
+        class="btn btn-small"
+        onClick={() => {
+          open(url);
+        }}
+      >
+        {t('pdfWebPage')}
+      </button>
+    </div>
+  );
+}
+
+/** On a landing page, the way to the text itself: opens the PDF in the tab, where the panel offers to read it. */
+function PdfVersions({ document, showPdf }: { document: RegDocument; showPdf: (url: string) => void }) {
+  const files = documentPdfs(document);
+  if (files.length === 0) return null;
+  return (
+    <div class="pdf-versions">
+      {files.map((file, index) => (
+        <button
+          key={file.url}
+          type="button"
+          class={index === 0 ? 'btn btn-small btn-primary' : 'btn btn-small'}
+          title={file.title}
+          onClick={() => {
+            showPdf(file.url);
+          }}
+        >
+          {file.language ? t('pdfOpenLanguage', file.language.toUpperCase()) : t('pdfOpen')}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function ReviewBanner({ url, onRate, onDismiss }: { url: string; onRate: () => void; onDismiss: () => void }) {
   return (
     <div class="review-banner">
@@ -657,7 +900,52 @@ function TabBar({ tab, setTab }: { tab: Tab; setTab: (tab: Tab) => void }) {
   );
 }
 
-/** A row that scrolls the page to its target: link semantics, Enter activates it. */
+/** Page of an entry, for a document read from a PDF. */
+function pageOf(document: RegDocument, id: string): number | undefined {
+  return document.pdf?.positions[id]?.page;
+}
+
+/** "Point 12: First words of the point": the points of a PDF have no heading, so the text itself tells them apart. */
+function unitHeading(unit: Article, document: RegDocument): string | undefined {
+  return unit.title ?? (document.pdf ? excerpt(unit.text) : undefined);
+}
+
+/** The text of a row, with the page number at the end of the line for a PDF, as in a table of contents. */
+function RowText({ page, children }: { page: number | undefined; children: ComponentChildren }) {
+  if (page === undefined) return <>{children}</>;
+  return (
+    <>
+      <span class="name">{children}</span>
+      <PageNumber page={page} />
+    </>
+  );
+}
+
+function PageNumber({ page }: { page: number }) {
+  return (
+    <span class="page" lang={uiLanguage()}>
+      {t('pdfPage', String(page))}
+    </span>
+  );
+}
+
+/** The divisions of a level then its units; for a PDF, both in the order of the pages. */
+function levelEntries(
+  divisions: readonly OutlineNode[],
+  unitIds: readonly string[],
+  document: RegDocument,
+): (OutlineNode | string)[] {
+  const entries: (OutlineNode | string)[] = [...divisions, ...unitIds];
+  const positions = document.pdf?.positions;
+  if (!positions) return entries;
+  const placeOf = (entry: OutlineNode | string) => positions[typeof entry === 'string' ? entry : entry.id];
+  return entries.sort((a, b) => {
+    const [first, second] = [placeOf(a), placeOf(b)];
+    if (!first || !second) return 0;
+    return first.page - second.page || second.top - first.top;
+  });
+}
+
 /**
  * A row that scrolls the page to its target: link semantics, Enter activates it. One row per list is
  * in the Tab order (`focusable`, roving tabindex): the arrow keys and j/k move between articles.
@@ -737,8 +1025,12 @@ function OutlineView({
 }) {
   const recitals = useMemo(
     () =>
-      document.recitals.map((recital) => ({ id: recital.id, label: `(${recital.number}) ${excerpt(recital.text)}` })),
-    [document.recitals],
+      document.recitals.map((recital) => ({
+        id: recital.id,
+        label: `(${recital.number}) ${excerpt(recital.text)}`,
+        page: pageOf(document, recital.id),
+      })),
+    [document],
   );
   const separator = labelSeparator(document.language);
   const annexes = useMemo(
@@ -746,13 +1038,12 @@ function OutlineView({
       document.annexes.map((annex) => ({
         id: annex.id,
         label: annex.title ? `${annex.label}${separator}${annex.title}` : annex.label,
+        page: pageOf(document, annex.id),
       })),
-    [document.annexes, separator],
+    [document, separator],
   );
-  const treeIds = useMemo(
-    () => [...outlineUnitIds(document.outline), ...document.rootArticleIds],
-    [document.outline, document.rootArticleIds],
-  );
+  const rootEntries = useMemo(() => levelEntries(document.outline, document.rootArticleIds, document), [document]);
+  const treeIds = useMemo(() => outlineUnitIds(rootEntries, document), [rootEntries, document]);
   const focusId = focusTarget(treeIds, visibleUnitId);
   const treeRef = useRef<HTMLDivElement>(null);
   useActiveRowInView(treeRef, visibleUnitId);
@@ -773,66 +1064,56 @@ function OutlineView({
   return (
     <div class="outline-tree" ref={treeRef}>
       <div lang={document.language}>
-        {document.outline.map((node) => (
-          <OutlineNodeView
-            key={node.id}
-            node={node}
-            document={document}
-            visibleUnitId={visibleUnitId}
-            focusId={focusId}
-            scrollTo={scrollTo}
-          />
-        ))}
-        {document.rootArticleIds.map((id) => {
-          const unit = document.articles.find((a) => a.id === id);
-          if (!unit) return null;
-          return (
-            <UnitRow
-              key={id}
-              id={id}
-              className="outline-unit"
-              active={id === visibleUnitId}
-              focusable={id === focusId}
-              scrollTo={scrollTo}
-            >
-              {unit.label}
-              {unit.title ? `${separator}${unit.title}` : ''}
-            </UnitRow>
-          );
-        })}
+        <OutlineEntries
+          entries={rootEntries}
+          document={document}
+          visibleUnitId={visibleUnitId}
+          focusId={focusId}
+          scrollTo={scrollTo}
+        />
       </div>
       {recitals.length > 0 && (
-        <OutlineGroup title={t('outlineRecitals')} items={recitals} lang={document.language} scrollTo={scrollTo} />
+        <OutlineGroup
+          title={t('outlineRecitals')}
+          items={recitals}
+          activeId={visibleUnitId}
+          lang={document.language}
+          scrollTo={scrollTo}
+        />
       )}
       {annexes.length > 0 && (
-        <OutlineGroup title={t('outlineAnnexes')} items={annexes} lang={document.language} scrollTo={scrollTo} />
+        <OutlineGroup
+          title={t('outlineAnnexes')}
+          items={annexes}
+          activeId={visibleUnitId}
+          lang={document.language}
+          scrollTo={scrollTo}
+        />
       )}
     </div>
   );
 }
 
 /** Unit ids of the outline tree, in the order the tree shows them. */
-function outlineUnitIds(nodes: readonly OutlineNode[]): string[] {
-  return nodes.flatMap((node) => [...outlineUnitIds(node.children), ...node.articleIds]);
-}
-
-/** The first words of a recital, for its outline row (the row itself is cut with an ellipsis). */
-function excerpt(text: string, max = 160): string {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max);
-  const space = cut.lastIndexOf(' ');
-  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+function outlineUnitIds(entries: readonly (OutlineNode | string)[], document: RegDocument): string[] {
+  return entries.flatMap((entry) =>
+    typeof entry === 'string'
+      ? entry
+      : outlineUnitIds(levelEntries(entry.children, entry.articleIds, document), document),
+  );
 }
 
 /** Recitals or annexes: a group at the end of the outline, collapsed until opened. */
 function OutlineGroup({
   title,
   items,
+  activeId,
   lang,
   scrollTo,
 }: {
   title: string;
-  items: readonly { id: string; label: string }[];
+  items: readonly { id: string; label: string; page?: number | undefined }[];
+  activeId: string | null;
   lang: string;
   scrollTo: (id: string) => void;
 }) {
@@ -858,8 +1139,15 @@ function OutlineGroup({
       {open && (
         <div id={bodyId} class="outline-group-items" lang={lang}>
           {items.map((item, index) => (
-            <UnitRow key={item.id} id={item.id} className="outline-unit" focusable={index === 0} scrollTo={scrollTo}>
-              {item.label}
+            <UnitRow
+              key={item.id}
+              id={item.id}
+              className="outline-unit"
+              active={item.id === activeId}
+              focusable={index === 0}
+              scrollTo={scrollTo}
+            >
+              <RowText page={item.page}>{item.label}</RowText>
             </UnitRow>
           ))}
         </div>
@@ -868,25 +1156,60 @@ function OutlineGroup({
   );
 }
 
-function OutlineNodeView({
-  node,
-  document,
-  visibleUnitId,
-  focusId,
-  scrollTo,
-}: {
-  node: OutlineNode;
+interface OutlineLevelProps {
   document: RegDocument;
   visibleUnitId: string | null;
   /** The one row of the tree in the Tab order. */
   focusId: string | undefined;
   scrollTo: (id: string) => void;
-}) {
+}
+
+/** One level of the tree: divisions and units. */
+function OutlineEntries({
+  entries,
+  parent,
+  ...level
+}: OutlineLevelProps & { entries: readonly (OutlineNode | string)[]; parent?: OutlineNode }) {
+  const { document, visibleUnitId, focusId, scrollTo } = level;
+  return (
+    <>
+      {entries.map((entry) => {
+        if (typeof entry !== 'string') return <OutlineNodeView key={entry.id} node={entry} {...level} />;
+        const unit = document.articles.find((a) => a.id === entry);
+        if (!unit) return null;
+        return (
+          <UnitRow
+            key={entry}
+            id={entry}
+            className="outline-unit"
+            active={entry === visibleUnitId}
+            focusable={entry === focusId}
+            scrollTo={scrollTo}
+          >
+            <RowText page={pageOf(document, entry)}>{outlineText(unit, parent, document)}</RowText>
+          </UnitRow>
+        );
+      })}
+    </>
+  );
+}
+
+/** "Article 5: Governance". In a PDF, the text right under a heading is a unit of its own: its words, not the heading twice. */
+function outlineText(unit: Article, parent: OutlineNode | undefined, document: RegDocument): string {
+  // "§ 3" under a heading without a number repeats it as its title.
+  if (document.pdf && parent && (parent.label === unit.label || parent.label === unit.title)) return excerpt(unit.text);
+  const heading = unitHeading(unit, document);
+  return heading ? `${unit.label}${labelSeparator(document.language)}${heading}` : unit.label;
+}
+
+function OutlineNodeView({ node, ...level }: OutlineLevelProps & { node: OutlineNode }) {
+  const { document, scrollTo } = level;
+  const page = pageOf(document, node.id);
   const goToFirst = () => {
-    const firstId = node.articleIds[0];
-    if (firstId) scrollTo(firstId);
+    // A PDF gives the place of the heading itself, even above a division that only holds other divisions.
+    const target = page === undefined ? node.articleIds[0] : node.id;
+    if (target) scrollTo(target);
   };
-  const separator = labelSeparator(document.language);
   return (
     <div class="outline-node">
       <div
@@ -906,35 +1229,10 @@ function OutlineNodeView({
           {node.label}
           {node.title ? ` ${node.title}` : ''}
         </span>
+        {page !== undefined && <PageNumber page={page} />}
       </div>
       <div class="outline-children">
-        {node.children.map((child) => (
-          <OutlineNodeView
-            key={child.id}
-            node={child}
-            document={document}
-            visibleUnitId={visibleUnitId}
-            focusId={focusId}
-            scrollTo={scrollTo}
-          />
-        ))}
-        {node.articleIds.map((id) => {
-          const unit = document.articles.find((a) => a.id === id);
-          if (!unit) return null;
-          return (
-            <UnitRow
-              key={id}
-              id={id}
-              className="outline-unit"
-              active={id === visibleUnitId}
-              focusable={id === focusId}
-              scrollTo={scrollTo}
-            >
-              {unit.label}
-              {unit.title ? `${separator}${unit.title}` : ''}
-            </UnitRow>
-          );
-        })}
+        <OutlineEntries entries={levelEntries(node.children, node.articleIds, document)} parent={node} {...level} />
       </div>
     </div>
   );
@@ -974,9 +1272,28 @@ function ArticleList({
           scrollTo={scrollTo}
         >
           <span class="label">{unit.label}</span>
-          {unit.title && <span class="title">{unit.title}</span>}
+          {unitHeading(unit, document) && <span class="title">{unitHeading(unit, document)}</span>}
+          {unit.page !== undefined && <PageNumber page={unit.page} />}
         </UnitRow>
       ))}
+    </div>
+  );
+}
+
+/** The detail pane of an annex or a recital: what it is and where. Summaries and references are for units. */
+function ItemDetail({ id, document }: { id: string; document: RegDocument }) {
+  const annex = document.annexes.find((item) => item.id === id);
+  const recital = document.recitals.find((item) => item.id === id);
+  const page = pageOf(document, id);
+  const label = annex?.label ?? (recital && `(${recital.number})`);
+  const title = annex ? annex.title : recital && excerpt(recital.text);
+  return (
+    <div class="unit-detail">
+      <h2 class="unit-detail-header" lang={document.language}>
+        <span class="unit-label">{label}</span>
+        {title && <span class="unit-title">{title}</span>}
+        {page !== undefined && <PageNumber page={page} />}
+      </h2>
     </div>
   );
 }
@@ -997,6 +1314,7 @@ function UnitDetail({
       <h2 class="unit-detail-header" lang={document.language}>
         <span class="unit-label">{unit.label}</span>
         {unit.title && <span class="unit-title">{unit.title}</span>}
+        {unit.page !== undefined && <PageNumber page={unit.page} />}
       </h2>
       <SummarySection unit={unit} vm={vm} view={view} />
       <GlossarySection matches={vm.glossary} document={document} />

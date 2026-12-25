@@ -31,6 +31,8 @@ import './options.css';
 
 export const SOURCE_CODE_URL = 'https://github.com/Sitraka17/ZeRegLens';
 export const PRIVACY_POLICY_URL = 'https://github.com/Sitraka17/ZeRegLens/blob/main/docs/PRIVACY.md';
+/** Packaged with the extension (public/): the licenses of pdf.js and the other bundled software. */
+export const THIRD_PARTY_NOTICES_PATH = '/THIRD-PARTY-NOTICES.txt';
 
 /** Quiet time after the last keystroke in a remote field before the change is written. */
 export const SAVE_DEBOUNCE_MS = 500;
@@ -695,6 +697,11 @@ function AboutSection() {
         <li>
           <a href={PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer">
             {t('panelPrivacyLink')}
+          </a>
+        </li>
+        <li>
+          <a href={THIRD_PARTY_NOTICES_PATH} target="_blank" rel="noopener noreferrer">
+            {t('optionsAboutThirdParty')}
           </a>
         </li>
       </ul>

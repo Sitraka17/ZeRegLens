@@ -1,11 +1,15 @@
 # Store listing
 
-Texts to paste into the store dashboards, for ZeRegLens 0.1.2. The names and
+Texts to paste into the store dashboards, for ZeRegLens 0.2.0. The names and
 short descriptions are the manifest values, copied from
 `public/_locales/*/messages.json`: change them there first, then here
 (`tests/i18n/locales.test.ts` enforces the length limits). A store keeps
 what was pasted: after any change, re-paste the text by hand in each
 dashboard.
+
+0.2.0 adds the PDF files: a "PDF files" section and a new privacy paragraph in
+every description, and the answers of the privacy tab. The names and the short
+descriptions do not change.
 
 The 0.1.2 wording (names, short descriptions, descriptions and the remote
 AI activation text) follows the legal review of September 2026 and must be
@@ -58,6 +62,10 @@ The extension ships with a glossary of 68 legal terms drawn from EU financial an
 
 The glossary covers texts in English and French.
 
+PDF FILES
+
+Many regulatory texts are published only as PDF files. When the tab shows a PDF of a supported site, the panel offers to read it. After you click "Read this PDF", the outline, the numbered points, the cross-references, the glossary, the summaries and the export work on its text, and each entry moves the browser's PDF viewer to the right page. The text is rebuilt from the page layout, so a heading can be missed: check the original. Limits: 15 MB and 500 pages; scanned files contain no text to read.
+
 AI SUMMARIES
 
 ZeRegLens can summarize any article in a few bullet points, in English, French or German. By default, summaries are produced by the AI built into Chrome (Gemini Nano): the article is processed locally in your browser, and no API key is needed. Chrome downloads the model once; the panel offers a Download model button and shows the progress.
@@ -76,7 +84,7 @@ You can export the panel data in four formats: CSV, TSV (copied to the clipboard
 
 PRIVACY
 
-By default, processing happens locally in your browser. In its default configuration, the extension makes no network request. It contains no analytics or telemetry, and the developer has no server that receives data from it. Its only possible network request is to the optional remote AI endpoint that you configure yourself.
+By default, processing happens locally in your browser. The extension makes no network request on its own. It contains no analytics or telemetry, and the developer has no server that receives data from it. It makes only two kinds of network requests, each after a click of yours. "Read this PDF" downloads the file shown in the tab once more, from the same publisher site, without cookies; the file is then read locally in your browser and is not saved by the extension. Like any web service, the site receives connection data such as your IP address. The other requests go to the optional remote AI endpoint that you configure yourself.
 
 Permissions declared in the manifest: sidePanel (shows the reading panel), storage (keeps your settings, the first-run choice, the summary cache and, for the rating prompt, a count of the days you used the panel, in the browser's local storage on your computer; nothing is synced, and this storage is restricted to the extension's own pages), scripting (loads the content script into a tab of a supported site that was already open before the extension was installed or updated, when you open the panel there). Site access: read and change pages on the six supported sites only, over HTTPS (the exact list is in the documentation on GitHub). On these six sites, the browser loads the extension's content script automatically with every page. The script waits for the panel: it reads nothing from the page until you have accepted the first-run notice and opened the panel, it reads no extension storage, and the only changes it makes to the page are the cross-reference links (which you can switch off) and a brief frame around the section you jump to. The extension has no access to any other site and requests neither the tabs, history nor cookies permission.
 
@@ -108,6 +116,10 @@ L'extension embarque un glossaire de 68 termes juridiques tirés d'actes et d'or
 
 Le glossaire couvre les textes en anglais et en français.
 
+FICHIERS PDF
+
+Beaucoup de textes réglementaires ne sont publiés qu'en PDF. Lorsque l'onglet affiche un PDF d'un site pris en charge, le panneau propose de le lire. Après un clic sur « Lire ce PDF », le plan, les points numérotés, les renvois, le glossaire, les résumés et l'export fonctionnent sur son texte, et chaque entrée amène la visionneuse PDF du navigateur à la bonne page. Le texte est reconstitué à partir de la mise en page, un titre peut donc manquer : vérifiez dans l'original. Limites : 15 Mo et 500 pages ; les documents numérisés ne contiennent pas de texte à lire.
+
 RÉSUMÉS IA
 
 ZeRegLens peut résumer n'importe quel article en quelques points, en anglais, en français ou en allemand. Par défaut, les résumés sont produits par l'IA intégrée à Chrome (Gemini Nano) : l'article est traité localement dans votre navigateur, et aucune clé API n'est nécessaire. Chrome télécharge le modèle une seule fois ; le panneau propose un bouton « Télécharger le modèle » et affiche la progression.
@@ -126,7 +138,7 @@ Vous pouvez exporter les données du panneau en quatre formats : CSV, TSV (copi�
 
 VIE PRIVÉE
 
-Par défaut, le traitement a lieu localement dans votre navigateur. Dans sa configuration par défaut, l'extension n'effectue aucune requête réseau. Elle ne contient ni mesure d'audience ni télémétrie, et le développeur n'a aucun serveur qui en reçoive des données. Sa seule requête réseau possible est celle adressée au point de terminaison d'IA distante facultatif que vous configurez vous-même.
+Par défaut, le traitement a lieu localement dans votre navigateur. L'extension n'effectue aucune requête réseau d'elle-même. Elle ne contient ni mesure d'audience ni télémétrie, et le développeur n'a aucun serveur qui en reçoive des données. Elle n'effectue que deux sortes de requêtes réseau, chacune après un clic de votre part. « Lire ce PDF » télécharge à nouveau le fichier affiché dans l'onglet, depuis le même site d'éditeur, sans cookies ; le fichier est ensuite lu localement dans votre navigateur et l'extension ne l'enregistre pas. Comme tout service web, le site reçoit des données de connexion, comme votre adresse IP. Les autres requêtes sont adressées au point de terminaison d'IA distante facultatif que vous configurez vous-même.
 
 Permissions déclarées dans le manifeste : sidePanel (affiche le panneau de lecture), storage (conserve vos paramètres, votre choix lors de la première utilisation, le cache des résumés et, pour l'invitation à noter l'extension, le nombre de jours où vous avez utilisé le panneau, dans le stockage local du navigateur, sur votre ordinateur ; rien n'est synchronisé, et ce stockage est réservé aux pages de l'extension), scripting (charge le script de contenu dans un onglet d'un site pris en charge déjà ouvert avant l'installation ou la mise à jour de l'extension, quand vous y ouvrez le panneau). Accès aux sites : lire et modifier les pages des six sites pris en charge seulement, en HTTPS (la liste exacte est dans la documentation sur GitHub). Sur ces six sites, le navigateur charge automatiquement le script de contenu de l'extension avec chaque page. Ce script attend le panneau : il ne lit rien dans la page tant que vous n'avez pas accepté l'avis de première utilisation et ouvert le panneau, il ne lit pas le stockage de l'extension, et les seules modifications qu'il apporte à la page sont les liens de renvoi (désactivables) et un bref cadre autour de la section vers laquelle vous sautez. L'extension n'a accès à aucun autre site et ne demande ni la permission tabs, ni history, ni cookies.
 
@@ -158,6 +170,10 @@ Die Erweiterung enthält ein Glossar mit 68 juristischen Begriffen aus Finanz- u
 
 Das Glossar deckt Texte auf Englisch und Französisch ab.
 
+PDF-DATEIEN
+
+Viele Regulierungstexte werden nur als PDF veröffentlicht. Wenn der Tab eine PDF einer unterstützten Website zeigt, bietet die Seitenleiste an, sie zu lesen. Nach einem Klick auf „Diese PDF lesen“ funktionieren Gliederung, nummerierte Punkte, Querverweise, Glossar, Zusammenfassungen und Export mit ihrem Text, und jeder Eintrag bewegt den PDF-Viewer des Browsers zur richtigen Seite. Der Text wird aus dem Seitenlayout rekonstruiert, daher kann eine Überschrift fehlen: Prüfen Sie das Original. Grenzen: 15 MB und 500 Seiten; gescannte Dateien enthalten keinen lesbaren Text.
+
 KI-ZUSAMMENFASSUNGEN
 
 ZeRegLens kann jeden Artikel in wenigen Punkten zusammenfassen, auf Englisch, Französisch oder Deutsch. Standardmäßig werden Zusammenfassungen von der in Chrome integrierten KI (Gemini Nano) erstellt: Der Artikel wird lokal in Ihrem Browser verarbeitet, und es wird kein API-Schlüssel benötigt. Chrome lädt das Modell einmal herunter; die Seitenleiste bietet dafür die Schaltfläche „Modell herunterladen“ und zeigt den Fortschritt an.
@@ -176,7 +192,7 @@ Sie können die Daten der Seitenleiste in vier Formaten exportieren: CSV, TSV (i
 
 DATENSCHUTZ
 
-Standardmäßig erfolgt die Verarbeitung lokal in Ihrem Browser. In ihrer Standardkonfiguration stellt die Erweiterung keine Netzwerkanfragen. Sie enthält weder Analysetools noch Telemetrie, und der Entwickler betreibt keinen Server, der Daten von ihr empfängt. Die einzig mögliche Netzwerkanfrage geht an den optionalen externen KI-Endpunkt, den Sie selbst konfigurieren.
+Standardmäßig erfolgt die Verarbeitung lokal in Ihrem Browser. Von sich aus stellt die Erweiterung keine Netzwerkanfragen. Sie enthält weder Analysetools noch Telemetrie, und der Entwickler betreibt keinen Server, der Daten von ihr empfängt. Sie stellt nur zwei Arten von Netzwerkanfragen, jeweils nach einem Klick von Ihnen. „Diese PDF lesen“ lädt die im Tab gezeigte Datei noch einmal herunter, von derselben Website des Herausgebers und ohne Cookies; die Datei wird dann lokal in Ihrem Browser gelesen und von der Erweiterung nicht gespeichert. Wie jeder Webdienst erhält die Website Verbindungsdaten wie Ihre IP-Adresse. Die übrigen Anfragen gehen an den optionalen externen KI-Endpunkt, den Sie selbst konfigurieren.
 
 Im Manifest deklarierte Berechtigungen: sidePanel (zeigt die Seitenleiste zum Lesen), storage (speichert Ihre Einstellungen, Ihre Wahl beim ersten Start, den Zusammenfassungs-Cache und, für den Bewertungshinweis, die Zahl der Tage, an denen Sie die Seitenleiste genutzt haben, im lokalen Speicher des Browsers auf Ihrem Computer; nichts wird synchronisiert, und dieser Speicher ist auf die eigenen Seiten der Erweiterung beschränkt), scripting (lädt das Content-Script in einen Tab einer unterstützten Website, der schon vor der Installation oder dem Update der Erweiterung geöffnet war, wenn Sie dort die Seitenleiste öffnen). Website-Zugriff: Seiten nur auf den sechs unterstützten Websites lesen und ändern, über HTTPS (die genaue Liste steht in der Dokumentation auf GitHub). Auf diesen sechs Websites lädt der Browser das Content-Script der Erweiterung automatisch mit jeder Seite. Das Script wartet auf die Seitenleiste: Es liest nichts aus der Seite, bevor Sie den Hinweis beim ersten Start akzeptiert und die Seitenleiste geöffnet haben, es liest den Speicher der Erweiterung nicht, und die einzigen Änderungen an der Seite sind die Querverweis-Links (abschaltbar) und ein kurzer Rahmen um den Abschnitt, zu dem Sie springen. Die Erweiterung hat keinen Zugriff auf andere Websites und fordert weder die Berechtigung tabs noch history noch cookies an.
 
@@ -261,6 +277,10 @@ The extension ships with a glossary of 68 legal terms drawn from EU financial an
 
 The glossary covers texts in English and French.
 
+PDF FILES
+
+Many regulatory texts are published only as PDF files. When the tab shows a PDF of a supported site, the panel offers to read it. After you click "Read this PDF", the outline, the numbered points, the cross-references, the glossary, the summaries and the export work on its text, and each entry moves the browser's PDF viewer to the right page. The text is rebuilt from the page layout, so a heading can be missed: check the original. Limits: 15 MB and 500 pages; scanned files contain no text to read.
+
 AI SUMMARIES
 
 ZeRegLens can summarize any article in a few bullet points, in English, French or German, with an AI endpoint that you configure, or with the AI built into Edge where it is available.
@@ -279,7 +299,7 @@ You can export the panel data in four formats: CSV, TSV (copied to the clipboard
 
 PRIVACY
 
-By default, processing happens locally in your browser. In its default configuration, the extension makes no network request. It contains no analytics or telemetry, and the developer has no server that receives data from it. Its only possible network request is to the optional remote AI endpoint that you configure yourself.
+By default, processing happens locally in your browser. The extension makes no network request on its own. It contains no analytics or telemetry, and the developer has no server that receives data from it. It makes only two kinds of network requests, each after a click of yours. "Read this PDF" downloads the file shown in the tab once more, from the same publisher site, without cookies; the file is then read locally in your browser and is not saved by the extension. Like any web service, the site receives connection data such as your IP address. The other requests go to the optional remote AI endpoint that you configure yourself.
 
 Permissions declared in the manifest: sidePanel (shows the reading panel), storage (keeps your settings, the first-run choice and the summary cache in the browser's local storage on your computer; nothing is synced, and this storage is restricted to the extension's own pages), scripting (loads the content script into a tab of a supported site that was already open before the extension was installed or updated, when you open the panel there). Site access: read and change pages on the six supported sites only, over HTTPS (the exact list is in the documentation on GitHub). On these six sites, the browser loads the extension's content script automatically with every page. The script waits for the panel: it reads nothing from the page until you have accepted the first-run notice and opened the panel, it reads no extension storage, and the only changes it makes to the page are the cross-reference links (which you can switch off) and a brief frame around the section you jump to. The extension has no access to any other site and requests neither the tabs, history nor cookies permission.
 
@@ -311,6 +331,10 @@ L'extension embarque un glossaire de 68 termes juridiques tirés d'actes et d'or
 
 Le glossaire couvre les textes en anglais et en français.
 
+FICHIERS PDF
+
+Beaucoup de textes réglementaires ne sont publiés qu'en PDF. Lorsque l'onglet affiche un PDF d'un site pris en charge, le panneau propose de le lire. Après un clic sur « Lire ce PDF », le plan, les points numérotés, les renvois, le glossaire, les résumés et l'export fonctionnent sur son texte, et chaque entrée amène la visionneuse PDF du navigateur à la bonne page. Le texte est reconstitué à partir de la mise en page, un titre peut donc manquer : vérifiez dans l'original. Limites : 15 Mo et 500 pages ; les documents numérisés ne contiennent pas de texte à lire.
+
 RÉSUMÉS IA
 
 ZeRegLens peut résumer n'importe quel article en quelques points, en anglais, en français ou en allemand, avec un point de terminaison d'IA que vous configurez, ou avec l'IA intégrée à Edge là où elle est disponible.
@@ -329,7 +353,7 @@ Vous pouvez exporter les données du panneau en quatre formats : CSV, TSV (copi�
 
 VIE PRIVÉE
 
-Par défaut, le traitement a lieu localement dans votre navigateur. Dans sa configuration par défaut, l'extension n'effectue aucune requête réseau. Elle ne contient ni mesure d'audience ni télémétrie, et le développeur n'a aucun serveur qui en reçoive des données. Sa seule requête réseau possible est celle adressée au point de terminaison d'IA distante facultatif que vous configurez vous-même.
+Par défaut, le traitement a lieu localement dans votre navigateur. L'extension n'effectue aucune requête réseau d'elle-même. Elle ne contient ni mesure d'audience ni télémétrie, et le développeur n'a aucun serveur qui en reçoive des données. Elle n'effectue que deux sortes de requêtes réseau, chacune après un clic de votre part. « Lire ce PDF » télécharge à nouveau le fichier affiché dans l'onglet, depuis le même site d'éditeur, sans cookies ; le fichier est ensuite lu localement dans votre navigateur et l'extension ne l'enregistre pas. Comme tout service web, le site reçoit des données de connexion, comme votre adresse IP. Les autres requêtes sont adressées au point de terminaison d'IA distante facultatif que vous configurez vous-même.
 
 Permissions déclarées dans le manifeste : sidePanel (affiche le panneau de lecture), storage (conserve vos paramètres, votre choix lors de la première utilisation et le cache des résumés dans le stockage local du navigateur, sur votre ordinateur ; rien n'est synchronisé, et ce stockage est réservé aux pages de l'extension), scripting (charge le script de contenu dans un onglet d'un site pris en charge déjà ouvert avant l'installation ou la mise à jour de l'extension, quand vous y ouvrez le panneau). Accès aux sites : lire et modifier les pages des six sites pris en charge seulement, en HTTPS (la liste exacte est dans la documentation sur GitHub). Sur ces six sites, le navigateur charge automatiquement le script de contenu de l'extension avec chaque page. Ce script attend le panneau : il ne lit rien dans la page tant que vous n'avez pas accepté l'avis de première utilisation et ouvert le panneau, il ne lit pas le stockage de l'extension, et les seules modifications qu'il apporte à la page sont les liens de renvoi (désactivables) et un bref cadre autour de la section vers laquelle vous sautez. L'extension n'a accès à aucun autre site et ne demande ni la permission tabs, ni history, ni cookies.
 
@@ -361,6 +385,10 @@ Die Erweiterung enthält ein Glossar mit 68 juristischen Begriffen aus Finanz- u
 
 Das Glossar deckt Texte auf Englisch und Französisch ab.
 
+PDF-DATEIEN
+
+Viele Regulierungstexte werden nur als PDF veröffentlicht. Wenn der Tab eine PDF einer unterstützten Website zeigt, bietet die Seitenleiste an, sie zu lesen. Nach einem Klick auf „Diese PDF lesen“ funktionieren Gliederung, nummerierte Punkte, Querverweise, Glossar, Zusammenfassungen und Export mit ihrem Text, und jeder Eintrag bewegt den PDF-Viewer des Browsers zur richtigen Seite. Der Text wird aus dem Seitenlayout rekonstruiert, daher kann eine Überschrift fehlen: Prüfen Sie das Original. Grenzen: 15 MB und 500 Seiten; gescannte Dateien enthalten keinen lesbaren Text.
+
 KI-ZUSAMMENFASSUNGEN
 
 ZeRegLens kann jeden Artikel in wenigen Punkten zusammenfassen, auf Englisch, Französisch oder Deutsch, mit einem KI-Endpunkt, den Sie konfigurieren, oder mit der in Edge integrierten KI, wo sie verfügbar ist.
@@ -379,7 +407,7 @@ Sie können die Daten der Seitenleiste in vier Formaten exportieren: CSV, TSV (i
 
 DATENSCHUTZ
 
-Standardmäßig erfolgt die Verarbeitung lokal in Ihrem Browser. In ihrer Standardkonfiguration stellt die Erweiterung keine Netzwerkanfragen. Sie enthält weder Analysetools noch Telemetrie, und der Entwickler betreibt keinen Server, der Daten von ihr empfängt. Die einzig mögliche Netzwerkanfrage geht an den optionalen externen KI-Endpunkt, den Sie selbst konfigurieren.
+Standardmäßig erfolgt die Verarbeitung lokal in Ihrem Browser. Von sich aus stellt die Erweiterung keine Netzwerkanfragen. Sie enthält weder Analysetools noch Telemetrie, und der Entwickler betreibt keinen Server, der Daten von ihr empfängt. Sie stellt nur zwei Arten von Netzwerkanfragen, jeweils nach einem Klick von Ihnen. „Diese PDF lesen“ lädt die im Tab gezeigte Datei noch einmal herunter, von derselben Website des Herausgebers und ohne Cookies; die Datei wird dann lokal in Ihrem Browser gelesen und von der Erweiterung nicht gespeichert. Wie jeder Webdienst erhält die Website Verbindungsdaten wie Ihre IP-Adresse. Die übrigen Anfragen gehen an den optionalen externen KI-Endpunkt, den Sie selbst konfigurieren.
 
 Im Manifest deklarierte Berechtigungen: sidePanel (zeigt die Seitenleiste zum Lesen), storage (speichert Ihre Einstellungen, Ihre Wahl beim ersten Start und den Zusammenfassungs-Cache im lokalen Speicher des Browsers auf Ihrem Computer; nichts wird synchronisiert, und dieser Speicher ist auf die eigenen Seiten der Erweiterung beschränkt), scripting (lädt das Content-Script in einen Tab einer unterstützten Website, der schon vor der Installation oder dem Update der Erweiterung geöffnet war, wenn Sie dort die Seitenleiste öffnen). Website-Zugriff: Seiten nur auf den sechs unterstützten Websites lesen und ändern, über HTTPS (die genaue Liste steht in der Dokumentation auf GitHub). Auf diesen sechs Websites lädt der Browser das Content-Script der Erweiterung automatisch mit jeder Seite. Das Script wartet auf die Seitenleiste: Es liest nichts aus der Seite, bevor Sie den Hinweis beim ersten Start akzeptiert und die Seitenleiste geöffnet haben, es liest den Speicher der Erweiterung nicht, und die einzigen Änderungen an der Seite sind die Querverweis-Links (abschaltbar) und ein kurzer Rahmen um den Abschnitt, zu dem Sie springen. Die Erweiterung hat keinen Zugriff auf andere Websites und fordert weder die Berechtigung tabs noch history noch cookies an.
 
@@ -403,26 +431,26 @@ English, French, German
 
 ## Privacy practices (Chrome Web Store) / Privacy tab (Edge Add-ons)
 
-Each answer below matches the 0.1.2 manifest and `docs/PERMISSIONS.md`.
+Each answer below matches the 0.2.0 manifest and `docs/PERMISSIONS.md`.
 
 ### Single purpose
 
-Navigation and reading aid for EU regulatory texts on six publisher sites: in a side panel, it shows the outline, cross-references, glossary definitions and optional summaries of the regulation open in the current tab, and exports them.
+Navigation and reading aid for EU regulatory texts on six publisher sites: in a side panel, it shows the outline, cross-references, glossary definitions and optional summaries of the regulation open in the current tab, as a web page or as a PDF file, and exports them.
 
 ### Permission justifications
 
 - **sidePanel**: shows the reading panel (outline, cross-references, glossary, summary, export) next to the regulation being read. The panel is enabled only on the six supported sites.
 - **storage**: saves in `storage.local` the user's settings (including, when remote AI is set up, the endpoint, model and API key typed by the user, and the activation given for them), the first-run choice, the summary cache and, on the Chrome build only, a local count of the days the panel was used and the user's answer to the rating prompt (no page, URL or document is recorded). `storage.sync` is not used. `storage.local` is restricted to trusted contexts (the extension's pages and service worker), and the content script does not read it.
 - **scripting**: used in one case only. When the user opens the panel on a supported tab that was already open before the extension was installed or updated, the content script declared in the manifest is not there yet, so the packaged file is injected with `scripting.executeScript`. No code is built at run time.
-- **Host permissions** (`https://eur-lex.europa.eu/*`, `https://www.cssf.lu/*`, `https://www.eba.europa.eu/*`, `https://www.enisa.europa.eu/*`, `https://www.abbl.lu/*`, `https://www.bis.org/*`): these are the six sites the extension parses. The content script runs only there; it reads the text of the regulation once the user has accepted the first-run notice and opened the panel, reads no extension storage, and adds cross-reference links to the page. Host access also lets the service worker see the URL of tabs on these six sites only, to enable the toolbar button and the panel there without the `tabs` permission.
+- **Host permissions** (`https://eur-lex.europa.eu/*`, `https://www.cssf.lu/*`, `https://www.eba.europa.eu/*`, `https://www.enisa.europa.eu/*`, `https://www.abbl.lu/*`, `https://www.bis.org/*`): these are the six sites the extension parses. The content script runs only there; it reads the text of the regulation once the user has accepted the first-run notice and opened the panel, reads no extension storage, and adds cross-reference links to the page. Host access also lets the service worker see the URL of tabs on these six sites only, to enable the toolbar button and the panel there without the `tabs` permission. When the tab shows a PDF of one of these sites, whose text the browser's viewer does not give to extensions, the panel uses the same host access to download that file once more when the user clicks "Read this PDF": one GET request to the address shown in the tab, without cookies, redirects not followed (`src/pdf/download.ts`).
 
 ### Remote code
 
-No. All JavaScript ships in the package. The optional remote AI mode sends article text to an API endpoint typed by the user and receives a text summary back; it does not load or run code.
+No. All JavaScript ships in the package. The optional remote AI mode sends article text to an API endpoint typed by the user and receives a text summary back; it does not load or run code. PDF files are read as data by pdf.js (Mozilla, Apache License 2.0), which ships in the package with its worker; it receives the bytes of the file, never an address, and the extension does not run scripts a file may contain. Store linters report `Function("return this")` in these files: it is the last fallback of core-js for browsers without `globalThis`, which no supported browser reaches.
 
 ### Data usage
 
-By default, processing happens locally in the browser. When the user turns on remote AI and activates it on the activation screen, the article to summarize is sent to the endpoint the user typed: its text, number and heading, the beginning of the document title (at most 160 characters), the summary instructions and the model name. The developer has no server and receives none of it. Declaring "Website content" covers that optional flow. The API key the user may type for that endpoint stays in `storage.local` and is sent only to that endpoint, in a request header (`src/ai/remote.ts`); it is the user's own credential for that endpoint, so "Authentication information" is not ticked; the Firefox manifest makes the same choice (`docs/PERMISSIONS.md`). On the Chrome build, the count of days of use for the rating prompt stays in `storage.local` and is not transmitted.
+By default, processing happens locally in the browser. When the user clicks "Read this PDF", the extension downloads the file shown in the tab from its own publisher site and reads it locally: the request carries no text, no cookie and no identifier, and nothing goes to the developer. When the user turns on remote AI and activates it on the activation screen, the article to summarize is sent to the endpoint the user typed: its text, number and heading, the beginning of the document title (at most 160 characters), the summary instructions and the model name. The developer has no server and receives none of it. Declaring "Website content" covers that optional flow. The API key the user may type for that endpoint stays in `storage.local` and is sent only to that endpoint, in a request header (`src/ai/remote.ts`); it is the user's own credential for that endpoint, so "Authentication information" is not ticked; the Firefox manifest makes the same choice (`docs/PERMISSIONS.md`). On the Chrome build, the count of days of use for the rating prompt stays in `storage.local` and is not transmitted.
 
 ### Privacy policy URL
 
@@ -457,6 +485,7 @@ Open a regulation on EUR-Lex, CSSF, EBA, ENISA, ABBL or BIS and click the toolba
 - Document outline (parts, titles, chapters, sections and articles; recitals and annexes on EUR-Lex)
 - Cross-references between articles, both cited and citing (English and French texts)
 - Glossary terms found in each article: 68 terms for English and French texts, about half quoted word for word from the act that defines them, the others marked as summaries, general terms, authorities or act descriptions
+- PDF files of these sites, after a click on "Read this PDF": the same outline, points, cross-references, glossary and export, and each entry moves the PDF viewer to the right page (up to 15 MB and 500 pages, not scanned files)
 - Export to CSV, TSV, Markdown and JSON, with the glossary terms of each article (Markdown and JSON also record the export date and the ZeRegLens version)
 
 AI summaries: Firefox has no built-in AI, so local AI, the default mode, is not available on Firefox. Summaries need a remote endpoint that you configure: an OpenAI-compatible server (such as Mistral, Ollama or LM Studio) or Anthropic. You activate it explicitly on a screen that names the exact server and model, and Firefox then asks you to allow the optional "website content" data collection permission; without it, ZeRegLens refuses to send any text. When you summarize an article, the endpoint receives the article text, its number and heading, the beginning of the document title, the summary instructions, the model name and your API key if you entered one. ZeRegLens does not add the page URL or your browsing history. Like any web service, the server also receives connection data such as your IP address, and its own privacy policy applies. Every summary names the model that produced it and carries this notice: "AI-generated summary for reading assistance only. Always verify against the original text. This does not constitute legal advice or an official interpretation."
@@ -464,6 +493,7 @@ AI summaries: Firefox has no built-in AI, so local AI, the default mode, is not 
 Privacy:
 
 - By default, processed locally in your browser
+- The extension makes no network request on its own. "Read this PDF" downloads the file shown in the tab once more, from the same site and without cookies, and reads it locally; the site receives connection data such as your IP address
 - Remote AI is opt-in, with an explicit activation per endpoint and model
 - The extension contains no analytics or telemetry
 - Navigation and reading aid only. Not legal advice. Verify all content against official sources.

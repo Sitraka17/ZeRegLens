@@ -55,6 +55,8 @@ export interface Article {
   text: string;
   /** Native id attribute in the page, usable as a URL fragment. Never an id injected by the extension. */
   anchor?: string;
+  /** Page the unit starts on, counted from 1. Only set on documents read from a PDF. */
+  page?: number;
 }
 
 export interface Recital {
@@ -107,6 +109,25 @@ export interface Attachment {
  */
 export type DocNotice = 'consolidated' | 'multilingual-view' | 'landing-page' | 'partial';
 
+/** Where an item starts in a PDF file. */
+export interface PdfPosition {
+  /** Page number, counted from 1. */
+  page: number;
+  /** Top of the first line, in PDF points from the bottom of the page. */
+  top: number;
+}
+
+/** What only a document read from a PDF has. */
+export interface PdfDetails {
+  pageCount: number;
+  /** Height of each page in PDF points, first page first: some viewers count from the top of the page. */
+  pageHeights: number[];
+  /** Start of each unit, recital, annex and outline node, keyed by its id: a PDF has no DOM element to scroll to. */
+  positions: Record<string, PdfPosition>;
+  /** Footnotes printed in the file. Like the site adapters, the parser leaves them out of the text of the units. */
+  footnotes: number;
+}
+
 export interface RegDocument {
   schemaVersion: typeof MODEL_SCHEMA_VERSION;
   /** Stable identifier: the CELEX number when known, otherwise the canonical URL. */
@@ -134,6 +155,8 @@ export interface RegDocument {
   /** PDF and other downloadable versions linked from the page. */
   attachments: Attachment[];
   notices: DocNotice[];
+  /** Set when the document was read from a PDF file, absent for a page of a site. */
+  pdf?: PdfDetails;
 }
 
 /** Kinds of things a cross-reference can point at. */

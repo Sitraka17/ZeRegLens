@@ -2,7 +2,7 @@
   "name": "zereglens",
   "description": "Navigation and reading aid for EU financial and cyber regulatory texts. Processed locally in the browser by default.",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.2.0",
   "license": "MIT",
   "author": "Sitraka Forler",
   "type": "module",
@@ -28,6 +28,7 @@
     "postinstall": "wxt prepare"
   },
   "dependencies": {
+    "pdfjs-dist": "6.5.438",
     "preact": "10.29.8"
   },
   "devDependencies": {

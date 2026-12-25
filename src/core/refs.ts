@@ -46,6 +46,8 @@ type ActType = 'regulation' | 'directive' | 'decision' | 'recommendation';
 interface Lexicon {
   /** Plain words, lower case: [singular, plural]. Capitalised and upper case variants are generated. */
   keywords: Record<RefKind, readonly [string, string]>;
+  /** Smaller divisions, singular, read as sections when their number is dotted: "sub-section 4.3.2.3". */
+  subdivisions: readonly string[];
   articleNumber: string;
   paragraphNumber: string;
   /** Label of a point as printed: EN "(a)", FR "a)". Parentheses are stripped from the value. */
@@ -63,6 +65,8 @@ interface Lexicon {
   to: string;
   /** Words that may sit between two parts of a reference without being one: "first subparagraph". */
   filler: string;
+  /** A Part between a reference and its act: "Chapter 2 of Part IV of the LFS". Parts are not references. */
+  part: string;
   /** Links a part to the part that contains it: "point (a) OF Article 6". */
   parentLink: string;
   /** Matches the end of "the Annex": a bare keyword is a reference only with its article in front. */
@@ -93,6 +97,8 @@ interface Qualifiers {
   backRef: string;
   /** "of Directive 2013/36/EU", "TFEU". Named group: `act` (the act as printed). */
   act: string;
+  /** "of the LBC": an abbreviation nobody taught us is still another act. Named group: `unknownLabel`. */
+  unknownAct: string;
   /** A preposition left hanging, the act comes later: "Article 5 of, and Annex I to, Directive 2013/36/EU". */
   dangling: string;
 }
@@ -127,9 +133,11 @@ const EN_NUM = String.raw`(?:\((?:EU|EC|EEC|ECSC|CFSP|JHA|Euratom)(?:,\s+Euratom
 const EN_NUMBERED = String.raw`(?:(?:Commission|Council)\s+)?(?:(?:Implementing|Delegated)\s+)?(?:${EN_ACT_NOUN})\s+${EN_NUM}(?:(?:,|,?\s+and)\s+${EN_NUM})*`;
 const EN_NAMED = String.raw`Treaty(?:\s+on\s+(?:the\s+Functioning\s+of\s+the\s+)?European\s+Union)?|Treaties|Charter(?:\s+of\s+Fundamental\s+Rights(?:\s+of\s+the\s+European\s+Union)?)?|EEA\s+Agreement`;
 const EN_DATED = String.raw`(?:Law|Act)\s+of\s+\d{1,2}\s+[A-Z][a-z]+\s+\d{4}`;
-const EN_ACRONYMS = String.raw`TFEU|TEU|GDPR|DORA|CRR|CRD(?:\s?(?:IV|V|VI))?|MiFID(?:\s?II)?|MiFIR|EMIR|PSD\s?[23]|NIS\s?2|AMLD\s?[3-6]?|AMLR|BRRD|SFDR|MiCAR?|CSDR|UCITS|AIFMD|SRMR|SSMR|eIDAS|CSRD|EMD2?|IDD|IORP\s?II|Solvency\s+II`;
+const EN_ACRONYMS = String.raw`TFEU|TEU|GDPR|DORA|CRR|CRD(?:\s?(?:IV|V|VI))?|MiFID(?:\s?II)?|MiFIR|EMIR|PSD\s?[23]|NIS\s?2|AMLD\s?[3-6]?|AMLR|BRRD|SFDR|MiCAR?|CSDR|UCITS|AIFMD|SRMR|SSMR|eIDAS|CSRD|EMD2?|IDD|IORP\s?II|Solvency\s+II|LFS|LPS`;
+/** "BRRD Law", "UCITS Law": the Luxembourg law that transposes a directive, not the directive itself. */
+const EN_NATIONAL = String.raw`[A-Z][A-Za-z]*[A-Z][A-Z/]*\s+Law`;
 const EN_GENERIC = String.raw`(?:(?!Th(?:is|at|ose|e)\s)[A-Z][\w-]*\s+){0,4}(?:${EN_ACT_NOUN}|Laws?|Acts?|Codes?|Circulars?|Constitution|Conventions?|Protocols?|Agreements?|Statutes?|Decrees?|Ordinances?|Guidelines|Rules\s+of\s+Procedure)(?:\s+(?:[A-Z]{2,6}\s+)?(?:No\.?\s+)?\d+[/-]\d+)?`;
-const EN_SPECIFIC = `${EN_NUMBERED}|${EN_NAMED}|${EN_DATED}|${EN_ACRONYMS}`;
+const EN_SPECIFIC = `${EN_NUMBERED}|${EN_NAMED}|${EN_DATED}|${EN_NATIONAL}|${EN_ACRONYMS}`;
 
 const EN: Lexicon = {
   keywords: {
@@ -142,6 +150,7 @@ const EN: Lexicon = {
     title: ['title', 'titles'],
     recital: ['recital', 'recitals'],
   },
+  subdivisions: ['sub-section', 'subsection', 'sub-chapter', 'subchapter'],
   articleNumber: String.raw`\d+(?:-\d+)?[a-z]{0,2}`,
   paragraphNumber: String.raw`\(\d+[a-z]?\)|\d+[a-z]?`,
   pointLabel: String.raw`\((?:\d+[a-z]?|[a-z]{1,5})\)|\d+[a-z]?`,
@@ -152,8 +161,9 @@ const EN: Lexicon = {
   and: 'and|or',
   to: 'to',
   filler: EN_FILLER,
+  part: String.raw`of\s+(?:the\s+)?Part\s+(?:[IVXLC]+|\d+|[A-Z][a-z]+)`,
   parentLink: String.raw`of\s+(?:${EN_FILLER}\s+of\s+)?(?:the\s+)?`,
-  bareAnnex: String.raw`(?<![\p{L}])[Tt]he\s+Annex$`,
+  bareAnnex: String.raw`(?<![\p{L}])(?:[Tt]he|of)\s+Annex$`,
   afterNumber: 'of|to|thereof|and|or|shall|is|are|may|apply|applies|do|does',
   qualifiers: {
     internal: String.raw`(?:of|to|in)\s+this\s+(?:Regulation|Directive|Decision|Recommendation|Article|paragraph|subparagraph|point|Chapter|Section|Title|Annex|Part)`,
@@ -162,6 +172,7 @@ const EN: Lexicon = {
     backRef: 'thereof|thereto',
     // The preposition may only be dropped in front of an acronym on the same line: "Article 107 TFEU".
     act: String.raw`(?:(?:of|to)\s+(?:the\s+)?(?:amended\s+)?|(?<![\r\n]\s*)(?=(?:${EN_ACRONYMS})(?![\p{L}\p{N}_])))(?<act>${EN_SPECIFIC}|${EN_GENERIC})`,
+    unknownAct: String.raw`of\s+the\s+(?<unknownLabel>[A-Z]{2,}[A-Za-z0-9/]*(?:[\u2019']s)?(?:\s+(?:[Gg]uidelines|[Ll]aw|[Rr]egulations?|[Dd]irective))?)`,
     dangling: String.raw`(?:of|to),`,
   },
   possessive: String.raw`(?<![\p{L}])its\s+$`,
@@ -179,9 +190,11 @@ const FR_NUM = String.raw`(?:\((?:UE|CE|CEE|CECA|PESC|JAI|Euratom)(?:,\s+Euratom
 const FR_NUMBERED = String.raw`(?:${FR_ACT_NOUN})(?:\s+(?:d\u00e9l\u00e9gu\u00e9e?s?|d[\u2019']ex\u00e9cution))?\s+${FR_NUM}(?:(?:,|,?\s+et)\s+${FR_NUM})*`;
 const FR_NAMED = String.raw`[Tt]rait\u00e9s?(?:\s+sur\s+(?:le\s+fonctionnement\s+de\s+)?l[\u2019']Union\s+europ\u00e9enne)?|[Cc]harte(?:\s+des\s+droits\s+fondamentaux(?:\s+de\s+l[\u2019']Union\s+europ\u00e9enne)?)?|accord\s+EEE|Constitution`;
 const FR_DATED = String.raw`(?:[Ll]ois?|[Rr]\u00e8glements?\s+grand-ducal|[Aa]rr\u00eat\u00e9s?(?:\s+grand-ducal)?|[Dd]\u00e9crets?|[Oo]rdonnances?)(?:\s+modifi\u00e9e?)?\s+du\s+\d{1,2}(?:er)?\s+\p{L}+\s+\d{4}`;
-const FR_ACRONYMS = String.raw`TFUE|TUE|RGPD|DORA|CRR|CRD(?:\s?(?:IV|V|VI))?|MiFID(?:\s?II)?|MiFIR|EMIR|DSP\s?[23]|PSD\s?[23]|NIS\s?2|SRI\s?2|BRRD|SFDR|MiCAR?|CSDR|OPCVM|AIFMD|eIDAS|CSRD|Solvabilit\u00e9\s+II`;
+const FR_ACRONYMS = String.raw`TFUE|TUE|RGPD|DORA|CRR|CRD(?:\s?(?:IV|V|VI))?|MiFID(?:\s?II)?|MiFIR|EMIR|DSP\s?[23]|PSD\s?[23]|NIS\s?2|SRI\s?2|BRRD|SFDR|MiCAR?|CSDR|OPCVM|AIFMD|eIDAS|CSRD|Solvabilit\u00e9\s+II|LSF|LSP|LFS|LPS`;
+/** "Loi BRRD", "r\u00e8glement DORA". "R\u00e8glement CSSF N\u00b0 12-02" is not one: its number says which. */
+const FR_CALLED = String.raw`(?:[Ll]oi|[Rr]\u00e8glement|[Dd]irective)\s+(?!(?:CSSF|BCL|CAA|UE|CEE?)(?![A-Z]))(?:${FR_ACRONYMS}|[A-Z]{2,}(?:/[A-Z]+)?)`;
 const FR_GENERIC = String.raw`(?:${FR_ACT_NOUN}|[Ll]ois?|[Cc]ode(?:\s+(?:de\s+la\s+|de\s+|du\s+|des\s+)?\p{L}+)?|[Cc]irculaires?|[Cc]onventions?|[Pp]rotocoles?|[Aa]ccords?|[Ss]tatuts?|[Aa]rr\u00eat\u00e9s?|[Dd]\u00e9crets?|[Oo]rdonnances?)(?:\s+(?:grand-ducal|CSSF|BCL|CAA))?(?:\s+(?:[Nn]\u00b0|n[o\u00ba])?\s*\d+[/-]\d+)?`;
-const FR_SPECIFIC = `${FR_NUMBERED}|${FR_NAMED}|${FR_DATED}|${FR_ACRONYMS}`;
+const FR_SPECIFIC = `${FR_NUMBERED}|${FR_NAMED}|${FR_DATED}|${FR_CALLED}|${FR_ACRONYMS}`;
 
 const FR: Lexicon = {
   keywords: {
@@ -194,9 +207,10 @@ const FR: Lexicon = {
     title: ['titre', 'titres'],
     recital: ['consid\u00e9rant', 'consid\u00e9rants'],
   },
-  articleNumber: String.raw`premier|\d+(?:-\d+)?[a-z]{0,2}(?:\s(?:${LATIN}))?`,
-  paragraphNumber: String.raw`1er|\(\d+[a-z]?\)|\d+[a-z]?(?:\s(?:${LATIN}))?`,
-  pointLabel: String.raw`\(?(?:\d+[a-z]?|[a-z]{1,5})\)|\d+[a-z]?`,
+  subdivisions: ['sous-section', 'sous-chapitre'],
+  articleNumber: String.raw`premier|\d+(?:-\d+)?(?:(?:${LATIN})|[a-z]{0,2}(?:\s(?:${LATIN}))?)`,
+  paragraphNumber: String.raw`1er|\(\d+[a-z]?\)|\d+(?:(?:${LATIN})|[a-z]?(?:\s(?:${LATIN}))?)`,
+  pointLabel: String.raw`\(?(?:\d+[a-z]?|[a-z]{1,5})\)|\d+[a-z]?|[a-z](?=,)`,
   subPoint: String.raw`\s?\(?(?:\d+|[a-z]{1,5})\)`,
   divisionNumber: String.raw`Ier|[IVXLCDM]+[a-z]?|\d+[a-z]?`,
   sectionNumber: String.raw`Ier|[IVXLCDM]+|\d+(?:\.\d+)*[a-z]?|[A-Z]`,
@@ -204,6 +218,7 @@ const FR: Lexicon = {
   and: 'et|ou',
   to: String.raw`\u00e0`,
   filler: FR_FILLER,
+  part: String.raw`de\s+la\s+[Pp]artie\s+(?:[IVXLC]+|\d+)`,
   parentLink: String.raw`${FR_OF}(?:${FR_FILLER}\s+${FR_OF})?`,
   bareAnnex: String.raw`(?<![\p{L}])[Ll][\u2019']annexe$`,
   afterNumber: String.raw`du|de|des|dudit|et|ou|est|sont|ne|s[\u2019']appliquent?|peut|peuvent`,
@@ -214,6 +229,7 @@ const FR: Lexicon = {
     thatAct: String.raw`(?:de\s+)?(?<thatLabel>(?:dudit|du\s+m\u00eame|desdits|desdites|(?<=de\s)(?:ce|ladite|la\s+m\u00eame|cette|ces))\s+(?<thatNoun>r\u00e8glements?|directives?|d\u00e9cisions?(?:-cadres?)?|recommandations?|trait\u00e9s?|lois?|code|conventions?|accords?|protocoles?))`,
     backRef: String.raw`de\s+(?:celui|celle|ceux|celles)-ci`,
     act: String.raw`(?:${FR_OF}|(?<![\r\n]\s*)(?=(?:${FR_ACRONYMS})(?![\p{L}\p{N}_])))(?<act>${FR_SPECIFIC}|${FR_GENERIC})`,
+    unknownAct: String.raw`(?:du|de\s+la)\s+(?<unknownLabel>[A-Z]{2,}[A-Za-z0-9/]*)`,
     // French repeats the preposition instead: "de l'article 5 et de l'annexe I de la directive".
     dangling: '(?!)',
   },
@@ -312,6 +328,16 @@ function buildEngine(lexicon: Lexicon): Engine {
     keywordKinds.set(plural, { kind, plural: true });
     words.push(...keywordVariants(singular), ...keywordVariants(plural));
   }
+  // Only with a dotted number, which is unique in a circular: "sub-section 4.3.2.3". "Sub-section 1" of a
+  // regulation restarts in every section and must not be read as "Section 1".
+  for (const singular of lexicon.subdivisions) {
+    const plural = `${singular}s`;
+    keywordKinds.set(singular, { kind: 'section', plural: false });
+    keywordKinds.set(plural, { kind: 'section', plural: true });
+    for (const word of [...keywordVariants(singular), ...keywordVariants(plural)]) {
+      words.push(String.raw`${word}(?=\s+\d+\.\d)`);
+    }
+  }
   // Longest first, so that "articles" is never read as "article" followed by an "s".
   const keywords = words.sort((a, b) => b.length - a.length).join('|');
 
@@ -351,7 +377,7 @@ function buildEngine(lexicon: Lexicon): Engine {
     parentSeparator: compile(`${comma}(?:${lexicon.parentLink})`, 'yu'),
     // Not through compile(): an act named on the next line still makes the reference external, the safe side.
     qualifier: new RegExp(
-      `(?:${comma}(?:${lexicon.filler}))*${comma}(?:(?<internal>${qualifiers.internal})|(?<thatUnit>${qualifiers.thatUnit})|${qualifiers.thatAct}|(?<backRef>${qualifiers.backRef})|${qualifiers.act}|(?<dangling>${qualifiers.dangling}))${RIGHT}`,
+      `(?:${comma}(?:${lexicon.filler}|${lexicon.part}))*${comma}(?:(?<internal>${qualifiers.internal})|(?<thatUnit>${qualifiers.thatUnit})|${qualifiers.thatAct}|(?<backRef>${qualifiers.backRef})|${qualifiers.act}|${qualifiers.unknownAct}|(?<dangling>${qualifiers.dangling}))${RIGHT}`,
       'yu',
     ),
     connector: compile(lexicon.connector, 'u'),
@@ -416,6 +442,7 @@ interface Item {
 /** A keyword and its enumeration: "Articles 5, 6 and 7". */
 interface Part {
   kind: RefKind;
+  plural: boolean;
   items: Item[];
   end: number;
 }
@@ -490,6 +517,12 @@ function parseItem(
   // A bare number after "and" is only trusted after a plural keyword, or when what follows is harmless:
   // "paragraph 9 or 10, a summary" is an enumeration, "Article 5 and 12 months" is not.
   if (strict && previous && !execAt(engine.strictEnd, text, end)) return undefined;
+  // "articles 11, paragraphe 4, et 24, paragraphe 5": a number with a paragraph of its own is an article.
+  if (previous && kind === 'paragraph') {
+    const separator = execAt(engine.forwardSeparator, text, end);
+    const word = separator && execAt(engine.keywordAt, text, end + separator[0].length);
+    if (word && engine.keywordKinds.get(word[0].toLowerCase())?.kind === 'paragraph') return undefined;
+  }
   const number = normalizeNumber(main, engine.lexicon);
   let values: Values;
   if (kind === 'article' || kind === 'paragraph') values = valuesWithSubs(kind, number, subLabels(match[2]));
@@ -542,7 +575,7 @@ function parsePart(scan: Scan, position: number): Part | undefined {
     previous = next;
     cursor = next.end;
   }
-  return { kind, items, end };
+  return { kind, plural, items, end };
 }
 
 /** A reference being built: values are kept apart until the scope is settled. */
@@ -561,6 +594,8 @@ interface Draft {
 
 interface Chain {
   drafts: Draft[];
+  /** "Articles ...": more numbers may follow the act that closes the first ones. */
+  articles: boolean;
   start: number;
   end: number;
 }
@@ -651,6 +686,31 @@ function parseChain(scan: Scan, position: number): Chain | undefined {
       });
     });
   });
+  // "articles 11, paragraphe 4, et 24-7, paragraphe 4": the plural goes on after the paragraph of the first one.
+  while (head.plural && head.kind === 'article' && forward.length > 1 && ancestors.length === 0) {
+    const separator = execAt(engine.enumSeparator, text, end);
+    const item = separator?.[1] && parseItem(scan, 'article', end + separator[0].length, undefined, false);
+    if (!item) break;
+    const inner = execAt(engine.forwardSeparator, text, item.end);
+    const part = inner ? parsePart(scan, item.end + inner[0].length) : undefined;
+    const child = part && CHILDREN.article.includes(part.kind) ? part : undefined;
+    if (!child && !execAt(engine.strictEnd, text, item.end)) break;
+    const common = { scope: 'internal', explicit: false } as const;
+    if (!child) drafts.push({ start: item.start, end: item.end, values: item.values, partKind: 'article', ...common });
+    child?.items.forEach((own, at) => {
+      const values = mergeValues(item.values, child.kind, own.values);
+      const { rangeEnd } = own;
+      drafts.push({
+        start: at === 0 ? item.start : own.start,
+        end: own.end,
+        values,
+        partKind: child.kind,
+        ...(rangeEnd === undefined ? {} : { rangeEnd }),
+        ...common,
+      });
+    });
+    end = child?.end ?? item.end;
+  }
   const lastDraft = drafts[drafts.length - 1];
   if (lastDraft && ancestors.length > 0) lastDraft.end = extendedEnd;
   const outermost = ancestors[ancestors.length - 1]?.[0];
@@ -666,7 +726,7 @@ function parseChain(scan: Scan, position: number): Chain | undefined {
       explicit: false,
     });
   }
-  return { drafts, start: position, end };
+  return { drafts, articles: head.plural && head.kind === 'article', start: position, end };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -888,8 +948,8 @@ export function findReferences(text: string, language: string): DetectedReferenc
     const qualifier = execAt(engine.qualifier, text, chain.end);
     const groups = qualifier?.groups ?? {};
     let closed = true;
-    if (groups.act !== undefined) {
-      markExternal(closing, groups.act);
+    if (groups.act !== undefined || groups.unknownLabel !== undefined) {
+      markExternal(closing, groups.act ?? groups.unknownLabel);
     } else if (groups.dangling !== undefined) {
       const from = chain.end + (qualifier?.[0].length ?? 0);
       const announced = acts().find((act) => act.start >= from && act.start - from <= 80);
@@ -915,6 +975,19 @@ export function findReferences(text: string, language: string): DetectedReferenc
     openEnd = chain.end;
     drafts.push(...chain.drafts);
     position = qualifier ? chain.end + qualifier[0].length : chain.end;
+
+    // "Articles 36-2 LFS, 37-1(5) LFS and 24-7(4) LPS": each number comes with its own act.
+    while (chain.articles && groups.act !== undefined) {
+      const separator = execAt(engine.enumSeparator, text, position);
+      const item = separator && parseItem(scan, 'article', position + separator[0].length, undefined, false);
+      const own = item ? execAt(engine.qualifier, text, item.end) : null;
+      if (!item || own?.groups?.act === undefined) break;
+      const { start, end, values } = item;
+      const draft: Draft = { start, end, values, partKind: 'article', scope: 'internal', explicit: false };
+      markExternal([draft], own.groups.act);
+      drafts.push(draft);
+      position = item.end + own[0].length;
+    }
   }
 
   if (drafts.length > 0) {
@@ -1071,10 +1144,43 @@ function findUnit(index: DocumentIndex, kind: Article['kind'], number: string): 
   return undefined;
 }
 
+/** "point 101" alone: a number, with no article or paragraph in front of it. */
+function isPlainPoint(reference: DetectedReference): boolean {
+  return (
+    reference.kind === 'point' &&
+    reference.article === undefined &&
+    reference.paragraph === undefined &&
+    /^\d+$/.test(reference.point ?? '')
+  );
+}
+
+/**
+ * A numbered paragraph or point. Some texts restart the numbering in each Part ("prt-II.pt-1"): the number
+ * then means the one of the Part being read, and the first Part that has it only when that Part does not.
+ */
+function findParagraphUnit(index: DocumentIndex, number: string, unit: Article | undefined): string | undefined {
+  const part = unit?.path[0];
+  if (part !== undefined) {
+    const key = numberKey(number);
+    for (const id of index.unitOrder) {
+      const candidate = index.units.get(id);
+      if (candidate?.kind === 'paragraph' && candidate.path[0] === part && numberKey(candidate.number) === key) {
+        return id;
+      }
+    }
+  }
+  return findUnit(index, 'paragraph', number);
+}
+
 function matchesDivision(node: OutlineNode, kind: DivisionKind, number: string): boolean {
   const segment = node.id.split('.').pop() ?? '';
   if (segment.toLowerCase() === `${DIVISION_PREFIX[kind]}-${number}`.toLowerCase()) return true;
   return node.kind === kind && node.number !== undefined && sameNumber(node.number, number);
+}
+
+/** "Section 4.3" may be printed "Sub-chapter 4.3" where it stands: a dotted number is enough to find it. */
+function matchesDotted(node: OutlineNode, number: string): boolean {
+  return number.includes('.') && node.number !== undefined && sameNumber(node.number, number);
 }
 
 function parseWithin(within: string | undefined): Division[] {
@@ -1087,12 +1193,17 @@ function parseWithin(within: string | undefined): Division[] {
   return divisions;
 }
 
-function findDivision(reference: DetectedReference, index: DocumentIndex, unit: Article | undefined) {
+function findDivision(
+  reference: DetectedReference,
+  index: DocumentIndex,
+  unit: Article | undefined,
+  matches: (node: OutlineNode, kind: DivisionKind, number: string) => boolean = matchesDivision,
+) {
   const kind = reference.kind as DivisionKind;
   const number = reference.number ?? '';
   const within = parseWithin(reference.within).reverse();
   const candidates = index.nodes.filter((candidate) => {
-    if (!matchesDivision(candidate.node, kind, number)) return false;
+    if (!matches(candidate.node, kind, number)) return false;
     // "Chapter V, Section II": every named division must be an ancestor, innermost first.
     let ancestor = candidate.parent;
     for (const division of within) {
@@ -1135,13 +1246,20 @@ function findTarget(reference: DetectedReference, index: DocumentIndex, currentU
       // Guidelines and standards have units called sections ("sec-3-2") rather than outline nodes.
       return (
         findDivision(reference, index, unit) ??
-        (reference.kind === 'section' ? findUnit(index, 'section', reference.number ?? '') : undefined)
+        (reference.kind === 'section'
+          ? (findUnit(index, 'section', reference.number ?? '') ??
+            findDivision(reference, index, unit, (node, _kind, number) => matchesDotted(node, number)))
+          : undefined)
       );
     case 'paragraph':
     case 'point': {
       // Guidelines number their paragraphs through the whole document: "paragraph 25" is a unit of its own.
       if (reference.kind === 'paragraph' && index.hasParagraphUnits && reference.paragraph !== undefined) {
-        return findUnit(index, 'paragraph', reference.paragraph);
+        return findParagraphUnit(index, reference.paragraph, unit);
+      }
+      // Circulars call them points: "point 101" is a unit too, "point (a)" stays inside the unit being read.
+      if (index.hasParagraphUnits && isPlainPoint(reference)) {
+        return findParagraphUnit(index, reference.point ?? '', unit);
       }
       // Relative reference: it points inside the unit being read.
       if (currentUnitId === undefined || !index.ids.has(currentUnitId)) return undefined;
@@ -1207,7 +1325,10 @@ function expandTargets(reference: DetectedReference, index: DocumentIndex, unit:
     case 'paragraph':
       // Guidelines numbered by paragraph: "paragraphs 25 to 30" are units. A relative range stays one unit.
       if (!index.hasParagraphUnits || !index.units.has(targetId)) return [targetId];
-      return between(index.unitOrder, targetId, findUnit(index, 'paragraph', rangeTo));
+      return between(index.unitOrder, targetId, findParagraphUnit(index, rangeTo, unit));
+    case 'point':
+      if (!isPlainPoint(reference) || !/^\d+$/.test(rangeTo) || !index.units.has(targetId)) return [targetId];
+      return between(index.unitOrder, targetId, findParagraphUnit(index, rangeTo, unit));
     case 'title':
     case 'chapter':
     case 'section': {

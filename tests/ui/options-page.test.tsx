@@ -11,6 +11,7 @@ import { CACHE_KEY_PREFIX } from '@/ai/cache';
 import {
   OptionsApp,
   PRIVACY_POLICY_URL,
+  THIRD_PARTY_NOTICES_PATH,
   SAVED_VISIBLE_MS,
   SAVE_DEBOUNCE_MS,
   SOURCE_CODE_URL,
@@ -493,6 +494,7 @@ describe('About (#78)', () => {
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       [en.optionsAboutSource.message, SOURCE_CODE_URL],
       [en.panelPrivacyLink.message, PRIVACY_POLICY_URL],
+      [en.optionsAboutThirdParty.message, THIRD_PARTY_NOTICES_PATH],
     ]);
     for (const link of links) {
       expect(link.getAttribute('target')).toBe('_blank');

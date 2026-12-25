@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOST_MATCH_PATTERNS, SUPPORTED_HOSTS } from '@/adapters/hosts';
-import { isSupportedUrl, looksLikePdfUrl } from '@/core/urls';
+import { isSupportedUrl, looksLikePdfUrl, withoutFragment } from '@/core/urls';
 
 describe('urls', () => {
   it('accepts the six supported sites over https and nothing else', () => {
@@ -23,5 +23,10 @@ describe('urls', () => {
     expect(looksLikePdfUrl('https://eur-lex.europa.eu/eli/reg/2022/2554/oj/eng/pdf')).toBe(true);
     expect(looksLikePdfUrl('https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022R2554')).toBe(false);
     expect(looksLikePdfUrl('https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32022R2554')).toBe(false);
+  });
+
+  it('drops the fragment of an address', () => {
+    expect(withoutFragment('https://www.cssf.lu/a.pdf?v=1#page=3#x')).toBe('https://www.cssf.lu/a.pdf?v=1');
+    expect(withoutFragment('https://www.cssf.lu/a.pdf')).toBe('https://www.cssf.lu/a.pdf');
   });
 });

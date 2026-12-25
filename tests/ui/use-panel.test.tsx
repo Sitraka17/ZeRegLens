@@ -93,6 +93,9 @@ class FakeClient implements PanelClientLike {
   readonly requestHostPermissions = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
   readonly scrollTo = vi.fn<(targetId: string, paragraph?: string) => void>();
   readonly setPageLinks = vi.fn<(enabled: boolean) => void>();
+  readonly readPdf = vi.fn<() => Promise<void>>(() => Promise.resolve());
+  readonly cancelPdf = vi.fn<() => void>();
+  readonly showPdf = vi.fn<(url: string) => void>();
 
   async publish(state: PanelState): Promise<void> {
     await act(() => {

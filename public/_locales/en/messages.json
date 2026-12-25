@@ -36,8 +36,100 @@
     "description": "Button to request host permissions."
   },
   "panelPdf": {
-    "message": "PDF pages are not supported yet.",
-    "description": "Shown when the active tab is a PDF."
+    "message": "This tab shows a PDF. ZeRegLens can read it and show its outline, cross-references and glossary here.",
+    "description": "Shown when the active tab is a PDF that has not been read yet."
+  },
+  "pdfOfferHint": {
+    "message": "If you click, the extension downloads this file once more from $1, without cookies, and reads it in your browser. The site receives an ordinary download request.",
+    "description": "Under panelPdf, before anything is downloaded. $1 is the host of the site, for example www.cssf.lu."
+  },
+  "pdfRead": {
+    "message": "Read this PDF",
+    "description": "Button that downloads the PDF of the tab again and reads it."
+  },
+  "pdfCancel": {
+    "message": "Cancel",
+    "description": "Button that stops the download or the reading of a PDF."
+  },
+  "pdfDownloading": {
+    "message": "Downloading the PDF…",
+    "description": "Shown when the download of a PDF starts."
+  },
+  "pdfDownloadingSize": {
+    "message": "Downloading the PDF… $1 MB",
+    "description": "Shown while a PDF is downloaded. $1 is the size received so far, in megabytes."
+  },
+  "pdfOpening": {
+    "message": "Reading the PDF…",
+    "description": "Shown when the reading of a downloaded PDF starts, before the number of pages is known."
+  },
+  "pdfReading": {
+    "message": "Reading page $1 of $2…",
+    "description": "Shown while a PDF is read. $1 is the current page, $2 the number of pages."
+  },
+  "pdfNotice": {
+    "message": "Read from the PDF (pages: $1), without its footnotes. The layout can cause mistakes: check the original.",
+    "description": "Banner above the outline of a document read from a PDF. $1 is the number of pages."
+  },
+  "pdfPage": {
+    "message": "p. $1",
+    "description": "Page number at the end of an outline entry, abbreviated."
+  },
+  "pdfOpen": {
+    "message": "Open the PDF",
+    "description": "Button on a landing page that shows the PDF of the document in the tab."
+  },
+  "pdfOpenLanguage": {
+    "message": "Open the PDF ($1)",
+    "description": "Same as pdfOpen, when the document has several languages. $1 is a language code, for example EN."
+  },
+  "pdfWebPage": {
+    "message": "Open the web page of this act",
+    "description": "Button on an act read from its PDF with parts missing: shows the web page of the same act in the tab."
+  },
+  "pdfErrorAddress": {
+    "message": "ZeRegLens only downloads files from the supported sites.",
+    "description": "PDF error: the address is not a file of a supported site."
+  },
+  "pdfErrorRedirect": {
+    "message": "The site redirected the download to another address, and ZeRegLens does not follow redirects. Reload the PDF in the tab, then try again.",
+    "description": "PDF error: the site answered with another address."
+  },
+  "pdfErrorHttp": {
+    "message": "The site did not send the file. Reload the PDF in the tab, then try again.",
+    "description": "PDF error: the site refused to send the file."
+  },
+  "pdfErrorNetwork": {
+    "message": "The file could not be downloaded. Check your connection, then try again.",
+    "description": "PDF error: no connection, or the transfer broke off."
+  },
+  "pdfErrorNotPdf": {
+    "message": "The site sent something other than a PDF. Reload the PDF in the tab, then try again.",
+    "description": "PDF error: the answer is a web page or another kind of file."
+  },
+  "pdfErrorTooLarge": {
+    "message": "This file is too big to be read here (limit: $1 MB).",
+    "description": "PDF error: file size over the limit. $1 is the limit in megabytes."
+  },
+  "pdfErrorTooManyPages": {
+    "message": "This file has too many pages to be read here (limit: $1).",
+    "description": "PDF error: page count over the limit. $1 is the limit."
+  },
+  "pdfErrorPassword": {
+    "message": "This file is protected by a password, so its text cannot be read.",
+    "description": "PDF error: the file asks for a password."
+  },
+  "pdfErrorScan": {
+    "message": "This file is a scan: its pages are pictures, without text to read.",
+    "description": "PDF error: scanned pages without a text layer."
+  },
+  "pdfErrorUnreadable": {
+    "message": "This PDF could not be read. The file may be damaged.",
+    "description": "PDF error: damaged file, or no structure and no text recognized."
+  },
+  "pdfWebPageHint": {
+    "message": "If the site also publishes this text as a web page, open that page: ZeRegLens can read it.",
+    "description": "Under a PDF error that a web page version of the text avoids."
   },
   "panelError": {
     "message": "Something went wrong.",
@@ -566,5 +658,9 @@
   "optionsAboutSource": {
     "message": "Source code on GitHub",
     "description": "Settings page, About section: link to the source code repository (opens in a new tab)."
+  },
+  "optionsAboutThirdParty": {
+    "message": "Third-party software and licenses",
+    "description": "Settings page, About section: link to the notices packaged with the extension (pdf.js and others, opens in a new tab)."
   }
 }

@@ -10,6 +10,7 @@ import {
   csvSeparatorFor,
   defaultCsvSeparator,
   divisionLabels,
+  excerpt,
   exportFileName,
   exportGenerator,
   exportNotices,
@@ -937,7 +938,7 @@ describe('toJson', () => {
       ),
     ) as ExportJson;
     expect(parsed).toEqual({
-      schemaVersion: 2,
+      schemaVersion: 3,
       exportedAt: '2026-09-18T08:30:00Z',
       generator: 'ZeRegLens 0.1.2',
       summaryNotice: SUMMARY_NOTICE_EN,
@@ -957,7 +958,10 @@ describe('toJson', () => {
           id: 'art-1',
           label: 'Article 1',
           title: 'Subject matter',
+          excerpt: null,
           number: '1',
+          path: [],
+          page: null,
           summary: ['Sets the scope.'],
           summaryProvider: 'local',
           summaryModel: 'gemini-nano (Summarizer API)',
@@ -970,7 +974,10 @@ describe('toJson', () => {
           id: 'art-2',
           label: 'Article 2',
           title: null,
+          excerpt: null,
           number: '2',
+          path: [],
+          page: null,
           summary: [],
           summaryProvider: null,
           summaryModel: null,
@@ -981,7 +988,7 @@ describe('toJson', () => {
         },
       ],
     });
-    expect(EXPORT_SCHEMA_VERSION).toBe(2);
+    expect(EXPORT_SCHEMA_VERSION).toBe(3);
   });
 
   it('writes the keys in a stable order', () => {
@@ -1012,7 +1019,10 @@ describe('toJson', () => {
         'id',
         'label',
         'title',
+        'excerpt',
         'number',
+        'path',
+        'page',
         'summary',
         'summaryProvider',
         'summaryModel',
@@ -1038,7 +1048,7 @@ describe('toJson', () => {
     const json = toJson({ document: dora([unit('1')]), locale: 'en' });
     expect(
       json.startsWith(
-        `{\n  "schemaVersion": 2,\n  "notice": "${FOOTER_EN}",\n  "document": {\n    "id": "32022R2554",\n`,
+        `{\n  "schemaVersion": 3,\n  "notice": "${FOOTER_EN}",\n  "document": {\n    "id": "32022R2554",\n`,
       ),
     ).toBe(true);
     expect(json.endsWith('\n}\n')).toBe(true);
@@ -1103,7 +1113,7 @@ describe('a document without units (PDF page)', () => {
     expect(toJson({ document: pdf, locale: 'en' })).toBe(
       [
         '{',
-        '  "schemaVersion": 2,',
+        '  "schemaVersion": 3,',
         `  "notice": "${FOOTER_EN}",`,
         '  "document": {',
         '    "id": "https://www.cssf.lu/wp-content/uploads/cssf22_806eng.pdf",',
@@ -1169,6 +1179,7 @@ describe('notices and generator', () => {
     expect(notices.footer).toBe(messages.panelFooterDisclaimer?.message);
     // The banner of the panel and the export line say the same thing.
     expect(notices.consolidated).toBe(messages.noticeConsolidated?.message);
+    expect(notices.pdf).toBe(messages.pdfNotice?.message);
   });
 
   it('says what a consolidated text is in each locale, without the em dash', () => {
@@ -1409,5 +1420,69 @@ describe('divisionLabels', () => {
       },
     ];
     expect(divisionLabels(outline).get('h-4-1')).toBe('4.1 Management body');
+  });
+});
+
+describe('a document read from a PDF', () => {
+  const url = 'https://www.cssf.lu/wp-content/uploads/cssf22_806eng.pdf';
+  const words = 'Outsourcing arrangements of internal control functions shall not result in a transfer.';
+  const document = emptyDocument({
+    ...{ source: 'cssf', url, title: 'Circular CSSF 22/806', shortTitle: 'CSSF 22/806' },
+    outline: [
+      {
+        ...{ id: 'prt-I', kind: 'part', label: 'Part I', number: 'I', title: 'Outsourcing', articleIds: [] },
+        children: [
+          {
+            ...{ id: 'prt-I.sct-4-1-3', kind: 'section', label: 'Section 4.1.3', title: 'Internal control functions' },
+            ...{ children: [], articleIds: ['pt-21'] },
+          },
+        ],
+      },
+    ],
+    articles: [
+      {
+        ...{ id: 'pt-21', kind: 'paragraph', number: '21', label: 'Point 21', path: ['prt-I', 'prt-I.sct-4-1-3'] },
+        ...{ page: 15, paragraphs: [{ text: words }], text: words },
+      },
+    ],
+    pdf: { pageCount: 46, pageHeights: [], positions: {}, footnotes: 3 },
+  });
+  const input: ExportInput = { document, locale: 'en' };
+  const caution = exportNotices('en').pdf.replace('$1', '46');
+
+  it('gives the first words of a point, its section and its page in the JSON, with the caution', () => {
+    const json = buildJson(input);
+    expect(json.units[0]).toMatchObject({
+      title: null,
+      excerpt: words,
+      path: ['Part I: Outsourcing', 'Section 4.1.3: Internal control functions'],
+      page: 15,
+      anchorUrl: `${url}#page=15`,
+    });
+    expect(json.pdfNotice).toBe(caution);
+    expect(json.document.notices).toEqual(['pdf']);
+    expect(document.notices).toEqual([]);
+  });
+
+  it('adds the section and the page at the end of the table, so that the other columns do not move', () => {
+    expect(records(toCsv(input))).toEqual([
+      'document,article,title,ai_summary,key_terms,references,anchor_url,section,page',
+      `CSSF 22/806,Point 21,${words},,,,${url}#page=15,Part I: Outsourcing > Section 4.1.3: Internal control functions,15`,
+    ]);
+    expect(columnHeaders('de', document).slice(-2)).toEqual(['Abschnitt', 'Seite']);
+    expect(columnHeaders('en')).toHaveLength(7);
+  });
+
+  it('says in the Markdown header that the text was read from a PDF', () => {
+    const markdown = toMarkdown(input);
+    expect(markdown.indexOf('Read from the PDF')).toBeGreaterThan(0);
+    expect(markdown.indexOf('Read from the PDF')).toBeLessThan(markdown.indexOf('## '));
+    expect(markdown).toContain(`## Point 21: ${words}`);
+    expect(markdown).toContain('**Section:** Part I: Outsourcing');
+  });
+
+  it('cuts long first words between two words', () => {
+    expect(excerpt('one two three', 9)).toBe('one two\u2026');
+    expect(excerpt('short')).toBe('short');
   });
 });

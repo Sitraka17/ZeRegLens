@@ -19,7 +19,7 @@ toolbar icon. A side panel (a sidebar on Firefox) appears with:
 - **Cross-references** between articles, both cited and citing, detected in
   English and French texts. Ranges ("Articles 5 to 14", "Article 2(1),
   points (a) to (d)") count as one reference; references to other acts are
-  listed separately. Optional clickable links in the page.
+  listed separately. Optional clickable links in web pages.
 - **Glossary**: 68 terms from EU financial and cyber acts, found in each
   article (English and French texts). About half of the definitions are
   quoted word for word from the act that defines the term; the others are
@@ -30,6 +30,13 @@ toolbar icon. A side panel (a sidebar on Firefox) appears with:
   title, AI summary (if generated, with the AI summary notice), key terms,
   references and a link back to the article. Markdown and JSON exports
   record the export date and the ZeRegLens version.
+- **PDF files**: when the tab shows a PDF of one of these sites, the panel
+  offers to read it. After you click **Read this PDF**, the features above
+  work on its text, and each entry moves the PDF viewer of the browser to
+  the right page. On a CSSF, EBA or BIS landing page, a button opens the PDF of the
+  document. Limits: 15 MB and 500 pages; scanned files have no text to read.
+  The text is rebuilt from the layout of the pages, so headings can be
+  missed or cut: check the original.
 
 The interface is available in English, French and German.
 
@@ -65,6 +72,22 @@ Local AI on Chrome needs Chrome 138 or later on a desktop computer that
 meets Google's hardware requirements for built-in AI; the panel offers a
 **Download model** button the first time. Every feature other than
 summaries works without AI.
+
+## Network requests
+
+The extension itself makes a request in two cases, each after a click of
+yours:
+
+- **Read this PDF** downloads the file shown in the tab once more, from the
+  same publisher site, over https, without cookies. No other address is
+  accepted and redirects are not followed. The file is then read in your
+  browser and is not saved by the extension.
+- **Summarize**, in Remote mode only, sends the article text to the endpoint
+  you activated.
+
+Everything else is the browser at work: the pages you open, the PDF viewer
+(on Chrome and Edge, choosing an entry of a PDF reloads the tab at the right
+page), and the download of the local AI model from its vendor.
 
 ## Install from source
 
@@ -118,12 +141,14 @@ src/
                   messages, review prompt
   entrypoints/    background, content, sidepanel, options
   i18n/           typed t() over browser.i18n
+  pdf/            PDF download, text extraction with pdf.js, parser
   ui/             panel client and the Preact hook behind the panel view
 data/
   glossary.json   68 EN/FR entries with their legal references
 public/
   _locales/       EN, FR and DE message catalogues
   icon/           extension icons
+  THIRD-PARTY-NOTICES.txt  licenses of the bundled software
 tests/
   adapters/       one suite per adapter, driven by real HTML fixtures
   ai/             providers, prompts, chunking, summary pipeline, cache
@@ -134,6 +159,7 @@ tests/
   fixtures/       real pages downloaded from each domain
   helpers/        timing helper
   i18n/           locale parity, lengths, typography and wording tests
+  pdf/            PDF download, extraction and parser, on excerpts of circulars
   ui/             panel view model, panel and settings views
 ```
 
@@ -148,5 +174,9 @@ See [docs/PRIVACY.md](docs/PRIVACY.md) (English, French, German).
 
 ## License
 
-[MIT](LICENSE). Source code is available on GitHub. Security and compliance
+[MIT](LICENSE). The extension bundles [pdf.js](https://github.com/mozilla/pdf.js)
+(Mozilla, Apache License 2.0), core-js and Preact (MIT). The pdf.js worker includes a
+Brotli decoder and qcms (MIT), and glue code for openjpeg (BSD) and jbig2 (Apache 2.0). Their licenses are in
+[THIRD-PARTY-NOTICES.txt](public/THIRD-PARTY-NOTICES.txt), packaged with the
+extension and linked from Settings. Source code is available on GitHub. Security and compliance
 depend on the specific deployment, configuration, and use.

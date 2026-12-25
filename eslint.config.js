@@ -5,9 +5,11 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 const NETWORK_MESSAGE =
-  'Network access is only allowed in src/ai/remote.ts (optional remote provider, off by default). See docs/ARCHITECTURE.md.';
+  'Network access is only allowed in src/ai/remote.ts (optional remote provider, off by default) and src/pdf/download.ts (the PDF of the tab, on a click). See docs/ARCHITECTURE.md.';
 
 const NETWORK_GLOBALS = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'];
+
+const banGlobals = (names) => ['error', ...names.map((name) => ({ name, message: NETWORK_MESSAGE }))];
 
 /** Catches `window.fetch`, `globalThis.fetch`, `self.fetch`, and the same for the other APIs. */
 const networkMemberSelectors = NETWORK_GLOBALS.map((name) => ({
@@ -119,7 +121,7 @@ export default defineConfig([
   // Network lockdown: the "processed locally by default" rule, enforced by the linter on every file...
   {
     rules: {
-      'no-restricted-globals': ['error', ...NETWORK_GLOBALS.map((name) => ({ name, message: NETWORK_MESSAGE }))],
+      'no-restricted-globals': banGlobals(NETWORK_GLOBALS),
       'no-restricted-syntax': [
         'error',
         ...networkMemberSelectors,
@@ -130,12 +132,20 @@ export default defineConfig([
       ],
     },
   },
-  // ...except the single audited network module.
+  // ...except the two audited network modules: the remote provider...
   {
     files: ['src/ai/remote.ts'],
     rules: {
       'no-restricted-globals': 'off',
       'no-restricted-syntax': 'off',
+    },
+  },
+
+  // ...and the PDF downloader, which gets `fetch` and nothing else.
+  {
+    files: ['src/pdf/download.ts'],
+    rules: {
+      'no-restricted-globals': banGlobals(NETWORK_GLOBALS.filter((name) => name !== 'fetch')),
     },
   },
 
